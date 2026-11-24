@@ -1,0 +1,176 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/app_settings.dart';
+import '../models/family_link.dart';
+import '../models/validation_exception.dart';
+import '../repositories/family_repository.dart';
+import '../repositories/settings_repository.dart';
+import '../services/feedback_service.dart';
+import '../services/privacy/lock_service.dart';
+import '../services/tts_service.dart';
+import '../utils/reply_templates.dart';
+import 'settings_controller.dart';
+import 'spoken_reply_mixin.dart';
+
+/// Steps of "Burahin lahat", which needs two confirmations.
+enum EraseStep { none, first, second }
+
+/// Profile: comfort settings, the online-AI and auto-save switches, the
+/// family number, the privacy text, "Burahin lahat", and the hidden
+/// researcher gesture.
+class ProfileController extends ChangeNotifier with SpokenReplyMixin {
+  ProfileController({
+    required this._settings,
+    required this._settingsRepository,
+    required this._family,
+    required this._lock,
+    required this.tts,
+    required this.feedback,
+  });
+
+  @override
+  final TtsService tts;
+  @override
+  final FeedbackService feedback;
+  final SettingsController _settings;
+  final SettingsRepository _settingsRepository;
+  final FamilyRepository _family;
+  final LockService _lock;
+
+  /// Taps on the version label that open the researcher screen.
+  static const int researcherTaps = 7;
+
+  static const double textStep = 0.15;
+  static const double rateStep = 0.05;
+  static const double pitchStep = 0.1;
+
+  FamilyLink _link = const FamilyLink();
+  EraseStep _erase = EraseStep.none;
+  String? _phoneError;
+  int _versionTaps = 0;
+
+  AppSettings get settings => _settings.settings;
+  FamilyLink get family => _link;
+  EraseStep get eraseStep => _erase;
+  String? get phoneError => _phoneError;
+
+  Future<void> load() async {
+    _link = await _family.load();
+    safeNotify();
+  }
+
+  // ---- Comfort settings ----
+  Future<void> biggerText() =>
+      _settings.setTextSize(settings.textSize + textStep);
+  Future<void> smallerText() =>
+      _settings.setTextSize(settings.textSize - textStep);
+
+  Future<void> fasterVoice() async {
+    await _settings.setSpeechRate(settings.speechRate + rateStep);
+    await say(ReplyTemplates.listeningSample);
+  }
+
+  Future<void> slowerVoice() async {
+    await _settings.setSpeechRate(settings.speechRate - rateStep);
+    await say(ReplyTemplates.listeningSample);
+  }
+
+  Future<void> higherPitch() async {
+    await _settings.setPitch(settings.pitch + pitchStep);
+    await say(ReplyTemplates.listeningSample);
+  }
+
+  Future<void> lowerPitch() async {
+    await _settings.setPitch(settings.pitch - pitchStep);
+    await say(ReplyTemplates.listeningSample);
+  }
+
+  Future<void> setVibration(bool on) => _settings.setVibration(on);
+  Future<void> setAutoSave(bool on) => _settings.setAutoSave(on);
+  Future<void> setOnlineAi(bool on) => _settings.setOnlineAi(on);
+  Future<void> setPracticeTime(int hour, int minute) =>
+      _settings.setPracticeTime(hour, minute);
+
+  /// Saves the family number (empty removes it).
+  Future<bool> saveFamilyPhone(String phone) async {
+    final trimmed = phone.trim();
+    if (trimmed.isNotEmpty && !AppSettings.isValidPhone(trimmed)) {
+      _phoneError = ReplyTemplates.invalidPhone;
+      safeNotify();
+      await say(ReplyTemplates.invalidPhone, pattern: FeedbackPattern.error);
+      return false;
+    }
+    try {
+      _link = await _family.save(
+        FamilyLink(
+          memberName: _link.memberName,
+          pairingId: _link.pairingId,
+          familyPhone: trimmed,
+          seniorConsentDate: _link.seniorConsentDate,
+          familyConsentDate: _link.familyConsentDate,
+          sharedItems: _link.sharedItems,
+          urgentAlertEnabled: _link.urgentAlertEnabled && trimmed.isNotEmpty,
+          familyMayAddMedicine: _link.familyMayAddMedicine,
+        ),
+      );
+    } on ValidationException {
+      _phoneError = ReplyTemplates.invalidPhone;
+      safeNotify();
+      return false;
+    }
+    _phoneError = null;
+    safeNotify();
+    await say(ReplyTemplates.saved, pattern: FeedbackPattern.success);
+    return true;
+  }
+
+  // ---- Burahin lahat (two confirmations) ----
+
+  Future<void> startErase() async {
+    _erase = EraseStep.first;
+    safeNotify();
+    await say(ReplyTemplates.eraseConfirm1, pattern: FeedbackPattern.confirm);
+  }
+
+  /// "Oo" to the current question. Returns true once everything is erased;
+  /// the view then opens Setup.
+  Future<bool> confirmErase() async {
+    switch (_erase) {
+      case EraseStep.none:
+        return false;
+      case EraseStep.first:
+        _erase = EraseStep.second;
+        safeNotify();
+        await say(ReplyTemplates.eraseConfirm2, pattern: FeedbackPattern.confirm);
+        return false;
+      case EraseStep.second:
+        await _settingsRepository.eraseAllData();
+        await _lock.clearPin();
+        await _settings.reload();
+        _link = const FamilyLink();
+        _erase = EraseStep.none;
+        safeNotify();
+        await say(ReplyTemplates.erased, pattern: FeedbackPattern.success);
+        return true;
+    }
+  }
+
+  Future<void> cancelErase() async {
+    if (_erase == EraseStep.none) return;
+    _erase = EraseStep.none;
+    safeNotify();
+    await say(ReplyTemplates.unchanged);
+  }
+
+  // ---- Hidden researcher screen ----
+
+  /// Counts taps on the version label. True on the seventh tap.
+  bool tapVersion() {
+    _versionTaps++;
+    if (_versionTaps >= researcherTaps) {
+      _versionTaps = 0;
+      return true;
+    }
+    return false;
+  }
+}

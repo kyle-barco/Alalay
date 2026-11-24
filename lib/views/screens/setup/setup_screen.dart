@@ -49,11 +49,13 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   static String titleFor(SetupStep step) => switch (step) {
     SetupStep.language => StringsFil.setupLanguageTitle,
     SetupStep.consent => StringsFil.setupConsentTitle,
+    SetupStep.phone => StringsFil.setupPhoneTitle,
     SetupStep.reading => StringsFil.setupReadingTitle,
     SetupStep.listening => StringsFil.setupListeningTitle,
     SetupStep.voiceCheck => StringsFil.setupVoiceTitle,
     SetupStep.medicines => StringsFil.setupMedicinesTitle,
-    SetupStep.practiceFamily => StringsFil.setupPracticeTitle,
+    SetupStep.practice => StringsFil.setupPracticeTitle,
+    SetupStep.family => StringsFil.setupFamilyTitle,
     SetupStep.permissions => StringsFil.setupPermissionsTitle,
     SetupStep.done => StringsFil.setupDoneTitle,
   };
@@ -89,7 +91,8 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
             child: LinearProgressIndicator(
               value: c.stepNumber / c.stepCount,
               minHeight: 8,
-              semanticsLabel: '${StringsFil.stepOf} ${c.stepNumber} '
+              semanticsLabel:
+                  '${StringsFil.stepOf} ${c.stepNumber} '
                   'ng ${c.stepCount}',
             ),
           ),

@@ -14,7 +14,25 @@ enum AppLanguage {
       values.firstWhere((l) => l.dbValue == value, orElse: () => filipino);
 }
 
-/// The single settings row. Values come from Setup and Settings.
+/// How the Library and Pamilya are locked on a shared phone.
+enum LockMethod {
+  /// Own phone: nothing is locked.
+  none('none'),
+
+  /// The phone's fingerprint (or face) unlock, with the PIN as fallback.
+  fingerprint('fingerprint'),
+
+  /// A 4-digit PIN only.
+  pin('pin');
+
+  const LockMethod(this.dbValue);
+  final String dbValue;
+
+  static LockMethod fromDb(String? value) =>
+      values.firstWhere((m) => m.dbValue == value, orElse: () => none);
+}
+
+/// The single settings row. Values come from Setup and Profile.
 class AppSettings {
   const AppSettings({
     this.language = AppLanguage.filipino,
@@ -25,7 +43,11 @@ class AppSettings {
     this.vibrationEnabled = true,
     this.practiceHour = 9,
     this.practiceMinute = 0,
-    this.familyPhone,
+    this.autoSave = true,
+    this.onlineAi = true,
+    this.namesToMask = const [],
+    this.sharedPhone = false,
+    this.lockMethod = LockMethod.none,
     this.consentDate,
     this.consentVersion,
     this.participantCode,
@@ -52,6 +74,8 @@ class AppSettings {
 
   static const double defaultVolume = 1.0;
 
+  static const int maxNamesToMask = 20;
+
   final AppLanguage language;
   final double textSize;
   final double speechRate;
@@ -60,11 +84,26 @@ class AppSettings {
   /// TTS volume, 0.0 to 1.0 (set by the listening check).
   final double volume;
 
-  /// Vibration patterns on spoken replies and alerts (SE-01).
+  /// Vibration patterns on spoken replies and alerts.
   final bool vibrationEnabled;
   final int practiceHour;
   final int practiceMinute;
-  final String? familyPhone;
+
+  /// Save by default: Lai saves a new memory at once, says what it saved
+  /// and offers "Mali". When false, Lai asks "Tama po ba?" first.
+  final bool autoSave;
+
+  /// "Gamitin ang online AI". When false, Lai and Basahin stay fully
+  /// offline and nothing is sent to Gemini.
+  final bool onlineAi;
+
+  /// Senior and family names entered in Setup; the masking service turns
+  /// them into [PANGALAN] before any Gemini call.
+  final List<String> namesToMask;
+
+  /// Shared phones lock the Library and Pamilya.
+  final bool sharedPhone;
+  final LockMethod lockMethod;
   final DateTime? consentDate;
   final String? consentVersion;
   final String? participantCode;
@@ -74,6 +113,9 @@ class AppSettings {
   final bool testMode;
 
   bool get hasConsent => consentDate != null && consentVersion != null;
+
+  /// True when the Library and Pamilya need the fingerprint or PIN.
+  bool get needsLock => sharedPhone && lockMethod != LockMethod.none;
 
   /// Accepts digits, spaces, dashes and a leading "+"; 7 to 15 digits.
   static bool isValidPhone(String phone) {
@@ -100,9 +142,14 @@ class AppSettings {
     if (practiceMinute < 0 || practiceMinute > 59) {
       throw ValidationException('practice_time', 'Bad minute: $practiceMinute');
     }
-    final phone = DbCodec.emptyToNull(familyPhone);
-    if (phone != null && !isValidPhone(phone)) {
-      throw const ValidationException('family_phone', 'Invalid phone number');
+    if (namesToMask.length > maxNamesToMask) {
+      throw const ValidationException('names_to_mask', 'Too many names');
+    }
+    if (namesToMask.any((n) => n.contains(_nameSeparator))) {
+      throw const ValidationException('names_to_mask', 'Invalid name');
+    }
+    if (!sharedPhone && lockMethod != LockMethod.none) {
+      throw const ValidationException('lock', 'Only shared phones lock');
     }
   }
 
@@ -115,7 +162,11 @@ class AppSettings {
     bool? vibrationEnabled,
     int? practiceHour,
     int? practiceMinute,
-    String? familyPhone,
+    bool? autoSave,
+    bool? onlineAi,
+    List<String>? namesToMask,
+    bool? sharedPhone,
+    LockMethod? lockMethod,
     DateTime? consentDate,
     String? consentVersion,
     String? participantCode,
@@ -131,7 +182,11 @@ class AppSettings {
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       practiceHour: practiceHour ?? this.practiceHour,
       practiceMinute: practiceMinute ?? this.practiceMinute,
-      familyPhone: familyPhone ?? this.familyPhone,
+      autoSave: autoSave ?? this.autoSave,
+      onlineAi: onlineAi ?? this.onlineAi,
+      namesToMask: namesToMask ?? this.namesToMask,
+      sharedPhone: sharedPhone ?? this.sharedPhone,
+      lockMethod: lockMethod ?? this.lockMethod,
       consentDate: consentDate ?? this.consentDate,
       consentVersion: consentVersion ?? this.consentVersion,
       participantCode: participantCode ?? this.participantCode,
@@ -145,6 +200,8 @@ class AppSettings {
       '${practiceHour.toString().padLeft(2, '0')}:'
       '${practiceMinute.toString().padLeft(2, '0')}';
 
+  static const String _nameSeparator = '|';
+
   Map<String, Object?> toMap() => {
     'id': 1,
     'language': language.dbValue,
@@ -154,7 +211,14 @@ class AppSettings {
     'volume': volume,
     'vibration_enabled': DbCodec.fromBool(vibrationEnabled),
     'practice_time': practiceTime,
-    'family_phone': DbCodec.emptyToNull(familyPhone),
+    'auto_save': DbCodec.fromBool(autoSave),
+    'online_ai': DbCodec.fromBool(onlineAi),
+    'names_to_mask': namesToMask
+        .map((n) => n.trim())
+        .where((n) => n.isNotEmpty)
+        .join(_nameSeparator),
+    'shared_phone': DbCodec.fromBool(sharedPhone),
+    'lock': lockMethod.dbValue,
     'consent_date': DbCodec.fromDate(consentDate),
     'consent_version': consentVersion,
     'participant_code': DbCodec.emptyToNull(participantCode),
@@ -164,22 +228,30 @@ class AppSettings {
 
   factory AppSettings.fromMap(Map<String, Object?> map) {
     final parts = ((map['practice_time'] as String?) ?? '09:00').split(':');
+    bool flag(String key, {bool fallback = false}) =>
+        map[key] == null ? fallback : DbCodec.toBool(map[key]);
     return AppSettings(
       language: AppLanguage.fromDb((map['language'] as String?) ?? 'fil'),
       textSize: (map['text_size'] as num?)?.toDouble() ?? defaultTextSize,
       speechRate: (map['speech_rate'] as num?)?.toDouble() ?? defaultSpeechRate,
       pitch: (map['pitch'] as num?)?.toDouble() ?? defaultPitch,
       volume: (map['volume'] as num?)?.toDouble() ?? defaultVolume,
-      vibrationEnabled: map['vibration_enabled'] == null ||
-          DbCodec.toBool(map['vibration_enabled']),
+      vibrationEnabled: flag('vibration_enabled', fallback: true),
       practiceHour: int.tryParse(parts.first) ?? 9,
       practiceMinute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
-      familyPhone: map['family_phone'] as String?,
+      autoSave: flag('auto_save', fallback: true),
+      onlineAi: flag('online_ai', fallback: true),
+      namesToMask: ((map['names_to_mask'] as String?) ?? '')
+          .split(_nameSeparator)
+          .where((n) => n.trim().isNotEmpty)
+          .toList(),
+      sharedPhone: flag('shared_phone'),
+      lockMethod: LockMethod.fromDb(map['lock'] as String?),
       consentDate: DbCodec.toDate(map['consent_date']),
       consentVersion: map['consent_version'] as String?,
       participantCode: map['participant_code'] as String?,
-      setupDone: DbCodec.toBool(map['setup_done']),
-      testMode: DbCodec.toBool(map['test_mode']),
+      setupDone: flag('setup_done'),
+      testMode: flag('test_mode'),
     );
   }
 }

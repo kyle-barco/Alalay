@@ -1,72 +1,49 @@
 import '../models/reminder.dart';
 import '../models/reminder_response.dart';
+import '../models/validation_exception.dart';
+import '../services/clock.dart';
 import '../services/database/app_database.dart';
 import '../services/database/schema.dart';
 
 /// Reads and writes `reminders` and `reminder_responses`.
 class ReminderRepository {
-  ReminderRepository(this._database);
+  ReminderRepository(this._database, this._clock);
 
   final AppDatabase _database;
+  final Clock _clock;
 
   Database get _db => _database.db;
 
-  /// Validates and inserts a reminder. The row id doubles as the
+  /// Validates and inserts a reminder. Past times are never inserted
+  /// (Level 3: never schedule a past date). The row id doubles as the
   /// notification id, so each occurrence has its own alarm.
   Future<Reminder> insert(Reminder reminder) async {
     reminder.validate();
+    if (reminder.isInPast(_clock.now())) {
+      throw const ValidationException('due_at', 'Reminders are never past');
+    }
     late Reminder saved;
     await _db.transaction((txn) async {
-      final id = await txn.insert(
-        Schema.reminders,
-        reminder.toMap()..remove('id'),
-      );
-      saved = reminder.copyWith(id: id, notificationId: id);
-      await txn.update(
-        Schema.reminders,
-        {'notification_id': id},
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+      saved = await insertIn(txn, reminder);
     });
     return saved;
   }
 
-  /// Replaces the Setup medicine schedule in one transaction: removes the
-  /// pending daily medicine reminders and inserts [replacements]. Running
-  /// Setup again therefore never duplicates medicines.
-  Future<List<Reminder>> replaceMedicineSchedule(
-    List<Reminder> replacements,
-  ) async {
-    for (final r in replacements) {
-      r.validate();
-    }
-    final saved = <Reminder>[];
-    await _db.transaction((txn) async {
-      await txn.delete(
-        Schema.reminders,
-        where: 'type = ? AND status = ? AND repeat_rule IS NOT NULL',
-        whereArgs: [ReminderType.medicine.dbValue, ReminderStatus.pending.dbValue],
-      );
-      for (final r in replacements) {
-        final id = await txn.insert(Schema.reminders, r.toMap()..remove('id'));
-        await txn.update(
-          Schema.reminders,
-          {'notification_id': id},
-          where: 'id = ?',
-          whereArgs: [id],
-        );
-        saved.add(r.copyWith(id: id, notificationId: id));
-      }
-    });
-    return saved;
+  /// Inserts inside an existing transaction (used by MedicineRepository so
+  /// a schedule and its reminders are written together).
+  static Future<Reminder> insertIn(Transaction txn, Reminder reminder) async {
+    final id = await txn.insert(
+      Schema.reminders,
+      reminder.toMap()..remove('id'),
+    );
+    await txn.update(
+      Schema.reminders,
+      {'notification_id': id},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return reminder.copyWith(id: id, notificationId: id);
   }
-
-  /// Pending daily medicine reminders (the current Setup schedule).
-  Future<List<Reminder>> medicineSchedule() => _queryPending(
-    extraWhere: ' AND type = ? AND repeat_rule IS NOT NULL',
-    extraArgs: [ReminderType.medicine.dbValue],
-  );
 
   Future<Reminder> update(Reminder reminder) async {
     if (reminder.id == null) throw ArgumentError('Reminder has no id');
@@ -113,6 +90,12 @@ class ReminderRepository {
         extraWhere: ' AND type = ? AND due_at <= ?',
         extraArgs: [type.dbValue, until.millisecondsSinceEpoch],
       );
+
+  /// Pending reminders that belong to a medicine schedule.
+  Future<List<Reminder>> pendingForMedicine(int medicineId) => _queryPending(
+    extraWhere: ' AND linked_medicine_id = ?',
+    extraArgs: [medicineId],
+  );
 
   Future<List<Reminder>> forMemory(int memoryId) async {
     final rows = await _db.query(

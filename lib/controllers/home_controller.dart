@@ -1,0 +1,52 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/medicine.dart';
+import '../models/reminder.dart';
+import '../repositories/medicine_repository.dart';
+import '../repositories/practice_repository.dart';
+import '../repositories/reminder_repository.dart';
+import '../services/clock.dart';
+
+/// Home: today at a glance (next reminder, today's medicines, whether
+/// today's practice is done). Home only reads; it never speaks on its own.
+class HomeController extends ChangeNotifier {
+  HomeController({
+    required this._reminders,
+    required this._medicines,
+    required this._practice,
+    required this._clock,
+  });
+
+  final ReminderRepository _reminders;
+  final MedicineRepository _medicines;
+  final PracticeRepository _practice;
+  final Clock _clock;
+  bool _disposed = false;
+
+  Reminder? _nextReminder;
+  List<Medicine> _todayMedicines = const [];
+  bool _practiceDoneToday = false;
+  bool _loaded = false;
+
+  Reminder? get nextReminder => _nextReminder;
+  List<Medicine> get todayMedicines => List.unmodifiable(_todayMedicines);
+  bool get practiceDoneToday => _practiceDoneToday;
+  bool get loaded => _loaded;
+  DateTime get now => _clock.now();
+
+  Future<void> load() async {
+    final now = _clock.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    _nextReminder = await _reminders.nextPending(now);
+    _todayMedicines = await _medicines.activeOn(now);
+    _practiceDoneToday = await _practice.logsSince(startOfDay) > 0;
+    _loaded = true;
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

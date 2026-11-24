@@ -1,14 +1,20 @@
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/family_link.dart';
+import 'package:alalay/models/family_message.dart';
+import 'package:alalay/models/medicine.dart';
 import 'package:alalay/models/memory.dart';
 import 'package:alalay/models/practice_item.dart';
 import 'package:alalay/models/practice_log.dart';
 import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/reminder_response.dart';
 import 'package:alalay/models/validation_exception.dart';
+import 'package:alalay/repositories/family_repository.dart';
+import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/memory_repository.dart';
 import 'package:alalay/repositories/practice_repository.dart';
 import 'package:alalay/repositories/reminder_repository.dart';
 import 'package:alalay/repositories/settings_repository.dart';
+import 'package:alalay/services/clock.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/services/database/schema.dart';
 import 'package:alalay/services/nlp/synonyms.dart';
@@ -23,13 +29,18 @@ void main() {
   late ReminderRepository reminders;
   late PracticeRepository practice;
   late SettingsRepository settings;
+  late MedicineRepository medicines;
+  late FamilyRepository family;
   final t0 = DateTime(2026, 11, 23, 8, 15);
+  final clock = FixedClock(DateTime(2026, 11, 23, 8));
 
   setUp(() async {
     database = await openTestDatabase();
     const matcher = TextMatcher();
     memories = MemoryRepository(database, Synonyms(matcher), matcher);
-    reminders = ReminderRepository(database);
+    reminders = ReminderRepository(database, clock);
+    medicines = MedicineRepository(database, clock);
+    family = FamilyRepository(database);
     practice = PracticeRepository(database);
     settings = SettingsRepository(database);
   });
@@ -41,7 +52,7 @@ void main() {
     item: item,
     place: place,
     createdAt: at,
-    source: MemorySource.chat,
+    source: MemorySource.lai,
   );
 
   group('schema', () {
@@ -128,7 +139,7 @@ void main() {
           category: MemoryCategory.conversationNote,
           content: 'Sabi ng doktor, bumalik po sa Disyembre 5',
           createdAt: t0,
-          source: MemorySource.chat,
+          source: MemorySource.lai,
         ),
       );
       final note = await memories.findLatestByText(
@@ -171,18 +182,60 @@ void main() {
       );
     });
 
-    test('delete cascades to practice items', () async {
+    test("delete retires the memory's practice items", () async {
       final m = await memories.save(location('salamin', 'ref', t0));
       await practice.insert(
         PracticeItem(
-          linkedMemoryId: m.id!,
+          source: PracticeSource.memory,
+          sourceId: m.id!,
           question: 'Saan po ang salamin?',
           answerKeywords: const ['ref'],
           nextDue: t0,
         ),
       );
       await memories.delete(m.id!);
-      expect(await practice.forMemory(m.id!), isEmpty);
+      expect(await memories.getById(m.id!), isNull);
+      expect(
+        (await practice.forSource(PracticeSource.memory, m.id!)).single.retired,
+        isTrue,
+      );
+      expect(await practice.dueItems(t0), isEmpty);
+    });
+
+    test('update retires practice built from the old text', () async {
+      final m = await memories.save(location('salamin', 'ref', t0));
+      await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: m.id!,
+          question: 'Saan po ang salamin?',
+          answerKeywords: const ['ref'],
+          nextDue: t0,
+        ),
+      );
+      await memories.update(m.copyWith(place: 'mesa'));
+      expect((await memories.getById(m.id!))!.place, 'mesa');
+      expect(await practice.dueItems(t0), isEmpty);
+    });
+
+    test('groupedByCategory groups active memories newest first', () async {
+      await memories.save(location('salamin', 'ref', t0));
+      await memories.save(location('susi', 'bag', t0.add(const Duration(hours: 1))));
+      await memories.save(
+        Memory(
+          category: MemoryCategory.homeCheck,
+          item: 'pinto',
+          content: 'naka-lock',
+          createdAt: t0,
+          source: MemorySource.lai,
+        ),
+      );
+      final groups = await memories.groupedByCategory();
+      expect(groups[MemoryCategory.itemLocation]!.map((m) => m.item), [
+        'susi',
+        'salamin',
+      ]);
+      expect(groups[MemoryCategory.homeCheck], hasLength(1));
     });
   });
 
@@ -236,6 +289,20 @@ void main() {
       expect(await reminders.allResponses(), hasLength(2));
     });
 
+    test('a past time is never inserted', () async {
+      await expectLater(
+        reminders.insert(
+          Reminder(
+            type: ReminderType.appointment,
+            title: 'Check-up',
+            dueAt: clock.now().subtract(const Duration(minutes: 1)),
+          ),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(await reminders.listPending(), isEmpty);
+    });
+
     test('a dose in the title is rejected', () async {
       await expectLater(
         reminders.insert(
@@ -252,7 +319,8 @@ void main() {
       Future<PracticeItem> add(int box, DateTime due, {bool retired = false}) =>
           practice.insert(
             PracticeItem(
-              linkedMemoryId: m.id!,
+              source: PracticeSource.memory,
+              sourceId: m.id!,
               question: 'Q$box',
               answerKeywords: const ['ref'],
               box: box,
@@ -271,11 +339,12 @@ void main() {
       expect(due.map((i) => i.box), [2, 3, 4]);
     });
 
-    test('logs and retireForMemory', () async {
+    test('logs and retireForSource', () async {
       final m = await memories.save(location('salamin', 'ref', t0));
       final item = await practice.insert(
         PracticeItem(
-          linkedMemoryId: m.id!,
+          source: PracticeSource.memory,
+          sourceId: m.id!,
           question: 'Q',
           answerKeywords: const ['ref'],
           nextDue: t0,
@@ -289,7 +358,7 @@ void main() {
         ),
       );
       expect(await practice.logsSince(DateTime(2026, 11, 23)), 1);
-      expect(await practice.retireForMemory(m.id!), 1);
+      expect(await practice.retireForSource(PracticeSource.memory, m.id!), 1);
       expect(await practice.dueItems(t0), isEmpty);
       expect(await practice.allLogs(), hasLength(1));
     });
@@ -302,7 +371,8 @@ void main() {
       await settings.save(
         first.copyWith(
           textSize: 1.8,
-          familyPhone: '09171234567',
+          autoSave: false,
+          namesToMask: const ['Rosa', 'Ate Liza'],
           setupDone: true,
           consentDate: t0,
           consentVersion: 'v1',
@@ -310,7 +380,8 @@ void main() {
       );
       final again = await settings.load();
       expect(again.textSize, 1.8);
-      expect(again.familyPhone, '09171234567');
+      expect(again.autoSave, isFalse);
+      expect(again.namesToMask, ['Rosa', 'Ate Liza']);
       expect(again.setupDone, isTrue);
       expect(again.hasConsent, isTrue);
       final count = await database.db.rawQuery('SELECT COUNT(*) AS n FROM settings');
@@ -322,6 +393,127 @@ void main() {
         settings.save(const AppSettings(speechRate: 9)),
         throwsA(isA<ValidationException>()),
       );
+      // Only a shared phone can be locked.
+      await expectLater(
+        settings.save(const AppSettings(lockMethod: LockMethod.pin)),
+        throwsA(isA<ValidationException>()),
+      );
+    });
+  });
+
+  group('MedicineRepository', () {
+    Medicine schedule({int? days = 3, List<DailyTime>? times}) =>
+        Medicine.forDays(
+          name: 'Gamot sa umaga',
+          times: times ?? const [DailyTime(9, 0)],
+          start: clock.now(),
+          days: days,
+        );
+
+    test('a schedule and its first reminders are written together', () async {
+      final saved = await medicines.add(
+        schedule(times: const [DailyTime(9, 0), DailyTime(21, 0)]),
+      );
+      expect(saved.id, isNotNull);
+      final pending = await reminders.pendingForMedicine(saved.id!);
+      expect(pending.map((r) => r.dueAt), [
+        DateTime(2026, 11, 23, 9),
+        DateTime(2026, 11, 23, 21),
+      ]);
+      expect(pending.every((r) => r.repeatRule != null), isTrue);
+      // No dose column exists anywhere in the table.
+      final cols = await database.db.rawQuery('PRAGMA table_info(medicines)');
+      expect(cols.map((c) => c['name']), isNot(contains(contains('dose'))));
+    });
+
+    test('family-added schedules wait for the senior\'s "Oo"', () async {
+      final added = await medicines.add(
+        Medicine.forDays(
+          name: 'Gamot sa presyon',
+          times: const [DailyTime(20, 0)],
+          start: clock.now(),
+          addedBy: MedicineAddedBy.family,
+        ),
+      );
+      expect(added.accepted, isFalse);
+      expect(await reminders.pendingForMedicine(added.id!), isEmpty);
+      expect(await medicines.activeOn(clock.now()), isEmpty);
+
+      await medicines.accept(added.id!);
+      expect(await reminders.pendingForMedicine(added.id!), hasLength(1));
+      expect(await medicines.activeOn(clock.now()), hasLength(1));
+    });
+
+    test('activeOn ends the schedule after its duration', () async {
+      await medicines.add(schedule(days: 3));
+      expect(await medicines.activeOn(DateTime(2026, 11, 25)), hasLength(1));
+      expect(await medicines.activeOn(DateTime(2026, 11, 26)), isEmpty);
+    });
+
+    test('remove stops it: pending reminders go, history stays', () async {
+      final m = await medicines.add(schedule());
+      final first = (await reminders.pendingForMedicine(m.id!)).single;
+      await reminders.update(first.confirm());
+      await medicines.add(schedule()); // unrelated schedule
+      await medicines.remove(m.id!);
+      expect(await reminders.pendingForMedicine(m.id!), isEmpty);
+      expect((await reminders.getById(first.id!))!.status, ReminderStatus.confirmed);
+      expect(await medicines.listActive(), hasLength(1));
+    });
+  });
+
+  group('FamilyRepository', () {
+    test('an empty link until something is saved', () async {
+      final link = await family.load();
+      expect(link.isPaired, isFalse);
+      expect(link.hasPhone, isFalse);
+    });
+
+    test('saves the number and the senior\'s choices', () async {
+      await family.save(
+        const FamilyLink(
+          memberName: 'Ate Liza',
+          familyPhone: '0917 123 4567',
+          sharedItems: {FamilyShareItem.medicine, FamilyShareItem.homeChecks},
+          urgentAlertEnabled: true,
+        ),
+      );
+      final link = await family.load();
+      expect(link.familyPhone, '0917 123 4567');
+      expect(link.sharedItems, {
+        FamilyShareItem.medicine,
+        FamilyShareItem.homeChecks,
+      });
+      expect(link.urgentAlertEnabled, isTrue);
+    });
+
+    test('urgent alerts need a number; bad numbers are rejected', () async {
+      await expectLater(
+        family.save(const FamilyLink(urgentAlertEnabled: true)),
+        throwsA(isA<ValidationException>()),
+      );
+      await expectLater(
+        family.save(const FamilyLink(familyPhone: 'abc')),
+        throwsA(isA<ValidationException>()),
+      );
+    });
+
+    test('messages older than 30 days are deleted', () async {
+      await family.addMessage(
+        FamilyMessage(
+          type: FamilyMessageType.dailySummary,
+          sentAt: t0.subtract(const Duration(days: 31)),
+        ),
+      );
+      await family.addMessage(
+        FamilyMessage(
+          type: FamilyMessageType.familyReply,
+          sentAt: t0,
+          body: 'Salamat po, Nay',
+        ),
+      );
+      expect(await family.deleteExpired(t0), 1);
+      expect((await family.messages()).single.body, 'Salamat po, Nay');
     });
   });
 
@@ -330,6 +522,14 @@ void main() {
     await reminders.insert(
       Reminder(type: ReminderType.custom, title: 'Bayad', dueAt: t0),
     );
+    await medicines.add(
+      Medicine.forDays(
+        name: 'Gamot',
+        times: const [DailyTime(9, 0)],
+        start: clock.now(),
+      ),
+    );
+    await family.save(const FamilyLink(familyPhone: '09171234567'));
     await settings.load();
     await database.wipeAll();
     for (final table in Schema.allTables) {

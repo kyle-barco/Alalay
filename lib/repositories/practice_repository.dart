@@ -57,23 +57,27 @@ class PracticeRepository {
     return rows.map(PracticeItem.fromMap).toList();
   }
 
-  Future<List<PracticeItem>> forMemory(int memoryId) async {
+  Future<List<PracticeItem>> forSource(
+    PracticeSource source,
+    int sourceId,
+  ) async {
     final rows = await _db.query(
       Schema.practiceItems,
-      where: 'linked_memory_id = ?',
-      whereArgs: [memoryId],
+      where: 'source = ? AND source_id = ?',
+      whereArgs: [source.dbValue, sourceId],
     );
     return rows.map(PracticeItem.fromMap).toList();
   }
 
-  /// Retires every active item linked to [memoryId] (for example when the
-  /// item location changed or the date passed).
-  Future<int> retireForMemory(int memoryId) => _db.update(
-    Schema.practiceItems,
-    {'retired': 1},
-    where: 'linked_memory_id = ? AND retired = 0',
-    whereArgs: [memoryId],
-  );
+  /// Retires every active item built from one source row (for example when
+  /// the item location changed or the date passed).
+  Future<int> retireForSource(PracticeSource source, int sourceId) =>
+      _db.update(
+        Schema.practiceItems,
+        {'retired': 1},
+        where: 'source = ? AND source_id = ? AND retired = 0',
+        whereArgs: [source.dbValue, sourceId],
+      );
 
   Future<PracticeLog> addLog(PracticeLog log) async {
     final id = await _db.insert(Schema.practiceLogs, log.toMap()..remove('id'));

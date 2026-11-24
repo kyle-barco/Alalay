@@ -19,6 +19,10 @@ class SettingsRepository {
     return defaults;
   }
 
+  /// "Burahin lahat": deletes every row in every table in one transaction.
+  /// The next launch starts at Setup.
+  Future<void> eraseAllData() => _database.wipeAll();
+
   Future<AppSettings> save(AppSettings settings) async {
     settings.validate();
     await _db.insert(

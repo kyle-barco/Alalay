@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../utils/strings_fil.dart';
+import '../views/screens/basahin/basahin_screen.dart';
 import '../views/screens/coming_soon_screen.dart';
-import '../views/screens/home/home_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
+import '../views/screens/shell/main_shell.dart';
 
 /// Named routes and the global navigator key.
 ///
-/// The navigator key lets a notification tap open the Paalala screen even
-/// when no widget context is at hand.
+/// The five tabs live inside [MainShell] (the `home` route). Basahin and the
+/// Sprint 2 modules open on top of it. The navigator key lets a
+/// notification tap open the Paalala screen when no widget context is at
+/// hand.
 abstract final class AppRoutes {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
@@ -16,11 +19,9 @@ abstract final class AppRoutes {
   static const String setup = '/setup';
   static const String home = '/';
   static const String basahin = '/basahin';
-  static const String usapan = '/usapan';
-  static const String mgaAlaala = '/mga-alaala';
   static const String paalala = '/paalala';
   static const String sanayin = '/sanayin';
-  static const String settings = '/settings';
+  static const String pamilya = '/pamilya';
   static const String researcher = '/researcher';
 
   static String initialRoute({required bool setupDone}) =>
@@ -33,17 +34,15 @@ abstract final class AppRoutes {
 
   static Route<dynamic> onGenerateRoute(RouteSettings route) {
     final Widget page = switch (route.name) {
-      home => const HomeScreen(),
+      home => const MainShell(),
       setup => const SetupScreen(),
-      // Screens below are built in later phases.
-      basahin => const ComingSoonScreen(title: StringsFil.basahinTitle),
-      usapan => const ComingSoonScreen(title: StringsFil.usapanTitle),
-      mgaAlaala => const ComingSoonScreen(title: StringsFil.mgaAlaalaTitle),
+      basahin => const BasahinScreen(),
+      // Built in Sprint 2.
       paalala => const ComingSoonScreen(title: StringsFil.paalalaTitle),
       sanayin => const ComingSoonScreen(title: StringsFil.sanayinTitle),
-      settings => const ComingSoonScreen(title: StringsFil.settingsTitle),
+      pamilya => const ComingSoonScreen(title: StringsFil.pamilyaTitle),
       researcher => const ComingSoonScreen(title: StringsFil.researcherTitle),
-      _ => const HomeScreen(),
+      _ => const MainShell(),
     };
     return MaterialPageRoute<void>(builder: (_) => page, settings: route);
   }

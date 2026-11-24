@@ -1,15 +1,34 @@
 import 'validation_exception.dart';
 
+/// What a Sanayin question was built from.
+enum PracticeSource {
+  memory('memory'),
+  medicine('medicine'),
+  reminder('reminder');
+
+  const PracticeSource(this.dbValue);
+  final String dbValue;
+
+  static PracticeSource fromDb(String value) => values.firstWhere(
+    (s) => s.dbValue == value,
+    orElse: () => throw ValidationException('source', 'Unknown: $value'),
+  );
+}
+
 /// A Sanayin recall question scheduled with Leitner boxes.
 ///
 /// * A correct answer moves the item up one box (Box 5 stays at Box 5).
 /// * A wrong answer or "Hindi ko po maalala" sends it back to Box 1.
 /// * The next question is due after: Box 1 = 1 day, Box 2 = 2 days,
 ///   Box 3 = 4 days, Box 4 = 7 days, Box 5 = 14 days.
+///
+/// Questions come only from fixed templates filled with the senior's own
+/// saved records; the AI never writes them.
 class PracticeItem {
   const PracticeItem({
     this.id,
-    required this.linkedMemoryId,
+    required this.source,
+    required this.sourceId,
     required this.question,
     required this.answerKeywords,
     this.box = 1,
@@ -24,7 +43,10 @@ class PracticeItem {
   static const Map<int, int> intervalDays = {1: 1, 2: 2, 3: 4, 4: 7, 5: 14};
 
   final int? id;
-  final int linkedMemoryId;
+  final PracticeSource source;
+
+  /// Row id in memories, medicines or reminders, depending on [source].
+  final int sourceId;
   final String question;
 
   /// Normalized keywords; an answer is correct when it matches them.
@@ -32,7 +54,8 @@ class PracticeItem {
   final int box;
   final DateTime nextDue;
 
-  /// Retired items are never asked again (memory deleted or date passed).
+  /// Retired items are never asked again (source edited, deleted or
+  /// expired).
   final bool retired;
 
   static Duration intervalFor(int box) => Duration(days: intervalDays[box]!);
@@ -71,7 +94,8 @@ class PracticeItem {
   PracticeItem _copy({int? id, int? box, DateTime? nextDue, bool? retired}) {
     return PracticeItem(
       id: id ?? this.id,
-      linkedMemoryId: linkedMemoryId,
+      source: source,
+      sourceId: sourceId,
       question: question,
       answerKeywords: answerKeywords,
       box: box ?? this.box,
@@ -85,7 +109,8 @@ class PracticeItem {
 
   Map<String, Object?> toMap() => {
     if (id != null) 'id': id,
-    'linked_memory_id': linkedMemoryId,
+    'source': source.dbValue,
+    'source_id': sourceId,
     'question': question.trim(),
     'answer_keywords': answerKeywords
         .map((k) => k.trim())
@@ -98,7 +123,8 @@ class PracticeItem {
 
   factory PracticeItem.fromMap(Map<String, Object?> map) => PracticeItem(
     id: map['id'] as int?,
-    linkedMemoryId: map['linked_memory_id'] as int,
+    source: PracticeSource.fromDb(map['source'] as String),
+    sourceId: map['source_id'] as int,
     question: map['question'] as String,
     answerKeywords: (map['answer_keywords'] as String)
         .split(_separator)
@@ -111,5 +137,6 @@ class PracticeItem {
 
   @override
   String toString() =>
-      'PracticeItem($id, memory: $linkedMemoryId, box: $box, due: $nextDue)';
+      'PracticeItem($id, ${source.dbValue}:$sourceId, box: $box, '
+      'due: $nextDue)';
 }

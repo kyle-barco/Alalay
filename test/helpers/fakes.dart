@@ -1,10 +1,144 @@
 import 'dart:async';
 
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/scanned_document.dart';
+import 'package:alalay/services/call_service.dart';
+import 'package:alalay/services/camera_guidance.dart';
+import 'package:alalay/services/camera_service.dart';
 import 'package:alalay/services/feedback_service.dart';
+import 'package:alalay/services/ocr_service.dart';
 import 'package:alalay/services/permission_service.dart';
+import 'package:alalay/services/privacy/lock_service.dart';
 import 'package:alalay/services/speech_service.dart';
 import 'package:alalay/services/tts_service.dart';
+
+/// Builds a document from lines, top to bottom.
+ScannedDocument docOf(List<String> lines, {DateTime? at}) => ScannedDocument(
+  capturedAt: at ?? DateTime(2026, 11, 23, 10),
+  lines: [
+    for (var i = 0; i < lines.length; i++)
+      TextLine(text: lines[i], top: i * 40.0, left: 0, height: 30),
+  ],
+);
+
+/// Returns queued documents; records which files it "read and deleted".
+class FakeOcr extends OcrService {
+  final List<ScannedDocument> queue = [];
+  final List<String> deletedPaths = [];
+  bool fail = false;
+
+  @override
+  Future<ScannedDocument> readFile(
+    String path, {
+    required DateTime capturedAt,
+    bool deleteAfter = true,
+  }) async {
+    try {
+      if (fail) throw StateError('OCR failed');
+      return queue.isEmpty
+          ? ScannedDocument(lines: const [], capturedAt: capturedAt)
+          : queue.removeAt(0);
+    } finally {
+      if (deleteAfter) deletedPaths.add(path);
+    }
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// A camera with no hardware: capture returns a fixed path.
+class FakeCamera extends CameraService {
+  FakeCamera() : super(OcrService());
+
+  bool available = true;
+  bool _open = false;
+  bool _torch = false;
+  bool guiding = false;
+  String? galleryPath;
+  int captures = 0;
+  void Function(FrameStats stats)? onStats;
+
+  @override
+  bool get isOpen => _open;
+
+  @override
+  bool get torchOn => _torch;
+
+  @override
+  Future<bool> open() async => _open = available;
+
+  @override
+  Future<void> startGuidance(void Function(FrameStats stats) onStats) async {
+    guiding = true;
+    this.onStats = onStats;
+  }
+
+  @override
+  Future<void> stopGuidance() async => guiding = false;
+
+  @override
+  Future<String?> capture() async {
+    captures++;
+    guiding = false;
+    return '/tmp/capture_$captures.jpg';
+  }
+
+  @override
+  Future<bool> setTorch(bool on) async {
+    _torch = on;
+    return true;
+  }
+
+  @override
+  Future<String?> pickScreenshot() async => galleryPath;
+
+  @override
+  Future<void> close() async {
+    _open = false;
+    guiding = false;
+  }
+}
+
+/// Lock with an in-memory PIN and a switchable fingerprint result.
+class FakeLock extends LockService {
+  String? pin;
+  bool fingerprint = true;
+  bool fingerprintPasses = true;
+
+  @override
+  Future<bool> canUseFingerprint() async => fingerprint;
+
+  @override
+  Future<bool> authenticate(String reason) async =>
+      fingerprint && fingerprintPasses;
+
+  @override
+  Future<void> setPin(String pin) async {
+    if (!LockService.pinPattern.hasMatch(pin)) throw ArgumentError('bad pin');
+    this.pin = pin;
+  }
+
+  @override
+  Future<bool> hasPin() async => pin != null;
+
+  @override
+  Future<bool> checkPin(String pin) async => this.pin == pin;
+
+  @override
+  Future<void> clearPin() async => pin = null;
+}
+
+/// Records numbers sent to the dialer; never dials.
+class FakeCalls extends CallService {
+  final List<String> opened = [];
+
+  @override
+  Future<bool> openDialer(String number) async {
+    opened.add(number);
+    return true;
+  }
+}
 
 /// Records what would have been spoken.
 class FakeTts implements TtsService {

@@ -4,32 +4,38 @@ import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
 import '../models/app_settings.dart';
-import '../models/medicine_entry.dart';
+import '../models/family_link.dart';
+import '../models/medicine.dart';
 import '../models/validation_exception.dart';
-import '../repositories/reminder_repository.dart';
+import '../repositories/family_repository.dart';
+import '../repositories/medicine_repository.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/permission_service.dart';
+import '../services/privacy/lock_service.dart';
 import '../services/speech_service.dart';
 import '../services/tts_service.dart';
 import '../utils/reply_templates.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
 
-/// The Setup steps, in order.
+/// The Setup steps, in order. The senior completes Setup and consents on
+/// their own; a family member may be present but is not required.
 enum SetupStep {
-  language, // SU-01
-  consent, // SU-06
-  reading, // SU-02
-  listening, // SU-03
-  voiceCheck, // SU-08
-  medicines, // SU-04
-  practiceFamily, // SU-05
-  permissions, // SU-07
+  language,
+  consent,
+  phone,
+  reading,
+  listening,
+  voiceCheck,
+  medicines,
+  practice,
+  family,
+  permissions,
   done,
 }
 
-/// Result of the Filipino voice / speech pack check (SU-08).
+/// Result of the Filipino voice / speech pack check.
 class VoiceCheckResult {
   const VoiceCheckResult({
     this.filipinoVoice,
@@ -56,23 +62,26 @@ class VoiceCheckResult {
 }
 
 /// Runs the Setup flow. Settings such as text size and voice apply live
-/// (so the senior sees and hears the result at once); the medicine schedule
-/// and consent are written together in [finish].
+/// (so the senior sees and hears the result at once); the medicine
+/// schedules, family number and consent are written together in [finish].
 class SetupController extends ChangeNotifier with SpokenReplyMixin {
   SetupController({
     required SettingsController settings,
-    required this._reminders,
+    required this._medicines,
+    required this._family,
     required this.tts,
     required this.feedback,
     required this._speech,
     required this._permissions,
+    required this._lock,
     required this._clock,
   }) : _settings = settings {
     final s = settings.settings;
     _practiceHour = s.practiceHour;
     _practiceMinute = s.practiceMinute;
-    _familyPhone = s.familyPhone ?? '';
     _consentAccepted = s.hasConsent;
+    _sharedPhone = s.sharedPhone;
+    _lockMethod = s.lockMethod;
   }
 
   @override
@@ -81,9 +90,11 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   final FeedbackService feedback;
 
   final SettingsController _settings;
-  final ReminderRepository _reminders;
+  final MedicineRepository _medicines;
+  final FamilyRepository _family;
   final SpeechService _speech;
   final PermissionService _permissions;
+  final LockService _lock;
   final Clock _clock;
 
   /// Text sizes offered by the reading check, largest first.
@@ -93,18 +104,29 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   static const double rateStep = 0.05;
   static const double pitchStep = 0.1;
 
+  /// Longest schedule accepted in Setup, in days.
+  static const int maxDays = 365;
+
   SetupStep _step = SetupStep.language;
   bool _consentAccepted = false;
+  bool _sharedPhone = false;
+  LockMethod _lockMethod = LockMethod.none;
+  bool _pinSet = false;
+  bool? _fingerprintAvailable;
+  String? _pinError;
   double? _chosenTextSize;
   VoiceCheckResult _voice = const VoiceCheckResult();
   bool _testingSpeech = false;
   String _heard = '';
-  final List<MedicineEntry> _medicines = [];
-  MedicineEntry? _pendingMedicine;
+  final List<Medicine> _schedules = [];
+  bool _noMedicines = false;
+  Medicine? _pendingMedicine;
   String? _medicineError;
   int _practiceHour = 9;
   int _practiceMinute = 0;
   String _familyPhone = '';
+  String _familyName = '';
+  String _yourName = '';
   String? _phoneError;
   final Map<AppPermission, PermissionState> _permissionStates = {};
   AppPermission? _needsFix;
@@ -118,16 +140,24 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   bool get isFirstStep => _step == SetupStep.values.first;
   AppSettings get settings => _settings.settings;
   bool get consentAccepted => _consentAccepted;
+  bool get sharedPhone => _sharedPhone;
+  LockMethod get lockMethod => _lockMethod;
+  bool get pinSet => _pinSet;
+  bool? get fingerprintAvailable => _fingerprintAvailable;
+  String? get pinError => _pinError;
   double? get chosenTextSize => _chosenTextSize;
   VoiceCheckResult get voice => _voice;
   bool get testingSpeech => _testingSpeech;
   String get heard => _heard;
-  List<MedicineEntry> get medicines => List.unmodifiable(_medicines);
-  MedicineEntry? get pendingMedicine => _pendingMedicine;
+  List<Medicine> get schedules => List.unmodifiable(_schedules);
+  bool get noMedicines => _noMedicines;
+  Medicine? get pendingMedicine => _pendingMedicine;
   String? get medicineError => _medicineError;
   int get practiceHour => _practiceHour;
   int get practiceMinute => _practiceMinute;
   String get familyPhone => _familyPhone;
+  String get familyName => _familyName;
+  String get yourName => _yourName;
   String? get phoneError => _phoneError;
   PermissionState? permissionState(AppPermission p) => _permissionStates[p];
   AppPermission? get needsFix => _needsFix;
@@ -136,41 +166,84 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   /// Whether "Ituloy" is allowed on the current step.
   bool get canProceed => switch (_step) {
     SetupStep.consent => _consentAccepted,
+    SetupStep.phone => !_sharedPhone || (_lockMethod != LockMethod.none && _pinSet),
     SetupStep.medicines => _pendingMedicine == null,
-    SetupStep.practiceFamily => AppSettings.isValidPhone(_familyPhone),
+    SetupStep.family =>
+      _familyPhone.isEmpty || AppSettings.isValidPhone(_familyPhone),
     SetupStep.done => false,
     _ => true,
   };
 
-  /// Setup cannot finish without consent (SU-06).
+  /// Setup cannot finish without consent.
   bool get canFinish => _consentAccepted && !_finishing;
 
   // ---- Navigation ----
 
-  /// Loads any existing medicine schedule and speaks the first prompt.
+  /// Clears every answer so Setup can run again (after "Burahin lahat").
+  void reset() {
+    final s = _settings.settings;
+    _step = SetupStep.language;
+    _consentAccepted = s.hasConsent;
+    _sharedPhone = s.sharedPhone;
+    _lockMethod = s.lockMethod;
+    _pinSet = false;
+    _pinError = null;
+    _chosenTextSize = null;
+    _voice = const VoiceCheckResult();
+    _heard = '';
+    _schedules.clear();
+    _noMedicines = false;
+    _pendingMedicine = null;
+    _medicineError = null;
+    _practiceHour = s.practiceHour;
+    _practiceMinute = s.practiceMinute;
+    _familyPhone = '';
+    _familyName = '';
+    _yourName = '';
+    _phoneError = null;
+    _permissionStates.clear();
+    _needsFix = null;
+    _started = false;
+    safeNotify();
+  }
+
+  /// Loads any existing schedules and family number, then speaks the first
+  /// prompt.
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    final existing = await _reminders.medicineSchedule();
-    _medicines
+    final existing = await _medicines.listActive();
+    _schedules
       ..clear()
-      ..addAll(MedicineEntry.fromReminders(existing));
+      ..addAll(existing.where((m) => m.addedBy == MedicineAddedBy.senior));
+    final link = await _family.load();
+    _familyPhone = link.familyPhone ?? '';
+    _familyName = link.memberName ?? '';
+    _pinSet = await _lock.hasPin();
     safeNotify();
     await _announceStep();
   }
 
   Future<void> next() async {
     if (!canProceed) {
-      if (_step == SetupStep.consent) {
-        await say(ReplyTemplates.setupConsentRequired,
-            pattern: FeedbackPattern.error);
-      } else if (_step == SetupStep.practiceFamily) {
-        _phoneError = ReplyTemplates.invalidPhone;
-        await say(ReplyTemplates.invalidPhone, pattern: FeedbackPattern.error);
+      switch (_step) {
+        case SetupStep.consent:
+          await say(
+            ReplyTemplates.setupConsentRequired,
+            pattern: FeedbackPattern.error,
+          );
+        case SetupStep.phone:
+          await say(ReplyTemplates.setupPinPrompt, pattern: FeedbackPattern.error);
+        case SetupStep.family:
+          _phoneError = ReplyTemplates.invalidPhone;
+          await say(ReplyTemplates.invalidPhone, pattern: FeedbackPattern.error);
+        default:
+          break;
       }
       return;
     }
-    if (_step == SetupStep.practiceFamily) await _savePracticeAndPhone();
+    if (_step == SetupStep.phone) await _savePhoneChoice();
+    if (_step == SetupStep.practice) await _savePractice();
     _step = SetupStep.values[_step.index + 1];
     _needsFix = null;
     safeNotify();
@@ -189,28 +262,92 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> _announceStep() => say(switch (_step) {
     SetupStep.language => ReplyTemplates.setupWelcome,
     SetupStep.consent => ReplyTemplates.setupConsent,
+    SetupStep.phone => ReplyTemplates.setupPhone,
     SetupStep.reading => ReplyTemplates.setupReading,
     SetupStep.listening => ReplyTemplates.setupListening,
     SetupStep.voiceCheck => ReplyTemplates.setupVoiceCheck,
     SetupStep.medicines => ReplyTemplates.setupMedicines,
-    SetupStep.practiceFamily => ReplyTemplates.setupPracticeFamily,
+    SetupStep.practice => ReplyTemplates.setupPractice,
+    SetupStep.family => ReplyTemplates.setupFamily,
     SetupStep.permissions => ReplyTemplates.setupPermissions,
     SetupStep.done => ReplyTemplates.setupDone,
   });
 
-  // ---- SU-01 language ----
+  // ---- Language ----
   Future<void> chooseLanguage(AppLanguage language) async {
     await _settings.setLanguage(language);
     safeNotify();
   }
 
-  // ---- SU-06 consent ----
+  // ---- Consent ----
   void setConsent(bool accepted) {
     _consentAccepted = accepted;
     safeNotify();
   }
 
-  // ---- SU-02 reading check ----
+  // ---- Own or shared phone ----
+  Future<void> setSharedPhone(bool shared) async {
+    _sharedPhone = shared;
+    if (!shared) {
+      _lockMethod = LockMethod.none;
+    } else {
+      _fingerprintAvailable ??= await _lock.canUseFingerprint();
+      safeNotify();
+      await say(ReplyTemplates.setupLock, pattern: FeedbackPattern.confirm);
+    }
+    safeNotify();
+  }
+
+  /// Fingerprint always comes with a PIN, so a failed sensor never locks
+  /// the senior out.
+  Future<void> chooseLock(LockMethod method) async {
+    if (method == LockMethod.fingerprint) {
+      _fingerprintAvailable ??= await _lock.canUseFingerprint();
+      if (_fingerprintAvailable != true) {
+        _lockMethod = LockMethod.pin;
+        safeNotify();
+        await say(
+          ReplyTemplates.fingerprintMissing,
+          pattern: FeedbackPattern.error,
+        );
+        return;
+      }
+    }
+    _lockMethod = method;
+    safeNotify();
+    if (!_pinSet) await say(ReplyTemplates.setupPinPrompt);
+  }
+
+  /// Saves the PIN once both entries match.
+  Future<bool> savePin(String pin, String again) async {
+    if (!LockService.pinPattern.hasMatch(pin)) {
+      _pinError = ReplyTemplates.pinInvalid;
+    } else if (pin != again) {
+      _pinError = ReplyTemplates.pinMismatch;
+    } else {
+      _pinError = null;
+    }
+    if (_pinError != null) {
+      safeNotify();
+      await say(_pinError!, pattern: FeedbackPattern.error);
+      return false;
+    }
+    await _lock.setPin(pin);
+    _pinSet = true;
+    safeNotify();
+    await say(ReplyTemplates.pinSaved, pattern: FeedbackPattern.success);
+    return true;
+  }
+
+  Future<void> _savePhoneChoice() async {
+    if (!_sharedPhone) await _lock.clearPin();
+    if (!_sharedPhone) _pinSet = false;
+    await _settings.update(
+      (s) => s.copyWith(sharedPhone: _sharedPhone, lockMethod: _lockMethod),
+    );
+  }
+
+  // ---- Reading check ----
   /// The senior taps the smallest line they can read.
   Future<void> chooseTextSize(double size) async {
     _chosenTextSize = size;
@@ -218,28 +355,21 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     await say(ReplyTemplates.setupReadingChosen, pattern: FeedbackPattern.success);
   }
 
-  // ---- SU-03 listening check ----
-  Future<void> playSample() =>
-      say(ReplyTemplates.listeningSample);
+  // ---- Listening check ----
+  Future<void> playSample() => say(ReplyTemplates.listeningSample);
 
-  Future<void> louder() => _adjust(
-    (s) => _settings.setVolume(s.volume + volumeStep),
-  );
-  Future<void> softer() => _adjust(
-    (s) => _settings.setVolume(s.volume - volumeStep),
-  );
-  Future<void> faster() => _adjust(
-    (s) => _settings.setSpeechRate(s.speechRate + rateStep),
-  );
-  Future<void> slower() => _adjust(
-    (s) => _settings.setSpeechRate(s.speechRate - rateStep),
-  );
-  Future<void> higherPitch() => _adjust(
-    (s) => _settings.setPitch(s.pitch + pitchStep),
-  );
-  Future<void> lowerPitch() => _adjust(
-    (s) => _settings.setPitch(s.pitch - pitchStep),
-  );
+  Future<void> louder() =>
+      _adjust((s) => _settings.setVolume(s.volume + volumeStep));
+  Future<void> softer() =>
+      _adjust((s) => _settings.setVolume(s.volume - volumeStep));
+  Future<void> faster() =>
+      _adjust((s) => _settings.setSpeechRate(s.speechRate + rateStep));
+  Future<void> slower() =>
+      _adjust((s) => _settings.setSpeechRate(s.speechRate - rateStep));
+  Future<void> higherPitch() =>
+      _adjust((s) => _settings.setPitch(s.pitch + pitchStep));
+  Future<void> lowerPitch() =>
+      _adjust((s) => _settings.setPitch(s.pitch - pitchStep));
 
   Future<void> _adjust(Future<void> Function(AppSettings s) change) async {
     await change(_settings.settings);
@@ -247,7 +377,7 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     await playSample();
   }
 
-  // ---- SU-08 voice and speech pack check ----
+  // ---- Voice and speech pack check ----
   /// Checks for an installed Filipino TTS voice and recognizer locale.
   Future<void> runVoiceCheck() async {
     final voiceOk = await tts.isFilipinoVoiceAvailable();
@@ -263,8 +393,7 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   /// Listens once with on-device recognition. A "language unavailable"
-  /// error means the offline Filipino pack is missing. This doubles as
-  /// speaking practice during Setup.
+  /// error means the offline Filipino pack is missing.
   Future<void> testSpeech() async {
     if (_testingSpeech) return;
     if (!await _ensurePermission(AppPermission.microphone)) return;
@@ -289,92 +418,138 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
       _heard = result.text;
       _voice = _voice.copyWith(offlinePack: true);
       safeNotify();
-      await say(ReplyTemplates.speechTestHeard(result.text),
-          pattern: FeedbackPattern.success);
+      await say(
+        ReplyTemplates.speechTestHeard(result.text),
+        pattern: FeedbackPattern.success,
+      );
     } else {
       safeNotify();
       await say(ReplyTemplates.speechNotHeard, pattern: FeedbackPattern.error);
     }
   }
 
-  // ---- SU-04 medicines (names and times only, never doses) ----
-  /// Validates a new medicine and asks the repeat-back question (CC-03).
-  Future<bool> proposeMedicine(String name, List<DailyTime> times) async {
-    final entry = MedicineEntry(name: name, times: times);
+  // ---- Medicine schedules (name, times, duration; never doses) ----
+
+  /// Lai's suggested name for these times ("Gamot sa umaga").
+  static String suggestName(List<DailyTime> times) =>
+      Medicine.suggestName(times);
+
+  /// Validates a schedule and asks the repeat-back question. An empty
+  /// [name] uses the suggested name. [days] null means maintenance.
+  Future<bool> proposeMedicine(
+    String name,
+    List<DailyTime> times,
+    int? days,
+  ) async {
+    final chosenName = name.trim().isEmpty ? suggestName(times) : name;
+    if (days != null && (days < 1 || days > maxDays)) {
+      return _rejectMedicine(ReplyTemplates.medicineBadDays);
+    }
+    final medicine = Medicine.forDays(
+      name: chosenName,
+      times: times,
+      start: _clock.now(),
+      days: days,
+    );
     try {
-      entry.validate();
+      medicine.validate();
     } on ValidationException catch (e) {
-      _medicineError = e.field == 'name' && dosePattern.hasMatch(name)
-          ? ReplyTemplates.medicineDoseRejected
-          : ReplyTemplates.medicineNeedsNameAndTime;
-      safeNotify();
-      await say(_medicineError!, pattern: FeedbackPattern.error);
-      return false;
+      return _rejectMedicine(
+        e.field == 'name' && dosePattern.hasMatch(chosenName)
+            ? ReplyTemplates.medicineDoseRejected
+            : ReplyTemplates.medicineNeedsTime,
+      );
     }
     _medicineError = null;
-    _pendingMedicine = entry;
+    _noMedicines = false;
+    _pendingMedicine = medicine;
     safeNotify();
     await say(pendingMedicineQuestion!, pattern: FeedbackPattern.confirm);
     return true;
   }
 
-  /// "Itatala ko po: Losartan, tuwing 8:00 ng umaga. Tama po ba?"
-  String? get pendingMedicineQuestion {
-    final entry = _pendingMedicine;
-    if (entry == null) return null;
-    return ReplyTemplates.confirmMedicine(entry.name, [
-      for (final t in entry.times)
-        ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, t.hour, t.minute)),
-    ]);
+  Future<bool> _rejectMedicine(String message) async {
+    _medicineError = message;
+    safeNotify();
+    await say(message, pattern: FeedbackPattern.error);
+    return false;
   }
 
-  /// "Oo": keep the medicine (written to the database in [finish]).
+  /// "Itatala ko po: Gamot sa umaga, tuwing 8:00 ng umaga, sa loob ng 7
+  /// araw. Tama po ba?"
+  String? get pendingMedicineQuestion {
+    final m = _pendingMedicine;
+    if (m == null) return null;
+    return ReplyTemplates.confirmMedicine(m.name, [
+      for (final t in m.times)
+        ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, t.hour, t.minute)),
+    ], m.durationDays);
+  }
+
+  /// "Oo": keep the schedule (written to the database in [finish]).
   Future<void> confirmMedicine() async {
-    final entry = _pendingMedicine;
-    if (entry == null) return;
-    _medicines.removeWhere(
-      (m) => m.name.toLowerCase() == entry.name.toLowerCase(),
-    );
-    _medicines.add(entry);
+    final m = _pendingMedicine;
+    if (m == null) return;
+    _schedules.removeWhere((s) => s.name.toLowerCase() == m.name.toLowerCase());
+    _schedules.add(m);
     _pendingMedicine = null;
     safeNotify();
     await say(ReplyTemplates.saved, pattern: FeedbackPattern.success);
   }
 
-  /// "Hindi": discard the proposed medicine.
+  /// "Hindi": discard the proposed schedule.
   Future<void> rejectMedicine() async {
     _pendingMedicine = null;
     safeNotify();
     await say(ReplyTemplates.cancelled);
   }
 
-  void removeMedicine(MedicineEntry entry) {
-    _medicines.remove(entry);
+  void removeMedicine(Medicine m) {
+    _schedules.remove(m);
     safeNotify();
   }
 
-  // ---- SU-05 practice time and family number ----
+  /// "Wala akong gamot": the step is skipped with no schedules.
+  Future<void> skipMedicines() async {
+    _schedules.clear();
+    _pendingMedicine = null;
+    _noMedicines = true;
+    safeNotify();
+    await say(ReplyTemplates.noMedicines);
+    await next();
+  }
+
+  // ---- Practice time ----
   void setPracticeTime(int hour, int minute) {
     _practiceHour = hour;
     _practiceMinute = minute;
     safeNotify();
   }
 
+  Future<void> _savePractice() => _settings.update(
+    (s) => s.copyWith(practiceHour: _practiceHour, practiceMinute: _practiceMinute),
+  );
+
+  // ---- Family number and names to mask ----
   void setFamilyPhone(String phone) {
     _familyPhone = phone.trim();
-    if (AppSettings.isValidPhone(_familyPhone)) _phoneError = null;
+    if (_familyPhone.isEmpty || AppSettings.isValidPhone(_familyPhone)) {
+      _phoneError = null;
+    }
     safeNotify();
   }
 
-  Future<void> _savePracticeAndPhone() => _settings.update(
-    (s) => s.copyWith(
-      practiceHour: _practiceHour,
-      practiceMinute: _practiceMinute,
-      familyPhone: _familyPhone,
-    ),
-  );
+  void setFamilyName(String name) {
+    _familyName = name.trim();
+    safeNotify();
+  }
 
-  // ---- SU-07 permissions ----
+  void setYourName(String name) {
+    _yourName = name.trim();
+    safeNotify();
+  }
+
+  // ---- Permissions ----
   Future<void> refreshPermissions() async {
     for (final p in AppPermission.values) {
       _permissionStates[p] = await _permissions.status(p);
@@ -423,12 +598,14 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   // ---- Finish ----
-  /// Writes the medicine schedule and consent, and marks Setup done.
-  /// Returns false if consent is missing (SU-06).
+  /// Writes the schedules, the family number, the names to mask and the
+  /// consent, and marks Setup done. Returns false if consent is missing.
   Future<bool> finish() async {
     if (!_consentAccepted) {
-      await say(ReplyTemplates.setupConsentRequired,
-          pattern: FeedbackPattern.error);
+      await say(
+        ReplyTemplates.setupConsentRequired,
+        pattern: FeedbackPattern.error,
+      );
       return false;
     }
     if (_finishing) return false;
@@ -436,15 +613,32 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     safeNotify();
     try {
       final now = _clock.now();
-      await _reminders.replaceMedicineSchedule([
-        for (final m in _medicines) ...m.toReminders(now),
-      ]);
+      await _medicines.replaceSeniorSchedules(_schedules);
+      final link = await _family.load();
+      await _family.save(
+        FamilyLink(
+          memberName: _familyName,
+          pairingId: link.pairingId,
+          familyPhone: _familyPhone,
+          seniorConsentDate: link.seniorConsentDate,
+          familyConsentDate: link.familyConsentDate,
+          sharedItems: link.sharedItems,
+          urgentAlertEnabled: link.urgentAlertEnabled && _familyPhone.isNotEmpty,
+          familyMayAddMedicine: link.familyMayAddMedicine,
+        ),
+      );
       final existingConsent = _settings.settings.consentDate;
       await _settings.update(
         (s) => s.copyWith(
           practiceHour: _practiceHour,
           practiceMinute: _practiceMinute,
-          familyPhone: _familyPhone,
+          namesToMask: {
+            ...s.namesToMask,
+            if (_yourName.isNotEmpty) _yourName,
+            if (_familyName.isNotEmpty) _familyName,
+          }.toList(),
+          sharedPhone: _sharedPhone,
+          lockMethod: _sharedPhone ? _lockMethod : LockMethod.none,
           consentDate: existingConsent ?? now,
           consentVersion: AppConfig.consentVersion,
           setupDone: true,

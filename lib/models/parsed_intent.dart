@@ -1,8 +1,31 @@
 import 'memory.dart';
 import 'validation_exception.dart';
 
-/// Every intent the chatbot understands. Gemini's response schema and the
-/// offline parser both produce exactly this set.
+/// Screens Lai can open by voice ("Lai, buksan ang Paalala").
+enum AppScreen {
+  home('home'),
+  library('library'),
+  lai('lai'),
+  features('features'),
+  profile('profile'),
+  basahin('basahin'),
+  paalala('paalala'),
+  sanayin('sanayin'),
+  pamilya('pamilya');
+
+  const AppScreen(this.wireValue);
+  final String wireValue;
+
+  static AppScreen? tryParse(String? value) {
+    for (final s in values) {
+      if (s.wireValue == value) return s;
+    }
+    return null;
+  }
+}
+
+/// Every intent Lai understands. Gemini's response schema and the offline
+/// parser both produce exactly this set.
 enum IntentType {
   saveItemLocation('save_item_location'),
   saveHomeCheck('save_home_check'),
@@ -13,6 +36,7 @@ enum IntentType {
   setReminder('set_reminder'),
   edit('edit'),
   delete('delete'),
+  openScreen('open_screen'),
   everydayQuestion('everyday_question'),
   medicalAdvice('medical_advice'),
   urgent('urgent'),
@@ -30,7 +54,8 @@ enum IntentType {
     return null;
   }
 
-  /// Intents that write to the memory store (Level 2: confirm first).
+  /// Intents that add a new memory. Level 2a: saved at once, announced,
+  /// and undone with "Mali" (or asked first when auto-save is off).
   bool get isSave => switch (this) {
     saveItemLocation ||
     saveHomeCheck ||
@@ -40,9 +65,9 @@ enum IntentType {
     _ => false,
   };
 
-  /// Intents that need a "Tama po ba?" before anything changes.
-  bool get needsConfirmation => isSave || this == setReminder || this == edit ||
-      this == delete;
+  /// Level 2b: nothing changes until the senior answers "Oo".
+  bool get needsConfirmation =>
+      this == setReminder || this == edit || this == delete;
 
   /// The memory category a save intent writes to.
   MemoryCategory? get saveCategory => switch (this) {
@@ -77,6 +102,7 @@ class ParsedIntent {
     this.medicineName,
     this.content,
     this.repeatRule,
+    this.screen,
   });
 
   final IntentType intent;
@@ -96,9 +122,11 @@ class ParsedIntent {
   /// `daily@HH:mm` when the senior said "tuwing ...".
   final String? repeatRule;
 
-  /// Builds the memory a save intent would store. The controller calls this
-  /// only after the senior says "Oo".
-  Memory toMemory(DateTime now, {MemorySource source = MemorySource.chat}) {
+  /// The screen to open, for [IntentType.openScreen].
+  final AppScreen? screen;
+
+  /// Builds the memory a save intent stores.
+  Memory toMemory(DateTime now, {MemorySource source = MemorySource.lai}) {
     final cat = intent.saveCategory ?? category;
     if (cat == null) {
       throw ValidationException('intent', '${intent.wireValue} is not a save');
@@ -136,6 +164,7 @@ class ParsedIntent {
       medicineName: medicineName ?? this.medicineName,
       content: content ?? this.content,
       repeatRule: repeatRule,
+      screen: screen,
     );
   }
 
@@ -143,5 +172,5 @@ class ParsedIntent {
   String toString() =>
       'ParsedIntent(${intent.wireValue} via ${path.dbValue}, item: $item, '
       'place: $place, dateTime: $dateTime, medicine: $medicineName, '
-      'content: $content)';
+      'content: $content, screen: ${screen?.wireValue})';
 }

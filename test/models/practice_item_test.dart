@@ -7,7 +7,8 @@ void main() {
 
   PracticeItem item({int box = 1}) => PracticeItem(
     id: 1,
-    linkedMemoryId: 10,
+    source: PracticeSource.memory,
+    sourceId: 10,
     question: 'Saan po ninyo inilagay ang salamin?',
     answerKeywords: const ['ibabaw', 'ref'],
     box: box,
@@ -56,7 +57,8 @@ void main() {
     test('rejects empty question, empty keywords and bad box', () {
       expect(
         () => PracticeItem(
-          linkedMemoryId: 1,
+          source: PracticeSource.memory,
+          sourceId: 1,
           question: ' ',
           answerKeywords: const ['a'],
           nextDue: now,
@@ -65,7 +67,8 @@ void main() {
       );
       expect(
         () => PracticeItem(
-          linkedMemoryId: 1,
+          source: PracticeSource.medicine,
+          sourceId: 1,
           question: 'Q?',
           answerKeywords: const [''],
           nextDue: now,
@@ -81,6 +84,8 @@ void main() {
     final original = item(box: 3).retire();
     final copy = PracticeItem.fromMap(original.toMap());
     expect(copy.id, original.id);
+    expect(copy.source, PracticeSource.memory);
+    expect(copy.sourceId, 10);
     expect(copy.answerKeywords, ['ibabaw', 'ref']);
     expect(copy.box, 3);
     expect(copy.nextDue, original.nextDue);

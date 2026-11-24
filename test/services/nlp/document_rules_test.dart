@@ -1,0 +1,130 @@
+import 'package:alalay/models/detected_date.dart';
+import 'package:alalay/models/reminder.dart';
+import 'package:alalay/services/nlp/document_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/fakes.dart';
+
+void main() {
+  const rules = DocumentRules();
+  final now = DateTime(2026, 11, 23, 10);
+
+  final bill = docOf([
+    'MERALCO',
+    'Account No. 1234567890',
+    'Billing Period: Oct 15, 2026 - Nov 14, 2026',
+    'Total Amount Due',
+    'P 1,250.00',
+    'Due Date: Nov 30, 2026',
+  ]);
+
+  final medicineBox = docOf([
+    'LOSARTAN POTASSIUM',
+    '50 mg Film-Coated Tablet',
+    'Take 1 tablet once daily or as prescribed',
+    'EXP 11/2027',
+  ]);
+
+  final checkupSlip = docOf([
+    'Barangay Health Center',
+    'Balik: Disyembre 5, 2026 10:00 AM',
+  ]);
+
+  group('dates', () {
+    test('labels come from the words on the line', () {
+      final found = rules.detectDates(bill, now: now);
+      final due = found.singleWhere((d) => d.label == DateLabel.dueDate);
+      expect(due.date, DateTime(2026, 11, 30));
+      expect(due.offersReminder(now), isTrue);
+      expect(due.reminderType, ReminderType.bill);
+    });
+
+    test('past billing-period dates are found but not offered', () {
+      final found = rules.detectDates(bill, now: now);
+      final offered = found.where((d) => d.offersReminder(now)).toList();
+      expect(offered.map((d) => d.date), [DateTime(2026, 11, 30)]);
+    });
+
+    test('check-up with a written time; expiry never offered', () {
+      final checkup = rules.detectDates(checkupSlip, now: now).single;
+      expect(checkup.label, DateLabel.checkup);
+      expect(checkup.date, DateTime(2026, 12, 5, 10));
+      expect(checkup.hasTime, isTrue);
+      expect(checkup.reminderType, ReminderType.appointment);
+
+      final expiry = rules.detectDates(medicineBox, now: now).single;
+      expect(expiry.label, DateLabel.expiry);
+      expect(expiry.offersReminder(now), isFalse);
+    });
+  });
+
+  group('amounts', () {
+    test('the amount due comes first, read from its own line', () {
+      final amounts = rules.amounts(bill);
+      expect(amounts.first.amount, 1250.00);
+      expect(amounts.first.isAmountDue, isTrue);
+      expect(amounts.first.line, 'P 1,250.00');
+    });
+
+    test('dates and account numbers are not amounts', () {
+      final amounts = rules.amounts(bill);
+      expect(amounts.map((a) => a.amount), isNot(contains(30)));
+      expect(amounts.map((a) => a.amount), isNot(contains(1234567890)));
+    });
+  });
+
+  test('medicine labels are recognized', () {
+    expect(rules.isMedicineLabel(medicineBox), isTrue);
+    expect(rules.isMedicineLabel(bill), isFalse);
+  });
+
+  group('offline answers quote the document', () {
+    test('"Magkano?" quotes the amount line', () {
+      final a = rules.answerOffline('Magkano ang babayaran?', bill, now: now)!;
+      expect(a.kind, DocumentQuestion.amount);
+      expect(a.quotedLine, 'P 1,250.00');
+    });
+
+    test('"Kailan?" quotes the due date line', () {
+      final a = rules.answerOffline('Kailan ang huling araw?', bill, now: now)!;
+      expect(a.quotedLine, 'Due Date: Nov 30, 2026');
+    });
+
+    test('expiry and check-up questions', () {
+      expect(
+        rules.answerOffline('Kailan mag-e-expire?', medicineBox, now: now)!
+            .quotedLine,
+        'EXP 11/2027',
+      );
+      expect(
+        rules.answerOffline('Kailan ang balik ko?', checkupSlip, now: now)!
+            .quotedLine,
+        'Balik: Disyembre 5, 2026 10:00 AM',
+      );
+    });
+
+    test('no rule matches -> null (never guess)', () {
+      expect(rules.answerOffline('Sino ang nagpadala?', bill, now: now), isNull);
+      expect(
+        rules.answerOffline('Magkano?', checkupSlip, now: now),
+        isNull,
+      );
+    });
+  });
+
+  test('"I-save ito" summary keeps the amount due and the due date', () {
+    final s = rules.summarize(bill, now: now);
+    expect(s.title, 'MERALCO');
+    expect(s.content, 'P 1,250.00; Due Date: Nov 30, 2026');
+    expect(s.date, DateTime(2026, 11, 30));
+  });
+
+  test('summary falls back to the first lines', () {
+    final s = rules.summarize(
+      docOf(['Paalala mula sa Barangay', 'Bakuna sa Sabado', 'Magdala ng ID']),
+      now: now,
+    );
+    expect(s.title, 'Paalala mula sa Barangay');
+    expect(s.content, 'Bakuna sa Sabado; Magdala ng ID');
+  });
+}

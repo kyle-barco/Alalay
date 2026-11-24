@@ -1,0 +1,250 @@
+import '../../models/detected_date.dart';
+import '../../models/scanned_document.dart';
+import 'date_parser.dart';
+
+/// A peso amount on a document and the label next to it.
+class AmountMatch {
+  const AmountMatch({
+    required this.amount,
+    required this.line,
+    required this.isAmountDue,
+  });
+
+  final double amount;
+
+  /// The OCR line it came from, read word for word in the answer.
+  final String line;
+
+  /// The line says "Amount Due", "Total Amount Due", "Total" or "Babayaran".
+  final bool isAmountDue;
+}
+
+/// What the senior asked about a document, by keyword.
+enum DocumentQuestion { amount, dueDate, checkup, expiry, unknown }
+
+/// An offline answer: the line quoted from the document.
+class DocumentAnswer {
+  const DocumentAnswer({required this.kind, required this.quotedLine});
+
+  final DocumentQuestion kind;
+
+  /// The document's own line. Answers only ever quote the document.
+  final String quotedLine;
+}
+
+/// The short summary "I-save ito" stores as a document memory.
+class DocumentSummary {
+  const DocumentSummary({required this.title, required this.content, this.date});
+
+  /// A short name for the document (its first meaningful line).
+  final String title;
+
+  /// Key fields: the amount due and the labeled date, or the first lines.
+  final String content;
+
+  /// The main date (due date, check-up), if one was found.
+  final DateTime? date;
+}
+
+/// Offline rules for Basahin: labeled dates, amounts, medicine labels,
+/// keyword answers and the save summary. Online, Gemini answers questions
+/// instead, but these rules are the fallback and the summary template.
+class DocumentRules {
+  const DocumentRules([this._dates = const DateParser()]);
+
+  final DateParser _dates;
+
+  static final RegExp _dueWords = RegExp(
+    r'\b(due|pay\s*before|payment\s*due|deadline|huling\s+araw|bayaran\s+bago|'
+    r'babayaran\s+bago|disconnection|until|hanggang)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _checkupWords = RegExp(
+    r'\b(check[\s-]?up|follow[\s-]?up|balik|bumalik|next\s+visit|'
+    r'appointment|schedule|konsulta|consultation)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _expiryWords = RegExp(
+    r'\b(exp\.?|expiry|expiration|expires|best\s+before|use\s+by|'
+    r'use\s+before)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _amount = RegExp(
+    r'(?:₱|\bphp|\bp)\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\b|'
+    r'\b(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})\b',
+    caseSensitive: false,
+  );
+  static final RegExp _amountDueWords = RegExp(
+    r'\b(amount\s+due|total\s+amount\s+due|total\s+due|total|babayaran|'
+    r'halagang\s+babayaran|kabuuan|balance)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _medicineWords = RegExp(
+    r'\b(\d+\s*(mg|mcg|ml)|tablets?|capsules?|tableta|kapsula|generic\s+name|'
+    r'brand\s+name|dosage|rx\s+only|take\s+\d|inumin|for\s+oral|'
+    r'film[\s-]coated|syrup|suspension)\b',
+    caseSensitive: false,
+  );
+
+  /// Every date in the document, labeled by the words on its own line or
+  /// the line just above it.
+  List<DetectedDate> detectDates(ScannedDocument doc, {required DateTime now}) {
+    final result = <DetectedDate>[];
+    for (var i = 0; i < doc.lines.length; i++) {
+      final line = doc.lines[i].text;
+      final matches = _dates.findDates(line, now: now);
+      if (matches.isEmpty) continue;
+      final context = i > 0 ? '${doc.lines[i - 1].text} $line' : line;
+      final label = labelFor(line) ?? labelFor(context) ?? DateLabel.generic;
+      final time = _dates.findTime(line);
+      for (final m in matches) {
+        final date = time == null
+            ? m.date
+            : DateTime(m.date.year, m.date.month, m.date.day, time.hour,
+                time.minute);
+        final detected = DetectedDate(
+          date: date,
+          label: label,
+          sourceLine: line,
+          hasTime: time != null,
+        );
+        if (!result.contains(detected)) result.add(detected);
+      }
+    }
+    return result;
+  }
+
+  /// The label for a line of text, or null when no label word is present.
+  static DateLabel? labelFor(String text) {
+    if (_expiryWords.hasMatch(text)) return DateLabel.expiry;
+    if (_dueWords.hasMatch(text)) return DateLabel.dueDate;
+    if (_checkupWords.hasMatch(text)) return DateLabel.checkup;
+    return null;
+  }
+
+  /// Peso amounts, with "Amount Due" lines first.
+  List<AmountMatch> amounts(ScannedDocument doc) {
+    final result = <AmountMatch>[];
+    for (var i = 0; i < doc.lines.length; i++) {
+      final line = doc.lines[i].text;
+      final dateSpans = _dates.findDates(line, now: DateTime(2000));
+      for (final m in _amount.allMatches(line)) {
+        if (dateSpans.any((d) => m.start < d.end && m.end > d.start)) continue;
+        final raw = (m.group(1) ?? m.group(2))!.replaceAll(',', '');
+        final value = double.tryParse(raw);
+        if (value == null || value <= 0) continue;
+        final previous = i > 0 ? doc.lines[i - 1].text : '';
+        result.add(
+          AmountMatch(
+            amount: value,
+            line: line,
+            isAmountDue:
+                _amountDueWords.hasMatch(line) ||
+                (_amountDueWords.hasMatch(previous) &&
+                    !_amount.hasMatch(previous)),
+          ),
+        );
+      }
+    }
+    return [
+      ...result.where((a) => a.isAmountDue),
+      ...result.where((a) => !a.isAmountDue),
+    ];
+  }
+
+  /// True when the text looks like a medicine box or label. Medicine labels
+  /// are read word for word with "Ayon po sa nakasulat" and a referral.
+  bool isMedicineLabel(ScannedDocument doc) =>
+      _medicineWords.allMatches(doc.fullText).length >= 2;
+
+  /// What a question is about, by keyword.
+  static DocumentQuestion classify(String question) {
+    final q = question.toLowerCase();
+    if (RegExp(r'\b(expir\w*|exp|mag-?e-?expire|best\s+before)\b').hasMatch(q)) {
+      return DocumentQuestion.expiry;
+    }
+    if (RegExp(r'\b(magkano|how\s+much|halaga|amount|babayaran|bayad|total|'
+            r'presyo|price)\b')
+        .hasMatch(q)) {
+      return DocumentQuestion.amount;
+    }
+    if (RegExp(r'\b(check[\s-]?up|balik|bumalik|appointment|konsulta|'
+            r'follow[\s-]?up)\b')
+        .hasMatch(q)) {
+      return DocumentQuestion.checkup;
+    }
+    if (RegExp(r'\b(kailan|when|petsa|date|due|hanggang|deadline|'
+            r'huling\s+araw)\b')
+        .hasMatch(q)) {
+      return DocumentQuestion.dueDate;
+    }
+    return DocumentQuestion.unknown;
+  }
+
+  /// Answers simple questions offline by quoting the document's own line.
+  /// Returns null when no rule finds the answer (Basahin then reads the
+  /// whole text).
+  DocumentAnswer? answerOffline(
+    String question,
+    ScannedDocument doc, {
+    required DateTime now,
+  }) {
+    final kind = classify(question);
+    switch (kind) {
+      case DocumentQuestion.amount:
+        final found = amounts(doc);
+        if (found.isEmpty) return null;
+        return DocumentAnswer(kind: kind, quotedLine: found.first.line);
+      case DocumentQuestion.dueDate:
+      case DocumentQuestion.checkup:
+      case DocumentQuestion.expiry:
+        final dates = detectDates(doc, now: now);
+        if (dates.isEmpty) return null;
+        final wanted = switch (kind) {
+          DocumentQuestion.expiry => DateLabel.expiry,
+          DocumentQuestion.checkup => DateLabel.checkup,
+          _ => DateLabel.dueDate,
+        };
+        final match = dates.where((d) => d.label == wanted).firstOrNull ??
+            (kind == DocumentQuestion.dueDate
+                ? dates.where((d) => d.label != DateLabel.expiry).firstOrNull
+                : null);
+        if (match == null) return null;
+        return DocumentAnswer(kind: kind, quotedLine: match.sourceLine);
+      case DocumentQuestion.unknown:
+        return null;
+    }
+  }
+
+  /// The template summary for "I-save ito": the amount due and the main
+  /// date, or the first lines when neither is found. Personal details on
+  /// the document are not copied unless they are on those lines.
+  DocumentSummary summarize(ScannedDocument doc, {required DateTime now}) {
+    final lines = doc.lines.map((l) => l.text.trim()).where((l) => l.isNotEmpty);
+    final title = lines.isEmpty ? 'Dokumento' : _clip(lines.first, 60);
+    final parts = <String>[];
+    final amount = amounts(doc).where((a) => a.isAmountDue).firstOrNull;
+    if (amount != null) parts.add(_clip(amount.line, 80));
+    final dates = detectDates(doc, now: now)
+        .where((d) => d.label != DateLabel.expiry)
+        .toList();
+    final main = dates.where((d) => d.label != DateLabel.generic).firstOrNull ??
+        dates.firstOrNull;
+    if (main != null && !parts.contains(main.sourceLine)) {
+      parts.add(_clip(main.sourceLine, 80));
+    }
+    if (parts.isEmpty) {
+      parts.addAll(lines.skip(1).take(3).map((l) => _clip(l, 80)));
+    }
+    return DocumentSummary(
+      title: title,
+      content: parts.isEmpty ? title : parts.join('; '),
+      date: main?.date,
+    );
+  }
+
+  static String _clip(String text, int max) =>
+      text.length <= max ? text : '${text.substring(0, max - 1)}…';
+}

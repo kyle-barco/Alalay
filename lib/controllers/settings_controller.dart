@@ -77,6 +77,18 @@ class SettingsController extends ChangeNotifier {
   Future<void> setLanguage(AppLanguage language) =>
       update((s) => s.copyWith(language: language));
 
+  /// Save by default with "Mali", or ask first.
+  Future<void> setAutoSave(bool enabled) =>
+      update((s) => s.copyWith(autoSave: enabled));
+
+  /// "Gamitin ang online AI".
+  Future<void> setOnlineAi(bool enabled) =>
+      update((s) => s.copyWith(onlineAi: enabled));
+
+  Future<void> setPracticeTime(int hour, int minute) => update(
+    (s) => s.copyWith(practiceHour: hour, practiceMinute: minute),
+  );
+
   Future<void> _apply() async {
     _feedback.enabled = _settings.vibrationEnabled;
     await _tts.applySettings(_settings);

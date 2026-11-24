@@ -2,11 +2,19 @@
 ///
 /// Positions let Basahin order text top to bottom, left to right.
 class TextLine {
-  const TextLine({required this.text, required this.top, required this.left});
+  const TextLine({
+    required this.text,
+    required this.top,
+    required this.left,
+    this.height = 0,
+  });
 
   final String text;
   final double top;
   final double left;
+
+  /// Line height in pixels; rows are grouped relative to it.
+  final double height;
 }
 
 /// The result of reading one photo or screenshot in Basahin.
@@ -17,7 +25,8 @@ class ScannedDocument {
   ScannedDocument({required List<TextLine> lines, required this.capturedAt})
     : lines = List.unmodifiable(_ordered(lines));
 
-  /// Lines whose tops differ by less than this (in pixels) count as one row.
+  /// Lines whose tops differ by less than this (in pixels) count as one row
+  /// when their height is unknown.
   static const double rowTolerance = 12;
 
   final List<TextLine> lines;
@@ -34,12 +43,15 @@ class ScannedDocument {
     final rows = <List<TextLine>>[];
     for (final line in sorted) {
       if (line.text.trim().isEmpty) continue;
-      if (rows.isNotEmpty &&
-          (line.top - rows.last.first.top).abs() < rowTolerance) {
-        rows.last.add(line);
-      } else {
-        rows.add([line]);
+      if (rows.isNotEmpty) {
+        final first = rows.last.first;
+        final tolerance = first.height > 0 ? first.height / 2 : rowTolerance;
+        if ((line.top - first.top).abs() < tolerance) {
+          rows.last.add(line);
+          continue;
+        }
       }
+      rows.add([line]);
     }
     return [
       for (final row in rows) ...(row..sort((a, b) => a.left.compareTo(b.left))),

@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/setup_controller.dart';
-import '../../../models/app_settings.dart';
-import '../../../models/medicine_entry.dart';
 import '../../../models/app_permission.dart';
+import '../../../models/app_settings.dart';
+import '../../../models/medicine.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/confirm_card.dart';
@@ -20,11 +20,13 @@ class SetupStepBody extends StatelessWidget {
   Widget build(BuildContext context) => switch (step) {
     SetupStep.language => const _LanguageStep(),
     SetupStep.consent => const _ConsentStep(),
+    SetupStep.phone => const _PhoneStep(),
     SetupStep.reading => const _ReadingStep(),
     SetupStep.listening => const _ListeningStep(),
     SetupStep.voiceCheck => const _VoiceCheckStep(),
     SetupStep.medicines => const _MedicinesStep(),
-    SetupStep.practiceFamily => const _PracticeFamilyStep(),
+    SetupStep.practice => const _PracticeStep(),
+    SetupStep.family => const _FamilyStep(),
     SetupStep.permissions => const _PermissionsStep(),
     SetupStep.done => const _DoneStep(),
   };
@@ -114,7 +116,10 @@ class _LanguageStep extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         if (current == AppLanguage.english)
-          Text(StringsFil.englishNote, style: Theme.of(context).textTheme.bodyMedium),
+          Text(
+            StringsFil.englishNote,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
       ],
     );
   }
@@ -141,6 +146,111 @@ class _ConsentStep extends StatelessWidget {
           onTap: () => c.setConsent(!c.consentAccepted),
           child: Text(StringsFil.consentAgree, style: text.titleLarge),
         ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------- Own or shared phone
+class _PhoneStep extends StatefulWidget {
+  const _PhoneStep();
+
+  @override
+  State<_PhoneStep> createState() => _PhoneStepState();
+}
+
+class _PhoneStepState extends State<_PhoneStep> {
+  final TextEditingController _pin = TextEditingController();
+  final TextEditingController _again = TextEditingController();
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    _again.dispose();
+    super.dispose();
+  }
+
+  Future<void> _savePin(SetupController c) async {
+    if (await c.savePin(_pin.text, _again.text)) {
+      _pin.clear();
+      _again.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.watch<SetupController>();
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ChoiceCard(
+          selected: !c.sharedPhone,
+          semanticLabel: StringsFil.ownPhone,
+          onTap: () => c.setSharedPhone(false),
+          child: Text(StringsFil.ownPhone, style: text.titleLarge),
+        ),
+        const SizedBox(height: 12),
+        _ChoiceCard(
+          selected: c.sharedPhone,
+          semanticLabel: StringsFil.sharedPhone,
+          onTap: () => c.setSharedPhone(true),
+          child: Text(StringsFil.sharedPhone, style: text.titleLarge),
+        ),
+        if (c.sharedPhone) ...[
+          const SizedBox(height: 20),
+          if (c.fingerprintAvailable != false) ...[
+            _ChoiceCard(
+              selected: c.lockMethod == LockMethod.fingerprint,
+              semanticLabel: StringsFil.lockFingerprint,
+              onTap: () => c.chooseLock(LockMethod.fingerprint),
+              child: Text(StringsFil.lockFingerprint, style: text.titleMedium),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _ChoiceCard(
+            selected: c.lockMethod == LockMethod.pin,
+            semanticLabel: StringsFil.lockPinOnly,
+            onTap: () => c.chooseLock(LockMethod.pin),
+            child: Text(StringsFil.lockPinOnly, style: text.titleMedium),
+          ),
+          if (c.lockMethod != LockMethod.none) ...[
+            const SizedBox(height: 16),
+            if (c.pinSet)
+              const _StatusRow(label: ReplyTemplates.pinSaved, value: true)
+            else ...[
+              TextField(
+                controller: _pin,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+                style: text.headlineSmall,
+                decoration: const InputDecoration(
+                  labelText: StringsFil.pinLabel,
+                ),
+              ),
+              TextField(
+                controller: _again,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                maxLength: 4,
+                style: text.headlineSmall,
+                decoration: InputDecoration(
+                  labelText: StringsFil.pinAgainLabel,
+                  errorText: c.pinError,
+                  errorMaxLines: 3,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: () => _savePin(c),
+                child: const Text(StringsFil.saveLabel),
+              ),
+            ],
+          ],
+          const SizedBox(height: 12),
+          Text(StringsFil.lockNote, style: text.bodyMedium),
+        ],
       ],
     );
   }
@@ -209,8 +319,11 @@ class _ListeningStep extends StatelessWidget {
         ),
         _Adjuster(
           label: StringsFil.bilis,
-          value: percent(s.speechRate, AppSettings.minSpeechRate,
-              AppSettings.maxSpeechRate),
+          value: percent(
+            s.speechRate,
+            AppSettings.minSpeechRate,
+            AppSettings.maxSpeechRate,
+          ),
           lessLabel: StringsFil.bagalan,
           moreLabel: StringsFil.bilisan,
           onLess: c.slower,
@@ -254,7 +367,10 @@ class _Adjuster extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('$label: $value', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              '$label: $value',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -317,13 +433,18 @@ class _VoiceCheckStep extends StatelessWidget {
             color: AlalayTheme.onPrimary,
           ),
           label: Text(
-            c.testingSpeech ? StringsFil.nakikinig : StringsFil.subukanMagsalita,
+            c.testingSpeech
+                ? StringsFil.nakikinig
+                : StringsFil.subukanMagsalita,
           ),
           onPressed: c.testingSpeech ? null : c.testSpeech,
         ),
         if (c.heard.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(ReplyTemplates.speechTestHeard(c.heard), style: text.titleMedium),
+          Text(
+            ReplyTemplates.speechTestHeard(c.heard),
+            style: text.titleMedium,
+          ),
         ],
         const SizedBox(height: 16),
         Text(StringsFil.voiceMissingHelp, style: text.bodySmall),
@@ -364,7 +485,7 @@ class _StatusRow extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- SU-04
+// ------------------------------------------- Medicine schedules (no dose)
 class _MedicinesStep extends StatefulWidget {
   const _MedicinesStep();
 
@@ -374,11 +495,14 @@ class _MedicinesStep extends StatefulWidget {
 
 class _MedicinesStepState extends State<_MedicinesStep> {
   final TextEditingController _name = TextEditingController();
+  final TextEditingController _days = TextEditingController();
   final List<DailyTime> _times = [];
+  bool _maintenance = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _days.dispose();
     super.dispose();
   }
 
@@ -394,11 +518,18 @@ class _MedicinesStepState extends State<_MedicinesStep> {
   }
 
   Future<void> _add(SetupController c) async {
-    final proposed = await c.proposeMedicine(_name.text, List.of(_times));
+    final days = _maintenance ? null : int.tryParse(_days.text.trim());
+    final proposed = await c.proposeMedicine(
+      _name.text,
+      List.of(_times),
+      _maintenance ? null : (days ?? 0),
+    );
     if (proposed && mounted) {
       setState(() {
         _name.clear();
+        _days.clear();
         _times.clear();
+        _maintenance = false;
       });
     }
   }
@@ -408,6 +539,9 @@ class _MedicinesStepState extends State<_MedicinesStep> {
     final c = context.watch<SetupController>();
     final text = Theme.of(context).textTheme;
     final pending = c.pendingMedicine;
+    final suggestion = _times.isEmpty
+        ? null
+        : SetupController.suggestName(_times);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -419,16 +553,17 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           ),
           const SizedBox(height: 20),
         ],
-        if (c.medicines.isEmpty)
-          Text(StringsFil.noMedicines, style: text.bodyLarge)
+        if (c.schedules.isEmpty)
+          Text(StringsFil.noMedicinesYet, style: text.bodyLarge)
         else
-          for (final m in c.medicines)
+          for (final m in c.schedules)
             Card(
               child: ListTile(
                 contentPadding: const EdgeInsets.all(12),
                 title: Text(m.name, style: text.titleLarge),
                 subtitle: Text(
-                  m.times.map((t) => _clock(t.hour, t.minute)).join(', '),
+                  '${m.times.map((t) => _clock(t.hour, t.minute)).join(', ')}\n'
+                  '${m.durationDays == null ? StringsFil.maintenance : '${m.durationDays} ${StringsFil.daysSuffix}'}',
                   style: text.bodyLarge,
                 ),
                 trailing: IconButton(
@@ -439,16 +574,6 @@ class _MedicinesStepState extends State<_MedicinesStep> {
               ),
             ),
         const SizedBox(height: 20),
-        TextField(
-          controller: _name,
-          style: text.bodyLarge,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: StringsFil.medicineName,
-            hintText: StringsFil.medicineNameHint,
-          ),
-        ),
-        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -467,6 +592,40 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           label: const Text(StringsFil.addTime),
           onPressed: _pickTime,
         ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          style: text.bodyLarge,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            labelText: StringsFil.medicineName,
+            hintText: StringsFil.medicineNameHint,
+            helperText: suggestion == null
+                ? null
+                : '${StringsFil.medicineNameSuggested}: $suggestion',
+            helperMaxLines: 2,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _ChoiceCard(
+          selected: _maintenance,
+          semanticLabel: StringsFil.maintenance,
+          onTap: () => setState(() => _maintenance = !_maintenance),
+          child: Text(StringsFil.maintenance, style: text.titleMedium),
+        ),
+        if (!_maintenance) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _days,
+            keyboardType: TextInputType.number,
+            style: text.bodyLarge,
+            decoration: const InputDecoration(
+              labelText: StringsFil.medicineDays,
+              hintText: StringsFil.medicineDaysHint,
+              suffixText: StringsFil.daysSuffix,
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if (c.medicineError != null) ...[
           Text(
@@ -480,37 +639,81 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           label: const Text(StringsFil.addMedicine),
           onPressed: pending == null ? () => _add(c) : null,
         ),
+        if (c.schedules.isEmpty && pending == null) ...[
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: c.skipMedicines,
+            child: const Text(StringsFil.walaAkongGamot),
+          ),
+        ],
       ],
     );
   }
 }
 
-// ---------------------------------------------------------------- SU-05
-class _PracticeFamilyStep extends StatefulWidget {
-  const _PracticeFamilyStep();
+// ---------------------------------------------------------- Practice time
+class _PracticeStep extends StatelessWidget {
+  const _PracticeStep();
 
   @override
-  State<_PracticeFamilyStep> createState() => _PracticeFamilyStepState();
+  Widget build(BuildContext context) {
+    final c = context.watch<SetupController>();
+    final text = Theme.of(context).textTheme;
+    Future<void> pick() async {
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(hour: c.practiceHour, minute: c.practiceMinute),
+        initialEntryMode: TimePickerEntryMode.input,
+      );
+      if (picked != null) c.setPracticeTime(picked.hour, picked.minute);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(StringsFil.practiceTime, style: text.titleMedium),
+        const SizedBox(height: 8),
+        Text(
+          _clock(c.practiceHour, c.practiceMinute),
+          style: text.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.schedule),
+          label: const Text(StringsFil.changeTime),
+          onPressed: pick,
+        ),
+      ],
+    );
+  }
 }
 
-class _PracticeFamilyStepState extends State<_PracticeFamilyStep> {
+// -------------------------------------------- Family number and names
+class _FamilyStep extends StatefulWidget {
+  const _FamilyStep();
+
+  @override
+  State<_FamilyStep> createState() => _FamilyStepState();
+}
+
+class _FamilyStepState extends State<_FamilyStep> {
+  late final SetupController _c = context.read<SetupController>();
   late final TextEditingController _phone = TextEditingController(
-    text: context.read<SetupController>().familyPhone,
+    text: _c.familyPhone,
+  );
+  late final TextEditingController _familyName = TextEditingController(
+    text: _c.familyName,
+  );
+  late final TextEditingController _yourName = TextEditingController(
+    text: _c.yourName,
   );
 
   @override
   void dispose() {
     _phone.dispose();
+    _familyName.dispose();
+    _yourName.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickTime(SetupController c) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: c.practiceHour, minute: c.practiceMinute),
-      initialEntryMode: TimePickerEntryMode.input,
-    );
-    if (picked != null) c.setPracticeTime(picked.hour, picked.minute);
   }
 
   @override
@@ -520,16 +723,6 @@ class _PracticeFamilyStepState extends State<_PracticeFamilyStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(StringsFil.practiceTime, style: text.titleMedium),
-        const SizedBox(height: 8),
-        Text(_clock(c.practiceHour, c.practiceMinute), style: text.headlineSmall),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.schedule),
-          label: const Text(StringsFil.changeTime),
-          onPressed: () => _pickTime(c),
-        ),
-        const SizedBox(height: 28),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
@@ -542,6 +735,26 @@ class _PracticeFamilyStepState extends State<_PracticeFamilyStep> {
             errorMaxLines: 3,
           ),
         ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _familyName,
+          style: text.bodyLarge,
+          textCapitalization: TextCapitalization.words,
+          onChanged: c.setFamilyName,
+          decoration: const InputDecoration(labelText: StringsFil.familyName),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _yourName,
+          style: text.bodyLarge,
+          textCapitalization: TextCapitalization.words,
+          onChanged: c.setYourName,
+          decoration: const InputDecoration(labelText: StringsFil.yourName),
+        ),
+        const SizedBox(height: 8),
+        Text(StringsFil.namesNote, style: text.bodyMedium),
+        const SizedBox(height: 12),
+        Text(StringsFil.familyPairingLater, style: text.bodySmall),
       ],
     );
   }
@@ -592,7 +805,10 @@ class _PermissionsStep extends StatelessWidget {
                   ],
                   if (c.needsFix == p) ...[
                     const SizedBox(height: 12),
-                    Text(ReplyTemplates.permissionDenied, style: text.bodyLarge),
+                    Text(
+                      ReplyTemplates.permissionDenied,
+                      style: text.bodyLarge,
+                    ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.settings),
@@ -629,17 +845,27 @@ class _DoneStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!c.consentAccepted)
-          _StatusRow(label: StringsFil.consentMissing, value: false)
+          const _StatusRow(label: StringsFil.consentMissing, value: false)
         else
           const _StatusRow(label: StringsFil.setupConsentTitle, value: true),
         line(
-          StringsFil.summaryMedicines,
-          c.medicines.isEmpty
-              ? StringsFil.wala
-              : c.medicines.map((m) => m.name).join(', '),
+          StringsFil.summaryPhone,
+          c.sharedPhone ? StringsFil.sharedPhone : StringsFil.ownPhone,
         ),
-        line(StringsFil.summaryPractice, _clock(c.practiceHour, c.practiceMinute)),
-        line(StringsFil.summaryFamily, c.familyPhone),
+        line(
+          StringsFil.summaryMedicines,
+          c.schedules.isEmpty
+              ? StringsFil.wala
+              : c.schedules.map((m) => m.name).join(', '),
+        ),
+        line(
+          StringsFil.summaryPractice,
+          _clock(c.practiceHour, c.practiceMinute),
+        ),
+        line(
+          StringsFil.summaryFamily,
+          c.familyPhone.isEmpty ? StringsFil.wala : c.familyPhone,
+        ),
       ],
     );
   }

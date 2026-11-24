@@ -9,7 +9,7 @@ import '../../utils/logger.dart';
 import 'schema.dart';
 
 export 'package:sqflite_sqlcipher/sqlite_api.dart'
-    show ConflictAlgorithm, Database;
+    show ConflictAlgorithm, Database, Transaction;
 
 /// Creates and keeps the SQLCipher key in the Android Keystore.
 ///

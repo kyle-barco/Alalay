@@ -16,7 +16,7 @@ void main() {
           place: place,
           content: content,
           createdAt: now,
-          source: MemorySource.chat,
+          source: MemorySource.lai,
         );
 
     test('item location needs item and place', () {
@@ -104,9 +104,15 @@ void main() {
       expect(() => intent.toMemory(now), throwsA(isA<ValidationException>()));
     });
 
-    test('confirmation levels', () {
-      expect(IntentType.saveHomeCheck.needsConfirmation, isTrue);
+    test('permission levels: saves act then undo; changes confirm first', () {
+      // Level 2a: saved at once, announced, "Mali" undoes it.
+      expect(IntentType.saveHomeCheck.isSave, isTrue);
+      expect(IntentType.saveHomeCheck.needsConfirmation, isFalse);
+      // Level 2b: nothing changes until "Oo".
+      expect(IntentType.setReminder.needsConfirmation, isTrue);
+      expect(IntentType.edit.needsConfirmation, isTrue);
       expect(IntentType.delete.needsConfirmation, isTrue);
+      expect(IntentType.openScreen.needsConfirmation, isFalse);
       expect(IntentType.recall.needsConfirmation, isFalse);
       expect(IntentType.medicalAdvice.needsConfirmation, isFalse);
       expect(IntentType.tryParse('log_medicine'), IntentType.logMedicine);
@@ -115,6 +121,17 @@ void main() {
   });
 
   group('ScannedDocument', () {
+    test('lines on one row are grouped by their height', () {
+      final doc = ScannedDocument(
+        capturedAt: now,
+        lines: const [
+          TextLine(text: '₱1,250.00', top: 112, left: 300, height: 30),
+          TextLine(text: 'Amount Due', top: 100, left: 10, height: 30),
+        ],
+      );
+      expect(doc.fullText, 'Amount Due\n₱1,250.00');
+    });
+
     test('orders lines top to bottom, then left to right', () {
       final doc = ScannedDocument(
         capturedAt: now,
@@ -143,17 +160,25 @@ void main() {
       expect(copy.language.speechLocale, 'fil-PH');
     });
 
-    test('rejects out-of-range values and bad phone numbers', () {
+    test('rejects out-of-range values; phone format check', () {
       expect(
         () => const AppSettings(textSize: 5).validate(),
         throwsA(isA<ValidationException>()),
       );
-      expect(
-        () => const AppSettings(familyPhone: 'abc').validate(),
-        throwsA(isA<ValidationException>()),
-      );
-      const AppSettings(familyPhone: '0917 123 4567').validate();
-      const AppSettings(familyPhone: '+63-917-123-4567').validate();
+      expect(AppSettings.isValidPhone('abc'), isFalse);
+      expect(AppSettings.isValidPhone('0917 123 4567'), isTrue);
+      expect(AppSettings.isValidPhone('+63-917-123-4567'), isTrue);
+    });
+
+    test('defaults follow the concept: auto-save and online AI on', () {
+      const s = AppSettings();
+      expect(s.autoSave, isTrue);
+      expect(s.onlineAi, isTrue);
+      expect(s.sharedPhone, isFalse);
+      expect(s.needsLock, isFalse);
+      const shared = AppSettings(sharedPhone: true, lockMethod: LockMethod.pin);
+      shared.validate();
+      expect(shared.needsLock, isTrue);
     });
   });
 }

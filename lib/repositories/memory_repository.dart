@@ -1,4 +1,5 @@
 import '../models/memory.dart';
+import '../models/practice_item.dart';
 import '../services/database/app_database.dart';
 import '../services/database/schema.dart';
 import '../services/nlp/synonyms.dart';
@@ -24,21 +25,25 @@ class MemoryRepository {
     return prepared.copyWith(id: id);
   }
 
-  /// Validates and updates an existing memory (edit in Mga Alaala).
+  /// Validates and updates an existing memory (edit in the Library).
+  /// Practice questions built from the old text are retired.
   Future<Memory> update(Memory memory) async {
     if (memory.id == null) throw ArgumentError('Memory has no id');
     final prepared = _prepare(memory);
-    await _db.update(
-      Schema.memories,
-      prepared.toMap(),
-      where: 'id = ?',
-      whereArgs: [memory.id],
-    );
+    await _db.transaction((txn) async {
+      await txn.update(
+        Schema.memories,
+        prepared.toMap(),
+        where: 'id = ?',
+        whereArgs: [memory.id],
+      );
+      await _retirePractice(txn, memory.id!);
+    });
     return prepared;
   }
 
   /// Saves [replacement] and marks [oldId] inactive in one transaction
-  /// ("Mali, nasa ... pala").
+  /// ("Mali, nasa mesa pala").
   Future<Memory> replace(int oldId, Memory replacement) async {
     final prepared = _prepare(replacement);
     late int id;
@@ -49,15 +54,26 @@ class MemoryRepository {
         where: 'id = ?',
         whereArgs: [oldId],
       );
+      await _retirePractice(txn, oldId);
       id = await txn.insert(Schema.memories, prepared.toMap()..remove('id'));
     });
     return prepared.copyWith(id: id);
   }
 
-  /// Permanently deletes a memory. Linked practice items are deleted by the
-  /// foreign key; linked reminders keep running but lose the link.
-  Future<void> delete(int id) =>
-      _db.delete(Schema.memories, where: 'id = ?', whereArgs: [id]);
+  /// Permanently deletes a memory ("Mali" undo, or Burahin in the Library).
+  /// Its practice items are retired; linked reminders keep running but
+  /// lose the link.
+  Future<void> delete(int id) => _db.transaction((txn) async {
+    await _retirePractice(txn, id);
+    await txn.delete(Schema.memories, where: 'id = ?', whereArgs: [id]);
+  });
+
+  Future<void> _retirePractice(Transaction txn, int memoryId) => txn.update(
+    Schema.practiceItems,
+    {'retired': 1},
+    where: 'source = ? AND source_id = ? AND retired = 0',
+    whereArgs: [PracticeSource.memory.dbValue, memoryId],
+  );
 
   Future<Memory?> getById(int id) async {
     final rows = await _db.query(
@@ -67,6 +83,17 @@ class MemoryRepository {
       limit: 1,
     );
     return rows.isEmpty ? null : Memory.fromMap(rows.first);
+  }
+
+  /// Active memories grouped by category, each group newest first (the
+  /// Library).
+  Future<Map<MemoryCategory, List<Memory>>> groupedByCategory() async {
+    final all = await listActive();
+    final grouped = <MemoryCategory, List<Memory>>{};
+    for (final m in all) {
+      grouped.putIfAbsent(m.category, () => []).add(m);
+    }
+    return grouped;
   }
 
   /// Active memories, newest first, optionally for one category.

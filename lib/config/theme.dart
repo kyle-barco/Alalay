@@ -21,6 +21,12 @@ abstract final class AlalayTheme {
   static const Color confirm = Color(0xFF145A1F);
   static const Color danger = Color(0xFFA30000);
   static const Color highlight = Color(0xFFFFE066);
+
+  /// Behind the line being read; ink on it stays above 7:1.
+  static const Color highlightPale = Color(0xFFFFF6CC);
+
+  /// Height of the five-tab bar.
+  static const double tabBarHeight = 84;
   static const Color outline = Color(0xFF3A3A3A);
 
   static ThemeData light() {

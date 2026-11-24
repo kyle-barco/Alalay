@@ -4,6 +4,7 @@ enum ReminderType {
   medicine('medicine'),
   appointment('appointment'),
   bill('bill'),
+  homeCheck('home_check'),
   custom('custom');
 
   const ReminderType(this.dbValue);
@@ -18,7 +19,10 @@ enum ReminderType {
 enum ReminderStatus {
   pending('pending'),
   confirmed('confirmed'),
-  missed('missed');
+  missed('missed'),
+
+  /// The medicine schedule ended before this occurrence was due.
+  expired('expired');
 
   const ReminderStatus(this.dbValue);
   final String dbValue;
@@ -36,6 +40,7 @@ enum ReminderStatus {
 /// * `pending` -> [snooze] (Hindi pa / Mamaya na / no answer) -> `pending`,
 ///   due again in [repeatInterval]; after [maxRepeats] repeats -> `missed`
 /// * `pending` -> [markMissed] -> `missed`
+/// * `pending` -> [expire] -> `expired` (the medicine schedule ended)
 ///
 /// Daily reminders ("tuwing 8 ng umaga") keep their time of day in
 /// [repeatRule] as `daily@HH:mm`. When an occurrence is confirmed or missed,
@@ -49,6 +54,7 @@ class Reminder {
     this.repeatRule,
     this.status = ReminderStatus.pending,
     this.linkedMemoryId,
+    this.linkedMedicineId,
     this.notificationId,
     this.attempts = 0,
   });
@@ -70,6 +76,9 @@ class Reminder {
   final String? repeatRule;
   final ReminderStatus status;
   final int? linkedMemoryId;
+
+  /// The medicine schedule this reminder belongs to, if any.
+  final int? linkedMedicineId;
 
   /// Id used with flutter_local_notifications to cancel or reschedule.
   final int? notificationId;
@@ -115,6 +124,12 @@ class Reminder {
 
   Reminder markMissed() => _copy(status: ReminderStatus.missed);
 
+  /// The medicine schedule ended; this occurrence is no longer asked.
+  Reminder expire() => _copy(status: ReminderStatus.expired);
+
+  /// Reminders are never set for a time that has already passed.
+  bool isInPast(DateTime now) => dueAt.isBefore(now);
+
   /// The next pending occurrence of a daily reminder, or null for one-offs.
   Reminder? nextOccurrence() {
     final match = repeatRule == null ? null : _dailyRule.firstMatch(repeatRule!);
@@ -128,6 +143,7 @@ class Reminder {
       dueAt: next,
       repeatRule: repeatRule,
       linkedMemoryId: linkedMemoryId,
+      linkedMedicineId: linkedMedicineId,
     );
   }
 
@@ -136,12 +152,14 @@ class Reminder {
     String? title,
     DateTime? dueAt,
     int? linkedMemoryId,
+    int? linkedMedicineId,
     int? notificationId,
   }) => _copy(
     id: id,
     title: title,
     dueAt: dueAt,
     linkedMemoryId: linkedMemoryId,
+    linkedMedicineId: linkedMedicineId,
     notificationId: notificationId,
   );
 
@@ -151,6 +169,7 @@ class Reminder {
     DateTime? dueAt,
     ReminderStatus? status,
     int? linkedMemoryId,
+    int? linkedMedicineId,
     int? notificationId,
     int? attempts,
   }) {
@@ -162,6 +181,7 @@ class Reminder {
       repeatRule: repeatRule,
       status: status ?? this.status,
       linkedMemoryId: linkedMemoryId ?? this.linkedMemoryId,
+      linkedMedicineId: linkedMedicineId ?? this.linkedMedicineId,
       notificationId: notificationId ?? this.notificationId,
       attempts: attempts ?? this.attempts,
     );
@@ -175,6 +195,7 @@ class Reminder {
     'repeat_rule': repeatRule,
     'status': status.dbValue,
     'linked_memory_id': linkedMemoryId,
+    'linked_medicine_id': linkedMedicineId,
     'notification_id': notificationId,
     'attempts': attempts,
   };
@@ -187,6 +208,7 @@ class Reminder {
     repeatRule: map['repeat_rule'] as String?,
     status: ReminderStatus.fromDb(map['status'] as String),
     linkedMemoryId: map['linked_memory_id'] as int?,
+    linkedMedicineId: map['linked_medicine_id'] as int?,
     notificationId: map['notification_id'] as int?,
     attempts: (map['attempts'] as int?) ?? 0,
   );

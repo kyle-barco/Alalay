@@ -1,11 +1,15 @@
 import 'package:intl/intl.dart';
 
+import '../models/detected_date.dart';
 import '../models/memory.dart';
 
-/// Fixed spoken replies with "po". Save, recall and reminder replies always
-/// come from here, so Alalay sounds the same online and offline.
+/// Fixed spoken replies with "po". Save, recall, reminder, refusal and
+/// urgent replies always come from here, so Lai sounds the same online and
+/// offline.
 ///
-/// Every reply is at most three short sentences.
+/// Every complete reply is at most three short sentences. Run
+/// `python .claude/skills/alalay-safety-and-voice/scripts/check_replies.py`
+/// after changing this file.
 abstract final class ReplyTemplates {
   // ---- General ----
   static const String saved = 'Naitala ko na po.';
@@ -15,6 +19,10 @@ abstract final class ReplyTemplates {
   static const String pakiulit = 'Pakiulit po?';
   static const String waitAMoment = 'Sandali lang po.';
   static const String deleted = 'Nabura ko na po.';
+  static const String undone = 'Sige po, binura ko na ang huling naitala.';
+  static const String edited = 'Napalitan ko na po.';
+  static const String unchanged = 'Sige po, walang binago.';
+  static const String stopped = 'Sige po, tumigil na ako.';
 
   // ---- Safety ----
   static const String medicalRefusal =
@@ -28,15 +36,34 @@ abstract final class ReplyTemplates {
   static String readLabel(String text) =>
       'Ayon po sa nakasulat: $text. '
       'Para sa tamang pag-inom, tanungin po ang inyong doktor o parmasyutiko.';
+  static const String labelIntro = 'Ayon po sa nakasulat:';
+  static const String labelReferral =
+      'Para sa tamang pag-inom, tanungin po ang inyong doktor o parmasyutiko.';
 
-  // ---- Setup (SU-01 to SU-08) ----
+  // ---- Setup ----
   static const String setupWelcome =
-      'Magandang araw po! Ako po si Alalay. Pumili po muna tayo ng wika.';
+      'Magandang araw po! Ako po si Lai, ang katulong ninyo sa AlalAi. '
+      'Pumili po muna tayo ng wika.';
   static const String setupConsent =
-      'Bago po tayo magsimula, pakibasa po ang pahintulot. '
+      'Bago po tayo magsimula, pakinggan o basahin po ang kasunduan. '
       'Pindutin po ang Sumasang-ayon kung payag kayo.';
   static const String setupConsentRequired =
       'Kailangan po muna ang inyong pahintulot bago magpatuloy.';
+  static const String setupPhone =
+      'Kayo lang po ba ang gumagamit ng teleponong ito, o may kasama kayo?';
+  static const String setupLock =
+      'Lalagyan ko po ng kandado ang Library at Pamilya. '
+      'Pumili po: fingerprint o PIN.';
+  static const String setupPinPrompt =
+      'Pumili po ng apat na numero bilang PIN, at ilagay ito nang dalawang '
+      'beses.';
+  static const String pinSaved = 'Naitala ko na po ang PIN.';
+  static const String pinMismatch =
+      'Hindi po magkapareho ang dalawang PIN. Pakiulit po.';
+  static const String pinInvalid = 'Apat na numero po ang PIN. Pakiulit po.';
+  static const String fingerprintMissing =
+      'Walang fingerprint na naka-set sa teleponong ito. PIN na lang po ang '
+      'gagamitin natin.';
   static const String setupReading =
       'Tingnan po ang mga linya. Pindutin po ang pinakamaliit na linyang '
       'nababasa ninyo nang malinaw.';
@@ -58,17 +85,30 @@ abstract final class ReplyTemplates {
   static const String speechNotHeard =
       'Hindi ko po kayo narinig. Pakiulit po.';
   static const String setupMedicines =
-      'Ilagay po ang pangalan ng bawat gamot at ang oras ng pag-inom. '
-      'Pangalan at oras lang po, walang dose.';
+      'May iniinom po ba kayong gamot araw-araw? Ilagay po ang pangalan o '
+      'para saan, ang oras, at ilang araw. Kung wala, pindutin po ang Wala '
+      'akong gamot.';
   static const String medicineDoseRejected =
       'Pangalan lang po ng gamot ang ilalagay, walang dose. Pakiulit po.';
-  static const String medicineNeedsNameAndTime =
-      'Kailangan po ang pangalan ng gamot at kahit isang oras.';
-  static String confirmMedicine(String name, List<String> times) =>
-      'Itatala ko po: $name, tuwing ${_joinFil(times)}. Tama po ba?';
-  static const String setupPracticeFamily =
-      'Pumili po ng oras ng pagsasanay araw-araw. Ilagay din po ang numero '
-      'ng isang kapamilyang matatawagan.';
+  static const String medicineNeedsTime =
+      'Kailangan po ng kahit isang oras ng pag-inom.';
+  static const String medicineBadDays =
+      'Ilang araw po? Maglagay po ng numero, o piliin ang Walang katapusan.';
+
+  /// "Itatala ko po: Gamot sa umaga, tuwing 8:00 ng umaga, sa loob ng 7
+  /// araw. Tama po ba?"
+  static String confirmMedicine(String name, List<String> times, int? days) =>
+      'Itatala ko po: $name, tuwing ${_joinFil(times)}, '
+      '${days == null ? 'araw-araw na walang katapusan' : 'sa loob ng $days araw'}. '
+      'Tama po ba?';
+  static const String noMedicines =
+      'Sige po, walang gamot na itatala. Maaari po itong idagdag mamaya.';
+  static const String setupPractice =
+      'Pumili po ng oras ng pagsasanay araw-araw. Dalawa o tatlong maikling '
+      'tanong lang po ito.';
+  static const String setupFamily =
+      'Kung gusto po ninyo, ilagay ang numero ng isang kapamilya. '
+      'Ito po ang tatawagan ng pindutang Tawagan ang pamilya.';
   static const String invalidPhone =
       'Mukhang mali po ang numero. Pakisuri po ulit.';
   static const String setupPermissions =
@@ -83,19 +123,19 @@ abstract final class ReplyTemplates {
       'Kailangan ko po ito para maipaalala ang gamot at mga petsa.';
   static const String permissionExactAlarms =
       'Kailangan ko po ito para tumunog ang paalala sa eksaktong oras. '
-      'Bubuksan ko po ang Settings, pakibuksan po ang switch para kay Alalay.';
+      'Bubuksan ko po ang Settings, pakibuksan po ang switch para sa AlalAi.';
   static const String permissionFullScreen =
       'Kailangan ko po ito para lumabas ang paalala sa buong screen. '
-      'Bubuksan ko po ang Settings, pakibuksan po ang switch para kay Alalay.';
+      'Bubuksan ko po ang Settings, pakibuksan po ang switch para sa AlalAi.';
   static const String permissionBattery =
       'Kailangan ko po ito para hindi patayin ng telepono ang mga paalala. '
       'Pindutin po ang Payagan sa susunod na tanong.';
   static const String permissionDenied =
       'Hindi pa po ito pinayagan. Pindutin po ang Buksan ang Settings at '
-      'payagan si Alalay.';
+      'payagan ang AlalAi.';
   static const String setupDone =
-      'Tapos na po ang pagsisimula. Pindutin po ang Simulan para magamit si '
-      'Alalay.';
+      'Tapos na po ang pagsisimula. Pindutin po ang Simulan para magamit ang '
+      'AlalAi.';
 
   /// "8:00 ng umaga at 8:00 ng gabi", "a, b at c".
   static String _joinFil(List<String> items) {
@@ -103,13 +143,19 @@ abstract final class ReplyTemplates {
     return '${items.sublist(0, items.length - 1).join(', ')} at ${items.last}';
   }
 
-  // ---- Confirm before saving ----
-  /// "Itatala ko po: salamin, nasa ibabaw ng ref. Tama po ba?"
+  // ---- Save with "Mali", and confirm-first changes ----
+  /// Level 2a: "Naitala ko po: salamin, nasa ibabaw ng ref."
+  static String savedMemory(Memory m) => 'Naitala ko po: ${describe(m)}.';
+
+  /// When auto-save is off: "Itatala ko po: ... Tama po ba?"
   static String confirmSave(Memory m) => 'Itatala ko po: ${describe(m)}. '
       'Tama po ba?';
 
   static String confirmDelete(Memory m) =>
       'Buburahin ko po: ${describe(m)}. Tama po ba?';
+
+  static String confirmEdit(Memory m) =>
+      'Papalitan ko po ito ng: ${describe(m)}. Tama po ba?';
 
   /// Short description of a memory for repeat-back and recall.
   static String describe(Memory m) {
@@ -132,8 +178,8 @@ abstract final class ReplyTemplates {
   }
 
   // ---- Recall ----
-  /// "Kaninang 8:15 ng umaga po, sinabi ninyong ..." plus an age note when
-  /// the record is more than 3 days old.
+  /// "Kaninang 8:15 ng umaga po, itinala ninyo. Ang salamin po ay nasa ..."
+  /// plus an age note when the record is more than 3 days old.
   static String recall(Memory m, DateTime now) {
     final when = timePhrase(m.createdAt, now);
     final answer = switch (m.category) {
@@ -148,6 +194,72 @@ abstract final class ReplyTemplates {
     }
     return '$when, itinala ninyo. $answer';
   }
+
+  // ---- Basahin ----
+  static const String basahinIntro =
+      'Itapat po ang camera sa papel, gamot o text. Pindutin po ang Basahin '
+      'kapag handa na.';
+  static const String hintTooDark =
+      'Medyo madilim po. Bubuksan ko po ang ilaw.';
+  static const String hintTooFar = 'Ilapit pa po nang kaunti.';
+  static const String hintNoText =
+      'Wala pa po akong makitang sulat. Itapat po sa papel.';
+  static const String hintReady = 'Handa na po. Pindutin po ang Basahin.';
+  static const String cameraUnavailable =
+      'Hindi ko po mabuksan ang camera. Pumili na lang po ng litrato sa '
+      'Gallery.';
+  static const String reading = 'Binabasa ko na po.';
+  static const String noTextFound =
+      'Wala po akong nabasang sulat. Subukan po ulit, mas malapit at mas '
+      'maliwanag.';
+  static const String ocrFailed =
+      'May problema po sa pagbasa. Subukan po ulit.';
+  static const String doneReading =
+      'Tapos na po. Pindutin po ang Ulitin, Magtanong o I-save ito.';
+  static const String askPrompt =
+      'Ano po ang gusto ninyong itanong tungkol sa papel?';
+  static const String askNotFoundOffline =
+      'Hindi ko po makita iyan sa papel. Babasahin ko po ang buong nakasulat.';
+  static String documentAnswer(String quotedLine) =>
+      'Ayon po sa nakasulat: $quotedLine.';
+
+  /// "May petsa po rito: Due date, Lunes, Nobyembre 30. Gusto po ba
+  /// ninyong paalalahanan ko kayo?"
+  static String dateOffer(DetectedDate d) =>
+      'May petsa po rito: ${dateLabel(d.label)}, ${dayName(d.date)}. '
+      'Gusto po ba ninyong paalalahanan ko kayo?';
+
+  /// "Sige po, ipapaalala ko sa Lunes, Nobyembre 30, 8:00 ng umaga."
+  static String reminderSet(DateTime at) =>
+      'Sige po, ipapaalala ko sa ${dayName(at)}, ${clockPhrase(at)}.';
+  static const String reminderPast =
+      'Lumipas na po ang petsang iyan, kaya hindi ko na ito ipapaalala.';
+
+  static String dateLabel(DateLabel label) => switch (label) {
+    DateLabel.dueDate => 'huling araw ng bayad',
+    DateLabel.checkup => 'check-up',
+    DateLabel.expiry => 'expiry',
+    DateLabel.generic => 'petsa',
+  };
+
+  // ---- Library ----
+  static const String libraryEmpty =
+      'Wala pa pong naitala. Sabihin lang po kay Lai ang gusto ninyong '
+      'tandaan.';
+  static const String locked =
+      'Naka-lock po ito. Gamitin po ang fingerprint o PIN.';
+  static const String unlockFailed =
+      'Hindi po tama. Subukan po ulit, o gamitin ang PIN.';
+
+  // ---- Profile ----
+  static const String eraseConfirm1 =
+      'Buburahin ko po ang lahat ng naitala sa AlalAi. Sigurado po ba kayo?';
+  static const String eraseConfirm2 =
+      'Hindi na po ito maibabalik. Burahin na po ba talaga?';
+  static const String erased =
+      'Nabura ko na po ang lahat. Magsisimula po tayo ulit.';
+
+  // ---- Time and money phrases (fragments, no final punctuation) ----
 
   /// "Kaninang 8:15 ng umaga po", "Kahapon ng 3:00 ng hapon po",
   /// "Noong Nobyembre 20 po".
@@ -190,6 +302,9 @@ abstract final class ReplyTemplates {
   /// "Lunes, Nobyembre 20".
   static String dayName(DateTime d) =>
       '${daysFil[d.weekday - 1]}, ${monthDay(d)}';
+
+  /// "Nobyembre 20, 2026".
+  static String fullDate(DateTime d) => '${monthDay(d)}, ${d.year}';
 
   /// "₱1,250.00" for amounts read from bills.
   static String peso(num amount) =>

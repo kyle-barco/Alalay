@@ -2,20 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'config/theme.dart';
+import 'controllers/basahin_controller.dart';
+import 'controllers/home_controller.dart';
+import 'controllers/library_controller.dart';
+import 'controllers/profile_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/setup_controller.dart';
+import 'controllers/shell_controller.dart';
 import 'models/app_settings.dart';
+import 'repositories/family_repository.dart';
+import 'repositories/medicine_repository.dart';
 import 'repositories/memory_repository.dart';
 import 'repositories/practice_repository.dart';
 import 'repositories/reminder_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
+import 'services/call_service.dart';
+import 'services/camera_service.dart';
 import 'services/clock.dart';
 import 'services/database/app_database.dart';
 import 'services/feedback_service.dart';
+import 'services/nlp/date_parser.dart';
+import 'services/nlp/document_rules.dart';
+import 'services/nlp/offline_intent_parser.dart';
+import 'services/nlp/safety_rules.dart';
 import 'services/nlp/synonyms.dart';
 import 'services/nlp/text_matcher.dart';
+import 'services/ocr_service.dart';
 import 'services/permission_service.dart';
+import 'services/privacy/lock_service.dart';
 import 'services/speech_service.dart';
 import 'services/tts_service.dart';
 import 'utils/strings_fil.dart';
@@ -35,6 +50,10 @@ class AlalayApp extends StatelessWidget {
     this.speech,
     this.feedback,
     this.permissions,
+    this.ocr,
+    this.camera,
+    this.lock,
+    this.calls,
   });
 
   final AppDatabase database;
@@ -44,6 +63,10 @@ class AlalayApp extends StatelessWidget {
   final SpeechService? speech;
   final FeedbackService? feedback;
   final PermissionService? permissions;
+  final OcrService? ocr;
+  final CameraService? camera;
+  final LockService? lock;
+  final CallService? calls;
 
   @override
   Widget build(BuildContext context) {
@@ -54,12 +77,30 @@ class AlalayApp extends StatelessWidget {
         Provider<Clock>.value(value: clock),
         Provider<TextMatcher>(create: (_) => const TextMatcher()),
         Provider<Synonyms>(create: (c) => Synonyms(c.read<TextMatcher>())),
+        Provider<DateParser>(create: (_) => const DateParser()),
+        Provider<DocumentRules>(
+          create: (c) => DocumentRules(c.read<DateParser>()),
+        ),
+        Provider<SafetyRules>(create: (_) => const SafetyRules()),
+        Provider<OfflineIntentParser>(
+          create: (c) => OfflineIntentParser(c.read<DateParser>()),
+        ),
         Provider<TtsService>(create: (_) => tts ?? FlutterTtsService()),
         Provider<SpeechService>(create: (_) => speech ?? SpeechToTextService()),
         Provider<FeedbackService>(create: (_) => feedback ?? FeedbackService()),
         Provider<PermissionService>(
           create: (_) => permissions ?? PermissionService(),
         ),
+        Provider<OcrService>(
+          create: (_) => ocr ?? OcrService(),
+          dispose: (_, s) => s.dispose(),
+        ),
+        Provider<CameraService>(
+          create: (c) => camera ?? CameraService(c.read<OcrService>()),
+          dispose: (_, s) => s.close(),
+        ),
+        Provider<LockService>(create: (_) => lock ?? LockService()),
+        Provider<CallService>(create: (_) => calls ?? CallService()),
 
         // ---- Repositories (Model) ----
         Provider<MemoryRepository>(
@@ -70,10 +111,16 @@ class AlalayApp extends StatelessWidget {
           ),
         ),
         Provider<ReminderRepository>(
-          create: (c) => ReminderRepository(c.read<AppDatabase>()),
+          create: (c) => ReminderRepository(c.read<AppDatabase>(), c.read<Clock>()),
+        ),
+        Provider<MedicineRepository>(
+          create: (c) => MedicineRepository(c.read<AppDatabase>(), c.read<Clock>()),
         ),
         Provider<PracticeRepository>(
           create: (c) => PracticeRepository(c.read<AppDatabase>()),
+        ),
+        Provider<FamilyRepository>(
+          create: (c) => FamilyRepository(c.read<AppDatabase>()),
         ),
         Provider<SettingsRepository>(
           create: (c) => SettingsRepository(c.read<AppDatabase>()),
@@ -89,14 +136,63 @@ class AlalayApp extends StatelessWidget {
             c.read<FeedbackService>(),
           ),
         ),
+        ChangeNotifierProvider<ShellController>(create: (_) => ShellController()),
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(
             settings: c.read<SettingsController>(),
-            reminders: c.read<ReminderRepository>(),
+            medicines: c.read<MedicineRepository>(),
+            family: c.read<FamilyRepository>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             speech: c.read<SpeechService>(),
             permissions: c.read<PermissionService>(),
+            lock: c.read<LockService>(),
+            clock: c.read<Clock>(),
+          ),
+        ),
+        ChangeNotifierProvider<HomeController>(
+          create: (c) => HomeController(
+            reminders: c.read<ReminderRepository>(),
+            medicines: c.read<MedicineRepository>(),
+            practice: c.read<PracticeRepository>(),
+            clock: c.read<Clock>(),
+          ),
+        ),
+        ChangeNotifierProvider<LibraryController>(
+          create: (c) => LibraryController(
+            memories: c.read<MemoryRepository>(),
+            medicines: c.read<MedicineRepository>(),
+            settings: c.read<SettingsController>(),
+            lock: c.read<LockService>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+          ),
+        ),
+        ChangeNotifierProvider<ProfileController>(
+          create: (c) => ProfileController(
+            settings: c.read<SettingsController>(),
+            settingsRepository: c.read<SettingsRepository>(),
+            family: c.read<FamilyRepository>(),
+            lock: c.read<LockService>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+          ),
+        ),
+        ChangeNotifierProvider<BasahinController>(
+          create: (c) => BasahinController(
+            camera: c.read<CameraService>(),
+            ocr: c.read<OcrService>(),
+            rules: c.read<DocumentRules>(),
+            safety: c.read<SafetyRules>(),
+            memories: c.read<MemoryRepository>(),
+            reminders: c.read<ReminderRepository>(),
+            family: c.read<FamilyRepository>(),
+            settings: c.read<SettingsController>(),
+            permissions: c.read<PermissionService>(),
+            speech: c.read<SpeechService>(),
+            calls: c.read<CallService>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
             clock: c.read<Clock>(),
           ),
         ),
@@ -125,7 +221,7 @@ class _AlalayMaterialApp extends StatelessWidget {
       initialRoute: AppRoutes.initialRoute(setupDone: setupDone),
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
       onGenerateRoute: AppRoutes.onGenerateRoute,
-      // The Setup reading check sets this scale for the whole app (SU-02).
+      // The Setup reading check sets this scale for the whole app.
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,

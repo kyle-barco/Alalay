@@ -13,7 +13,7 @@
     <!-- allowBackup/dataExtractionRules: the encrypted database and its key
          never go to cloud backups or device-to-device transfers. -->
     <application
-        android:label="Alalay"
+        android:label="AlalAi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

@@ -23,13 +23,6 @@ void main() {
         listen: false,
       );
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump();
-    }
-  }
-
   testWidgets('first launch opens Setup with no Home underneath', (
     tester,
   ) async {
@@ -44,8 +37,10 @@ void main() {
     // The welcome prompt is spoken and shown as a caption (CC-01).
     expect(devices.tts.spoken, contains(ReplyTemplates.setupWelcome));
     expect(find.text(ReplyTemplates.setupWelcome), findsOneWidget);
-    expect(Navigator.of(tester.element(find.byType(SetupScreen))).canPop(),
-        isFalse);
+    expect(
+      Navigator.of(tester.element(find.byType(SetupScreen))).canPop(),
+      isFalse,
+    );
   });
 
   testWidgets('every step renders without overflow at the largest text size '
@@ -58,7 +53,6 @@ void main() {
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);
-    c.setFamilyPhone('09171234567');
 
     for (final step in SetupStep.values) {
       expect(c.step, step);
@@ -82,7 +76,6 @@ void main() {
     await pumpAlalay(tester, database: database, settings: const AppSettings());
     await settle(tester);
     final c = controllerOf(tester);
-    c.setFamilyPhone('09171234567');
     // Walk past consent once with consent, then withdraw it at the end.
     c.setConsent(true);
     while (c.step != SetupStep.done) {
@@ -106,6 +99,39 @@ void main() {
     expect(find.text(StringsFil.anoIto), findsOneWidget); // Home
   });
 
+  testWidgets('a shared phone asks for the lock and PIN', (tester) async {
+    final devices = await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(),
+    );
+    await settle(tester);
+    final c = controllerOf(tester);
+    c.setConsent(true);
+    await tester.runAsync(c.next); // consent
+    await tester.runAsync(c.next); // phone
+    await tester.pump();
+    await tester.ensureVisible(
+      find.text(StringsFil.sharedPhone, skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(StringsFil.sharedPhone));
+    await settle(tester);
+    await tester.ensureVisible(
+      find.text(StringsFil.lockPinOnly, skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(StringsFil.lockPinOnly));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).at(0), '2468');
+    await tester.enterText(find.byType(TextField).at(1), '2468');
+    await tester.ensureVisible(find.text(StringsFil.saveLabel));
+    await tester.tap(find.text(StringsFil.saveLabel));
+    await settle(tester);
+    expect(devices.lock.pin, '2468');
+    expect(c.canProceed, isTrue);
+  });
+
   testWidgets('the reading check shows five sizes and applies the choice '
       '(SU-02)', (tester) async {
     await pumpAlalay(tester, database: database, settings: const AppSettings());
@@ -113,6 +139,7 @@ void main() {
     final c = controllerOf(tester);
     c.setConsent(true);
     await tester.runAsync(c.next); // consent
+    await tester.runAsync(c.next); // phone
     await tester.runAsync(c.next); // reading
     await tester.pump();
     expect(c.step, SetupStep.reading);

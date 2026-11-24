@@ -20,7 +20,7 @@ enum MemoryCategory {
 
 /// Which module created the memory.
 enum MemorySource {
-  chat('chat'),
+  lai('lai'),
   basahin('basahin'),
   paalala('paalala');
 
@@ -33,7 +33,7 @@ enum MemorySource {
   );
 }
 
-/// One thing the senior told Alalay (or saved from Basahin / Paalala).
+/// One thing the senior told Lai (or saved from Basahin / Paalala).
 ///
 /// Examples:
 /// * item location: item = "salamin", place = "ibabaw ng ref"

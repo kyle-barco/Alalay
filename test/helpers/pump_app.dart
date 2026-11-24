@@ -13,6 +13,31 @@ class TestDevices {
   final FakeSpeech speech = FakeSpeech();
   final FakeFeedback feedback = FakeFeedback();
   final FakePermissions permissions = FakePermissions();
+  final FakeOcr ocr = FakeOcr();
+  final FakeCamera camera = FakeCamera();
+  final FakeLock lock = FakeLock();
+  final FakeCalls calls = FakeCalls();
+}
+
+/// Lets real database I/O (sqflite on FFI runs outside the fake clock)
+/// finish, pumping frames in between. Give it real milliseconds: tests run
+/// in parallel and a zero-length window is not always enough.
+Future<void> settle(WidgetTester tester, {int rounds = 12}) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+  }
+}
+
+/// Settles until [finder] finds something (or about two real seconds pass),
+/// for screens that load from the database.
+Future<void> settleUntil(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await settle(tester, rounds: 1);
+  }
+  await settle(tester, rounds: 2);
 }
 
 /// Pumps the whole app on a budget-phone-sized screen with fake devices.
@@ -21,21 +46,26 @@ Future<TestDevices> pumpAlalay(
   required AppDatabase database,
   required AppSettings settings,
   Size size = const Size(360, 740),
+  TestDevices? devices,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final devices = TestDevices();
+  final d = devices ?? TestDevices();
   await tester.pumpWidget(
     AlalayApp(
       database: database,
       initialSettings: settings,
       clock: FixedClock(DateTime(2026, 11, 23, 10)),
-      tts: devices.tts,
-      speech: devices.speech,
-      feedback: devices.feedback,
-      permissions: devices.permissions,
+      tts: d.tts,
+      speech: d.speech,
+      feedback: d.feedback,
+      permissions: d.permissions,
+      ocr: d.ocr,
+      camera: d.camera,
+      lock: d.lock,
+      calls: d.calls,
     ),
   );
   await tester.pump();
-  return devices;
+  return d;
 }
