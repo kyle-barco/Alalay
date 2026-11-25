@@ -1,0 +1,331 @@
+# CLAUDE.md — Alalay
+
+Alalay is a voice-first memory-support assistant for Filipino seniors. All data is local and encrypted. There are no user accounts and no server-side state.
+
+**Platform**: Android only (minSdk 29). No iOS directory. Web scaffold exists but is not developed.  
+**Language**: UI and TTS in Filipino (Tagalog). Code and comments in English.  
+**SDK constraint**: Dart `^3.13.7`, Flutter 3.x.
+
+---
+
+## Architecture
+
+```
+main.dart → app.dart (DI root)
+  Services (stateless, Provider<T>)
+    ↓
+  Repositories (SQL access, Provider<T>)
+    ↓
+  Controllers (ChangeNotifier, ChangeNotifierProvider<T>)
+    ↓
+  Views (screens + widgets, context.watch / context.read)
+```
+
+Strict layer rules (enforced by `test/architecture/mvc_imports_test.dart`):
+- **Models**: plain Dart only. No Flutter, no service, no controller imports.
+- **Services**: may import models and other services. No controller, no view, no repository imports.
+- **Repositories**: import models and `AppDatabase` only.
+- **Controllers**: import models, services, repositories. No view imports.
+- **Views**: import controllers, models, widgets, theme, strings. No repository or service imports.
+
+**Never put business logic in views.** Views read state from controllers via `context.watch<T>()` and call controller methods via `context.read<T>()`. All decisions happen in controllers.
+
+---
+
+## Folder structure
+
+```
+lib/
+  main.dart               — startup: open DB, load settings, run app
+  app.dart                — MultiProvider root; all DI wiring lives here
+  config/
+    app_config.dart       — AppConfig (Gemini model, timeouts, rate caps)
+    theme.dart            — AlalayTheme (all design tokens)
+  controllers/            — one file per screen/feature; all extend ChangeNotifier
+    spoken_reply_mixin.dart — SpokenReplyMixin: say(), caption, isSpeaking
+  models/                 — plain Dart value objects; no Flutter deps
+  repositories/           — SQL queries; one file per entity
+  routes/app_routes.dart  — named routes + GlobalKey<NavigatorState>
+  services/
+    database/             — AppDatabase (SQLCipher), schema.dart
+    nlp/                  — offline intent parser, date parser, safety rules
+    privacy/lock_service.dart
+    *.dart                — camera, OCR, TTS, speech, feedback, permission, call, clock
+  utils/
+    logger.dart
+    reply_templates.dart  — ALL spoken Filipino TTS strings (static constants/methods)
+    strings_fil.dart      — ALL UI text strings (labels, buttons, titles)
+  views/
+    screens/              — one sub-folder per screen (e.g. screens/home/home_screen.dart)
+    widgets/              — shared widgets
+```
+
+New files go in the matching layer folder. New screens get their own subfolder under `views/screens/`.
+
+---
+
+## Coding standards
+
+**Files**: `snake_case.dart`. **Classes**: `PascalCase`. **Private members**: `_camelCase`.
+
+### Models (`lib/models/`)
+Every model must have:
+- `validate()` — throws `ValidationException` on bad data
+- `copyWith()` — immutable updates
+- `toMap()` / `fromMap(Map<String, dynamic>)` — use `DbCodec` for dates and booleans
+- Enums defined in the same file as the model that owns them
+
+```dart
+// DbCodec helpers (from validation_exception.dart):
+DbCodec.toMs(DateTime?)   // DateTime? → int?
+DbCodec.fromMs(int?)      // int? → DateTime?
+DbCodec.toBool(int?)      // 0/1 → bool
+DbCodec.fromBool(bool)    // bool → 0/1
+```
+
+**NEVER store doses.** `dosePattern` (from `validation_exception.dart`) is enforced across medicine, reminder, memory, and controller code. This is a deliberate safety constraint — do not add dose fields anywhere.
+
+### Controllers (`lib/controllers/`)
+- Extend `ChangeNotifier`.
+- Use `SpokenReplyMixin` for any controller that speaks to the user.
+- Use `safeNotify()` (from `SpokenReplyMixin`) instead of `notifyListeners()` after async gaps to guard against disposed controllers.
+- Never call `tts.speak()` directly — always use `say(text, {pattern})` from the mixin.
+- Never call `setState()` — only `notifyListeners()` / `safeNotify()`.
+- Use `Clock` (injected) instead of `DateTime.now()` directly for testability.
+
+```dart
+// Controller wiring in app.dart:
+ChangeNotifierProvider(create: (c) => MyController(c.read<MyService>(), ...))
+```
+
+### Services (`lib/services/`)
+Every service must have an abstract class and a concrete implementation:
+```dart
+abstract class MyService { ... }
+class ConcreteMyService implements MyService { ... }
+```
+Test fakes extend the abstract class directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
+
+### Views (`lib/views/`)
+- Read reactive state with `context.watch<T>()` or `context.select<T, R>()`.
+- Trigger actions with `context.read<T>().method()` (inside callbacks/handlers only — never inside `build()`).
+- Never instantiate controllers, services, or repositories inside a widget.
+
+---
+
+## Design system
+
+**All design tokens live in `AlalayTheme` (`lib/config/theme.dart`).** Never hardcode colors, sizes, border radii, or padding in widget code.
+
+Key constants:
+```dart
+AlalayTheme.minButtonHeight  // 64 — all tappable targets
+AlalayTheme.gutter           // 20 — screen horizontal padding
+AlalayTheme.primary          // 0xFF0B3D91
+AlalayTheme.confirm          // 0xFF145A1F (green, "Oo")
+AlalayTheme.danger           // 0xFFA30000 (red, "Hindi"/destructive)
+AlalayTheme.highlight        // 0xFFFFE066 (reading highlight)
+AlalayTheme.ink / .background / .surface / .outline
+```
+
+Text styles come from `AlalayTheme.textTheme`. The app applies a global `textScaler` from `SettingsController.textScale` (default 1.3×, range 1.0–2.2×) — all layout must handle large text without overflow.
+
+**All UI strings live in `StringsFil` (`lib/utils/strings_fil.dart`).** Never hardcode Filipino labels inline.  
+**All TTS/spoken strings live in `ReplyTemplates` (`lib/utils/reply_templates.dart`).** Never hardcode spoken text inline.
+
+### Shared widgets
+
+| Widget | Use for |
+|---|---|
+| `BigActionButton` | Primary actions; full-width, 140px default height, 48px icon |
+| `ConfirmCard` | Inline yes/no confirmation (embedded in scroll) |
+| `PinnedConfirm` | Yes/no pinned above scroll — **`_AnswerButtons` currently commented out (confirm_card.dart:44); verify before use** |
+| `CaptionView` | Shows last spoken text with Ulitin/Mas mabagal buttons |
+| `HighlightedText` | OCR document display with per-word TTS highlighting |
+| `LockGate` | PIN + fingerprint unlock UI |
+| `UrgentAlertSheet` | Modal sheet for urgent/emergency situations |
+
+Always use `Semantics` wrappers on interactive widgets (see `BigActionButton` and `CaptionView` for examples).
+
+---
+
+## State management
+
+Provider package only. No Bloc, Riverpod, GetX, or streams as state carriers.
+
+```
+Provider<T>               — stateless singletons (services, repositories)
+ChangeNotifierProvider<T> — stateful controllers
+```
+
+All providers are wired in `app.dart`. Do not add `Provider` calls inside screens.
+
+---
+
+## Navigation
+
+Named routes, no GoRouter. All routes defined in `AppRoutes` (`lib/routes/app_routes.dart`).
+
+```
+/setup      → SetupScreen   (first launch, setupDone=false)
+/           → MainShell     (5-tab IndexedStack)
+/basahin    → BasahinScreen
+/paalala    → ComingSoonScreen (Sprint 2)
+/sanayin    → ComingSoonScreen (Sprint 2)
+/pamilya    → ComingSoonScreen (Sprint 2)
+/researcher → ComingSoonScreen (Sprint 2)
+```
+
+Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget tree. `AppRoutes.initialRoute(setupDone: bool)` determines entry point at startup.
+
+---
+
+## Database
+
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v2 (10 tables). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+
+Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`.
+
+Rules:
+- Dates stored as `INTEGER` (milliseconds epoch). Booleans as `0`/`1`. Use `DbCodec`.
+- Always call `model.validate()` before `_db.insert()` or `_db.update()`.
+- Do not add columns without updating `Schema` and incrementing `_version`.
+- Do not add a dose column to any table. Doses are never stored.
+- `SettingsRepository.eraseAllData()` deletes all rows in dependency order — do not add orphan-safe shortcuts.
+
+---
+
+## Privacy and security rules
+
+1. **No accounts, no network auth.** The app never transmits PII for authentication.
+2. **Name masking**: Replace user names with `[PANGALAN]` before any Gemini/AI call.
+3. **Media lifecycle**: Delete captured photos immediately after OCR (even on failure). No audio files are ever persisted.
+4. **Lock scope**: Library and Pamilya tabs may be PIN/biometric-locked. **Home, Lai, and reminders must never be locked** — blocking medication alerts is a safety violation.
+5. **DB key**: Stored in Android Keystore via `flutter_secure_storage`. Never log or expose the key.
+6. **PIN storage**: Under key `alalai_lock_pin_v1` in Keystore. Must match `^\d{4}$`. Never store in plaintext.
+7. **`CALL_PHONE` permission is not held.** `CallService` opens a `tel:` URI in the dialer only. Never dial programmatically.
+
+---
+
+## Firebase / Gemini (not yet active)
+
+`firebase_core`, `firebase_ai`, and `firebase_app_check` are in `pubspec.yaml` but are **not initialized**. There is no `google-services.json` and no `firebase_options.dart` in the project.
+
+**Do not call `Firebase.initializeApp()` or any Firebase API until these files exist.** When wiring Firebase, follow standard FlutterFire setup: add `google-services.json` to `android/app/`, run `flutterfire configure`, add `firebase_options.dart` to `lib/`.
+
+Gemini config: `AppConfig.geminiModel`, `AppConfig.aiTimeout`, `AppConfig.dailyAiRequestCap`, `AppConfig.aiTemperature` (all in `lib/config/app_config.dart`).
+
+---
+
+## Testing
+
+Test structure mirrors `lib/`:
+```
+test/
+  architecture/mvc_imports_test.dart  — enforces layer import rules
+  controllers/
+  models/
+  repositories/
+  services/nlp/
+  views/
+  utils/
+  helpers/
+    fakes.dart         — FakeTts, FakeSpeech, FakeFeedback, FakePermissions, FakeOcr, FakeCamera, FakeLock, FakeCalls
+    pump_app.dart      — pumpAlalay(tester, {database, settings, devices})
+    test_database.dart
+```
+
+Rules:
+- **Fakes**: extend the abstract service class directly. Do not use `mocktail` for services.
+- **Clock**: use `FixedClock(DateTime(2026, 11, 23, 10))` from `pump_app.dart` — never `DateTime.now()` in tests.
+- **Screen size**: default 360×740 in `pumpAlalay`.
+- **DB**: use the test database helper, not production `AppDatabase`.
+- **Architecture test**: run `flutter test test/architecture/` after any import or file-move change.
+
+New non-trivial logic (a branch, a parser, a state machine) must have at least one test or a self-check assertion.
+
+---
+
+## Common commands
+
+```bash
+# Run on connected Android device
+flutter run
+
+# Run all tests
+flutter test
+
+# Run architecture tests only
+flutter test test/architecture/
+
+# Format
+dart format lib/ test/
+
+# Analyze
+flutter analyze
+
+# Build APK (debug)
+flutter build apk --debug
+
+# Build APK (release)
+flutter build apk --release
+```
+
+---
+
+## Dependencies
+
+Do not add a dependency for functionality already covered by an installed package or the Dart/Flutter SDK. Current installs cover: encrypted SQLite, Provider, TTS, STT, camera, OCR, local notifications, secure storage, biometrics, permissions, vibration, URL launching, internationalization, and Firebase AI.
+
+Before adding any package:
+1. Search `pubspec.yaml` for existing coverage.
+2. Confirm the package supports Android API 29+.
+3. Prefer packages already in the project.
+4. Dev only: `flutter_lints`, `mocktail` (models only), `sqflite_common_ffi`, integration test runner.
+
+---
+
+## Git workflow
+
+Branch off `main`. Commit with `flutter analyze` and `flutter test` passing. Use conventional commits (`feat:`, `fix:`, `refactor:`, etc.).
+
+Do not commit:
+- `local.properties` (contains SDK path)
+- `google-services.json` (not present yet — add to `.gitignore` before creating it)
+- Any file containing a DB key or PIN
+
+---
+
+## AI agent workflow
+
+Before editing any file:
+1. Read the files directly involved in the change.
+2. Grep for callers of any class/method being modified.
+3. Check the architecture test if adding imports across layers.
+
+Before implementing a new feature:
+1. Identify the layer: model → repository → service → controller → view.
+2. Check `app.dart` for how existing DI is wired; follow the same pattern.
+3. Check `AlalayTheme`, `StringsFil`, `ReplyTemplates` for existing tokens/strings before defining new ones.
+
+After implementing:
+1. Run `flutter analyze` and `flutter test`.
+2. Confirm no inline colors, hardcoded strings, or `DateTime.now()` calls.
+3. Confirm no business logic was added to a view widget.
+
+---
+
+## Sprint 2 stubs
+
+These screens show `ComingSoonScreen` with no controller yet. Do not implement without a separate planning step:
+- `LaiScreen` (`/lai`) — conversational AI interface; needs Firebase initialization
+- `FeaturesScreen` (`/features`)
+- `PamilyaScreen` (`/pamilya`) — family messaging
+- `ResearcherScreen` (`/researcher`) — developer diagnostics (unlocked by 7 taps on version label in `ProfileController`)
+
+---
+
+## Known issues
+
+- **`PinnedConfirm._AnswerButtons` commented out** (`lib/views/widgets/confirm_card.dart:44`): the pinned confirm widget renders a question with no answer buttons. Verify before using `PinnedConfirm` in any new screen.
+- **Firebase not wired**: packages installed but `Firebase.initializeApp()` is not called and config files are absent. Any Firebase API call will crash at runtime.

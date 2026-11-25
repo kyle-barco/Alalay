@@ -41,7 +41,7 @@ class PinnedConfirm extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            _AnswerButtons(onYes: onYes, onNo: onNo),
+            // _AnswerButtons(onYes: onYes, onNo: onNo),
           ],
         ),
       ),

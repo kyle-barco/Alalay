@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
+import 'package:sqflite_sqlcipher/sqlite_api.dart' show OpenDatabaseOptions;
 
 import '../../utils/logger.dart';
 import 'schema.dart';
@@ -48,6 +51,19 @@ class AppDatabase {
 
   /// Opens (or creates) the encrypted database on the phone.
   static Future<AppDatabase> openEncrypted({DatabaseKeyStore? keyStore}) async {
+    if (kIsWeb) {
+      // shortcut: unencrypted browser SQLite for Chrome dev testing only, never ship web.
+      final db = await databaseFactoryFfiWeb.openDatabase(
+        fileName,
+        options: OpenDatabaseOptions(
+          version: Schema.version,
+          onConfigure: Schema.onConfigure,
+          onCreate: Schema.onCreate,
+          onUpgrade: Schema.onUpgrade,
+        ),
+      );
+      return AppDatabase(db);
+    }
     final store = keyStore ?? DatabaseKeyStore();
     final path = p.join(await cipher.getDatabasesPath(), fileName);
 
