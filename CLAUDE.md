@@ -315,9 +315,22 @@ After implementing:
 
 ---
 
+## Feature planning
+
+Every feature is planned in `PLAN/` before it is built. **Read [PLAN/README.md](PLAN/README.md) before starting or resuming any feature**: it holds the feature index, document tiers, templates and the 9-step workflow.
+
+- **Pick the tier.** S (small fix) = no folder, at most a dated `PLAN/YYYY-MM-DD-<slug>.md`. M = `PRD.md`, `IMPLEMENTATION_PLAN.md`, `ACCEPTANCE_CRITERIA.md`, `AI_HANDOFF.md` in `PLAN/<feature>/`. L = M + `ARCHITECTURE.md`. Add `DATA_MODEL.md` for any schema or API change. Copy from `PLAN/_templates/`.
+- **Resuming?** Read `PLAN/<feature>/AI_HANDOFF.md` first.
+- **No M/L feature code** until the user has approved its `PRD.md` and `ACCEPTANCE_CRITERIA.md` (status **Approved**).
+- **Requirements cite PRD IDs** from `.claude/skills/alalay-acceptance-check/references/prd-requirements.md`. Never invent one: unconfirmed items are written `ASSUMPTION:` or listed as open questions.
+- **Before ending a session:** tick verified tasks in `IMPLEMENTATION_PLAN.md`, update `AI_HANDOFF.md`, and update the status row in `PLAN/README.md`.
+- **Finishing a feature:** run the `alalay-acceptance-check` skill, then stop for the user's phone check.
+
+---
+
 ## Sprint 2 stubs
 
-These screens show `ComingSoonScreen` with no controller yet. Do not implement without a separate planning step:
+These screens show `ComingSoonScreen` with no controller yet. Do not implement without a feature plan (see [PLAN/README.md](PLAN/README.md)):
 - `LaiScreen` (`/lai`) — conversational AI interface; needs Firebase initialization
 - `FeaturesScreen` (`/features`)
 - `PamilyaScreen` (`/pamilya`) — family messaging

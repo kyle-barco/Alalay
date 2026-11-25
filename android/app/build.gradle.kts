@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.alalayai.alalay"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // plugins (notifications, permission_handler) require 37; Flutter default is 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
