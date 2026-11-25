@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft (awaiting user approval) |
+| **Status** | Approved (2026-11-25) |
 | **Tier** | L + data |
 | **PRD IDs** | PA-01–PA-09 · also touches CC-01, CC-02, CC-07, NF-04, HO-02 |
 | **Sprint / phase** | 4 (with Sanayin) |
@@ -86,5 +86,6 @@ Reuse, don't rebuild:
 
 ## Open questions
 1. **PA-07 settings UI:** add the two times to the Profile tab now, or only store defaults in this phase? (Blocks Phase 6 scope.) Owner: user.
+   **Answered 2026-11-25: no Profile UI; store defaults only.**
 2. **Medicine window:** today `Medicine.firstReminders` writes one pending occurrence per time, and the next is only made on answer. If the app isn't opened for a day, later doses never get alarms. Adopt the 7-day rolling window (FR-2)? Owner: user. Recommendation: yes, it reuses `nextOccurrence`.
 3. Basahin's existing `acceptDateOffer` creates one reminder at `defaultReminderHour`. OK to change it to the evening-before + morning-of pair? Owner: user.

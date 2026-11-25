@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/services/call_service.dart';
 import 'package:alalay/services/camera_guidance.dart';
 import 'package:alalay/services/camera_service.dart';
 import 'package:alalay/services/feedback_service.dart';
+import 'package:alalay/services/notification_service.dart';
 import 'package:alalay/services/ocr_service.dart';
 import 'package:alalay/services/permission_service.dart';
 import 'package:alalay/services/privacy/lock_service.dart';
@@ -200,6 +202,60 @@ class FakeSpeech implements SpeechService {
 
   @override
   Future<bool> hasFilipinoLocale() async => filipinoLocale;
+}
+
+/// Records scheduled alarms; the map is what Android would have pending.
+class FakeNotifications implements NotificationService {
+  final Map<int, ({int reminderId, DateTime at, bool exact})> pending = {};
+  final List<String> titles = [];
+  final StreamController<int> _taps = StreamController<int>.broadcast();
+  bool exactAllowed = true;
+  int? launchId;
+  int zoneRefreshes = 0;
+
+  /// Alarm times of one reminder, soonest first.
+  List<DateTime> alarmsOf(int reminderId) =>
+      (pending.values.where((p) => p.reminderId == reminderId).toList()
+            ..sort((a, b) => a.at.compareTo(b.at)))
+          .map((p) => p.at)
+          .toList();
+
+  void tap(int reminderId) => _taps.add(reminderId);
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<void> refreshTimeZone() async => zoneRefreshes++;
+
+  @override
+  Future<bool> canScheduleExact() async => exactAllowed;
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required int reminderId,
+    required DateTime at,
+    required ReminderType type,
+    required String title,
+    required String body,
+    required bool exact,
+  }) async {
+    pending[id] = (reminderId: reminderId, at: at, exact: exact);
+    titles.add(title);
+  }
+
+  @override
+  Future<void> cancel(Iterable<int> ids) async => ids.forEach(pending.remove);
+
+  @override
+  Future<List<int>> pendingIds() async => pending.keys.toList();
+
+  @override
+  Stream<int> get taps => _taps.stream;
+
+  @override
+  Future<int?> launchReminderId() async => launchId;
 }
 
 /// Records vibration patterns instead of vibrating.

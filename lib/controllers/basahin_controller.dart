@@ -24,6 +24,7 @@ import '../services/speech_service.dart';
 import '../services/tts_service.dart';
 import '../utils/logger.dart';
 import '../utils/reply_templates.dart';
+import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
 
@@ -55,6 +56,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     required this._reminders,
     required this._family,
     required this._settings,
+    required this._paalala,
     required this._permissions,
     required this._speech,
     required this._calls,
@@ -76,6 +78,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   final ReminderRepository _reminders;
   final FamilyRepository _family;
   final SettingsController _settings;
+  final PaalalaController _paalala;
   final PermissionService _permissions;
   final SpeechService _speech;
   final CallService _calls;
@@ -84,9 +87,6 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
 
   /// Minimum time between two spoken camera hints.
   static const Duration hintGap = Duration(seconds: 4);
-
-  /// Reminder time when a document date has no time written.
-  static const int defaultReminderHour = 8;
 
   BasahinPhase _phase = BasahinPhase.aiming;
   bool _cameraReady = false;
@@ -165,7 +165,10 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     if (ok) {
       await _camera.startGuidance(onFrame);
     } else {
-      await say(ReplyTemplates.cameraUnavailable, pattern: FeedbackPattern.error);
+      await say(
+        ReplyTemplates.cameraUnavailable,
+        pattern: FeedbackPattern.error,
+      );
     }
   }
 
@@ -347,26 +350,33 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     final offer = dateOffer;
     if (offer == null) return;
     _dateOffers.removeAt(0);
-    final due = offer.hasTime
-        ? offer.date
-        : DateTime(
-            offer.date.year,
-            offer.date.month,
-            offer.date.day,
-            defaultReminderHour,
-          );
-    final title = _reminderTitle(offer);
+    final s = _settings.settings;
+    // PA-07: the evening before and the morning of; past ones are left out.
+    final due = Reminder.forEventDate(
+      type: offer.reminderType,
+      title: _reminderTitle(offer),
+      date: offer.date,
+      hasTime: offer.hasTime,
+      now: _clock.now(),
+      eveningHour: s.eveningHour,
+      eveningMinute: s.eveningMinute,
+      morningHour: s.morningHour,
+      morningMinute: s.morningMinute,
+      linkedMemoryId: _lastSaved?.id,
+    );
     try {
-      await _reminders.insert(
-        Reminder(
-          type: offer.reminderType,
-          title: title,
-          dueAt: due,
-          linkedMemoryId: _lastSaved?.id,
-        ),
-      );
+      if (due.isEmpty) throw const ValidationException('due_at', 'Past');
+      for (final r in due) {
+        await _reminders.insert(r);
+      }
+      await _paalala.sync();
       safeNotify();
-      await say(ReplyTemplates.reminderSet(due), pattern: FeedbackPattern.success);
+      await say(
+        due.length == 1
+            ? ReplyTemplates.reminderSet(due.first.dueAt)
+            : ReplyTemplates.reminderPairSet(due.first.dueAt, due.last.dueAt),
+        pattern: FeedbackPattern.success,
+      );
     } on ValidationException {
       safeNotify();
       await say(ReplyTemplates.reminderPast, pattern: FeedbackPattern.error);
@@ -386,7 +396,10 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> _offerNext() async {
     final next = dateOffer;
     if (next != null) {
-      await say(ReplyTemplates.dateOffer(next), pattern: FeedbackPattern.confirm);
+      await say(
+        ReplyTemplates.dateOffer(next),
+        pattern: FeedbackPattern.confirm,
+      );
     }
   }
 
@@ -477,7 +490,10 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
       mic = await _permissions.request(AppPermission.microphone);
     }
     if (mic != PermissionState.granted) {
-      await say(ReplyTemplates.permissionDenied, pattern: FeedbackPattern.error);
+      await say(
+        ReplyTemplates.permissionDenied,
+        pattern: FeedbackPattern.error,
+      );
       return;
     }
     _listening = true;

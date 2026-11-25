@@ -123,7 +123,9 @@ void main() {
 
     test('"mamayang gabi alas siyete" is tonight', () {
       expect(
-        parser.parseWhen('mamayang gabi alas siyete ng gabi', now: now)!.dateTime,
+        parser
+            .parseWhen('mamayang gabi alas siyete ng gabi', now: now)!
+            .dateTime,
         DateTime(2026, 11, 23, 19),
       );
     });

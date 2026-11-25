@@ -84,7 +84,9 @@ void main() {
 
   group('MemoryRepository', () {
     test('save stores the synonym-resolved item_normalized', () async {
-      final saved = await memories.save(location('Antipara', 'ibabaw ng ref', t0));
+      final saved = await memories.save(
+        location('Antipara', 'ibabaw ng ref', t0),
+      );
       expect(saved.id, isNotNull);
       expect(saved.itemNormalized, 'salamin');
       expect((await memories.getById(saved.id!))!.itemNormalized, 'salamin');
@@ -101,9 +103,15 @@ void main() {
     test('recall: newest matching record wins, through synonyms', () async {
       await memories.save(location('salamin', 'kwarto', t0));
       await memories.save(
-        location('eyeglasses', 'ibabaw ng ref', t0.add(const Duration(hours: 1))),
+        location(
+          'eyeglasses',
+          'ibabaw ng ref',
+          t0.add(const Duration(hours: 1)),
+        ),
       );
-      await memories.save(location('susi', 'bag', t0.add(const Duration(hours: 2))));
+      await memories.save(
+        location('susi', 'bag', t0.add(const Duration(hours: 2))),
+      );
 
       final found = await memories.findLatestByItem('antipara ko po');
       expect(found!.place, 'ibabaw ng ref');
@@ -121,17 +129,20 @@ void main() {
       expect(await memories.findLatestByItem('payong'), isNull);
     });
 
-    test('replace deactivates the old record ("Mali, nasa ... pala")', () async {
-      final old = await memories.save(location('susi', 'bag', t0));
-      await memories.replace(
-        old.id!,
-        location('susi', 'pinto', t0.add(const Duration(minutes: 5))),
-      );
-      final active = await memories.listActive();
-      expect(active, hasLength(1));
-      expect(active.single.place, 'pinto');
-      expect((await memories.findLatestByItem('keys'))!.place, 'pinto');
-    });
+    test(
+      'replace deactivates the old record ("Mali, nasa ... pala")',
+      () async {
+        final old = await memories.save(location('susi', 'bag', t0));
+        await memories.replace(
+          old.id!,
+          location('susi', 'pinto', t0.add(const Duration(minutes: 5))),
+        );
+        final active = await memories.listActive();
+        expect(active, hasLength(1));
+        expect(active.single.place, 'pinto');
+        expect((await memories.findLatestByItem('keys'))!.place, 'pinto');
+      },
+    );
 
     test('findLatestByText searches notes', () async {
       await memories.save(
@@ -169,11 +180,17 @@ void main() {
       final morning = DateTime(2026, 11, 23);
       expect(await memories.latestMedicineLog(since: morning), isNotNull);
       expect(
-        await memories.latestMedicineLog(medicineName: 'losartan', since: morning),
+        await memories.latestMedicineLog(
+          medicineName: 'losartan',
+          since: morning,
+        ),
         isNotNull,
       );
       expect(
-        await memories.latestMedicineLog(medicineName: 'Metformin', since: morning),
+        await memories.latestMedicineLog(
+          medicineName: 'Metformin',
+          since: morning,
+        ),
         isNull,
       );
       expect(
@@ -220,7 +237,9 @@ void main() {
 
     test('groupedByCategory groups active memories newest first', () async {
       await memories.save(location('salamin', 'ref', t0));
-      await memories.save(location('susi', 'bag', t0.add(const Duration(hours: 1))));
+      await memories.save(
+        location('susi', 'bag', t0.add(const Duration(hours: 1))),
+      );
       await memories.save(
         Memory(
           category: MemoryCategory.homeCheck,
@@ -285,9 +304,96 @@ void main() {
         ),
       );
       final list = await reminders.responsesFor(saved.id!);
-      expect(list.map((x) => x.answer), [ReminderAnswer.hindiPa, ReminderAnswer.oo]);
+      expect(list.map((x) => x.answer), [
+        ReminderAnswer.hindiPa,
+        ReminderAnswer.oo,
+      ]);
       expect(await reminders.allResponses(), hasLength(2));
     });
+
+    Memory medicineLog() => Memory(
+      category: MemoryCategory.medicineLog,
+      item: 'Losartan',
+      content: 'nakainom na',
+      createdAt: t0,
+      source: MemorySource.paalala,
+    );
+
+    test('recordAnswer: Oo writes status, response and medicine log', () async {
+      final saved = await reminders.insert(r(t0));
+      await reminders.recordAnswer(
+        updated: saved.confirm(),
+        response: ReminderResponse(
+          reminderId: saved.id!,
+          answer: ReminderAnswer.oo,
+          answeredAt: t0,
+        ),
+        medicineLog: medicineLog(),
+      );
+      expect(
+        (await reminders.getById(saved.id!))!.status,
+        ReminderStatus.confirmed,
+      );
+      expect((await reminders.responsesFor(saved.id!)).map((x) => x.answer), [
+        ReminderAnswer.oo,
+      ]);
+      final log = await memories.latestMedicineLog(
+        medicineName: 'Losartan',
+        since: DateTime(2026, 11, 23),
+      );
+      expect(log!.source, MemorySource.paalala);
+    });
+
+    test('recordAnswer: a failing log leaves no partial rows', () async {
+      final saved = await reminders.insert(r(t0));
+      await expectLater(
+        reminders.recordAnswer(
+          updated: saved.confirm(),
+          response: ReminderResponse(
+            reminderId: saved.id!,
+            answer: ReminderAnswer.oo,
+            answeredAt: t0,
+          ),
+          // A dose in the log is invalid, so the whole answer rolls back.
+          medicineLog: medicineLog().copyWith(item: 'Losartan 50 mg'),
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(
+        (await reminders.getById(saved.id!))!.status,
+        ReminderStatus.pending,
+      );
+      expect(await reminders.responsesFor(saved.id!), isEmpty);
+    });
+
+    test(
+      'latestDailyMedicineReminders: one tail per medicine and time',
+      () async {
+        final m = await medicines.add(
+          Medicine.forDays(
+            name: 'Gamot sa umaga',
+            times: const [DailyTime(8, 0), DailyTime(20, 0)],
+            start: t0,
+            days: 5,
+          ),
+        );
+        final first = await reminders.pendingForMedicine(m.id!);
+        expect(first, hasLength(2));
+        // Add the next day for the 08:00 time only.
+        await reminders.insert(
+          first
+              .firstWhere((x) => x.repeatRule == 'daily@08:00')
+              .nextOccurrence()!,
+        );
+        final tails = await reminders.latestDailyMedicineReminders();
+        expect(tails, hasLength(2));
+        expect(
+          tails.firstWhere((x) => x.repeatRule == 'daily@08:00').dueAt,
+          // The clock is 08:00 sharp, so the first 08:00 dose is tomorrow.
+          DateTime(2026, 11, 25, 8),
+        );
+      },
+    );
 
     test('a past time is never inserted', () async {
       await expectLater(
@@ -306,7 +412,11 @@ void main() {
     test('a dose in the title is rejected', () async {
       await expectLater(
         reminders.insert(
-          Reminder(type: ReminderType.medicine, title: 'Losartan 50mg', dueAt: t0),
+          Reminder(
+            type: ReminderType.medicine,
+            title: 'Losartan 50mg',
+            dueAt: t0,
+          ),
         ),
         throwsA(isA<ValidationException>()),
       );
@@ -314,30 +424,36 @@ void main() {
   });
 
   group('PracticeRepository', () {
-    test('dueItems: lowest box first, max 3, skips retired and future', () async {
-      final m = await memories.save(location('salamin', 'ref', t0));
-      Future<PracticeItem> add(int box, DateTime due, {bool retired = false}) =>
-          practice.insert(
-            PracticeItem(
-              source: PracticeSource.memory,
-              sourceId: m.id!,
-              question: 'Q$box',
-              answerKeywords: const ['ref'],
-              box: box,
-              nextDue: due,
-              retired: retired,
-            ),
-          );
-      await add(4, t0);
-      await add(2, t0);
-      await add(1, t0, retired: true);
-      await add(3, t0);
-      await add(5, t0.subtract(const Duration(days: 1)));
-      await add(1, t0.add(const Duration(days: 1)));
+    test(
+      'dueItems: lowest box first, max 3, skips retired and future',
+      () async {
+        final m = await memories.save(location('salamin', 'ref', t0));
+        Future<PracticeItem> add(
+          int box,
+          DateTime due, {
+          bool retired = false,
+        }) => practice.insert(
+          PracticeItem(
+            source: PracticeSource.memory,
+            sourceId: m.id!,
+            question: 'Q$box',
+            answerKeywords: const ['ref'],
+            box: box,
+            nextDue: due,
+            retired: retired,
+          ),
+        );
+        await add(4, t0);
+        await add(2, t0);
+        await add(1, t0, retired: true);
+        await add(3, t0);
+        await add(5, t0.subtract(const Duration(days: 1)));
+        await add(1, t0.add(const Duration(days: 1)));
 
-      final due = await practice.dueItems(t0);
-      expect(due.map((i) => i.box), [2, 3, 4]);
-    });
+        final due = await practice.dueItems(t0);
+        expect(due.map((i) => i.box), [2, 3, 4]);
+      },
+    );
 
     test('logs and retireForSource', () async {
       final m = await memories.save(location('salamin', 'ref', t0));
@@ -384,7 +500,9 @@ void main() {
       expect(again.namesToMask, ['Rosa', 'Ate Liza']);
       expect(again.setupDone, isTrue);
       expect(again.hasConsent, isTrue);
-      final count = await database.db.rawQuery('SELECT COUNT(*) AS n FROM settings');
+      final count = await database.db.rawQuery(
+        'SELECT COUNT(*) AS n FROM settings',
+      );
       expect(count.first['n'], 1);
     });
 
@@ -457,7 +575,10 @@ void main() {
       await medicines.add(schedule()); // unrelated schedule
       await medicines.remove(m.id!);
       expect(await reminders.pendingForMedicine(m.id!), isEmpty);
-      expect((await reminders.getById(first.id!))!.status, ReminderStatus.confirmed);
+      expect(
+        (await reminders.getById(first.id!))!.status,
+        ReminderStatus.confirmed,
+      );
       expect(await medicines.listActive(), hasLength(1));
     });
   });

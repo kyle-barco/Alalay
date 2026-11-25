@@ -1,10 +1,12 @@
 import 'package:alalay/controllers/basahin_controller.dart';
+import 'package:alalay/controllers/paalala_controller.dart';
 import 'package:alalay/controllers/settings_controller.dart';
 import 'package:alalay/models/app_permission.dart';
 import 'package:alalay/models/family_link.dart';
 import 'package:alalay/models/memory.dart';
 import 'package:alalay/models/reminder.dart';
 import 'package:alalay/repositories/family_repository.dart';
+import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/memory_repository.dart';
 import 'package:alalay/repositories/reminder_repository.dart';
 import 'package:alalay/repositories/settings_repository.dart';
@@ -37,6 +39,7 @@ void main() {
   late FakePermissions permissions;
   late FakeSpeech speech;
   late FakeCalls calls;
+  late FakeNotifications notifications;
   final clock = FixedClock(DateTime(2026, 11, 23, 10));
 
   final bill = docOf([
@@ -68,7 +71,18 @@ void main() {
       tts,
       feedback,
     );
+    notifications = FakeNotifications();
     c = BasahinController(
+      paalala: PaalalaController(
+        reminders: reminders,
+        medicines: MedicineRepository(database, clock),
+        notifications: notifications,
+        settings: settings,
+        speech: speech,
+        tts: tts,
+        feedback: feedback,
+        clock: clock,
+      ),
       camera: camera,
       ocr: ocr,
       rules: const DocumentRules(),
@@ -105,16 +119,22 @@ void main() {
       expect(tts.last, ReplyTemplates.hintTooDark);
     });
 
-    test('text too small: "Ilapit pa po nang kaunti"; hints are not repeated',
-        () async {
-      await c.start();
-      const far = FrameStats(brightness: 150, lineCount: 6, medianLineHeight: 0.01);
-      await c.onFrame(far);
-      expect(tts.last, ReplyTemplates.hintTooFar);
-      final count = tts.spoken.length;
-      await c.onFrame(far);
-      expect(tts.spoken.length, count);
-    });
+    test(
+      'text too small: "Ilapit pa po nang kaunti"; hints are not repeated',
+      () async {
+        await c.start();
+        const far = FrameStats(
+          brightness: 150,
+          lineCount: 6,
+          medianLineHeight: 0.01,
+        );
+        await c.onFrame(far);
+        expect(tts.last, ReplyTemplates.hintTooFar);
+        final count = tts.spoken.length;
+        await c.onFrame(far);
+        expect(tts.spoken.length, count);
+      },
+    );
 
     test('no camera: says so and the gallery still works', () async {
       camera.available = false;
@@ -175,28 +195,54 @@ void main() {
       expect(tts.stops, greaterThan(0));
     });
 
-    test('medicine labels start with "Ayon po sa nakasulat" and refer', () async {
-      await c.showDocument(
-        docOf(['LOSARTAN 50 mg', 'Film-coated tablet', 'Take as prescribed']),
-      );
-      expect(c.isMedicineLabel, isTrue);
-      final i = tts.spoken.indexOf(ReplyTemplates.labelIntro);
-      expect(i, greaterThanOrEqualTo(0));
-      expect(tts.spoken[i + 1], 'LOSARTAN 50 mg');
-      expect(tts.spoken, contains(ReplyTemplates.labelReferral));
-    });
+    test(
+      'medicine labels start with "Ayon po sa nakasulat" and refer',
+      () async {
+        await c.showDocument(
+          docOf(['LOSARTAN 50 mg', 'Film-coated tablet', 'Take as prescribed']),
+        );
+        expect(c.isMedicineLabel, isTrue);
+        final i = tts.spoken.indexOf(ReplyTemplates.labelIntro);
+        expect(i, greaterThanOrEqualTo(0));
+        expect(tts.spoken[i + 1], 'LOSARTAN 50 mg');
+        expect(tts.spoken, contains(ReplyTemplates.labelReferral));
+      },
+    );
   });
 
   group('date reminders (confirm first)', () {
-    test('"Oo" creates one reminder at 8 in the morning of the date', () async {
+    test('"Oo" creates the evening-before and morning-of reminders', () async {
       await c.showDocument(bill);
       expect(await reminders.listPending(), isEmpty); // nothing before "Oo"
       await c.acceptDateOffer();
-      final r = (await reminders.listPending()).single;
-      expect(r.type, ReminderType.bill);
-      expect(r.dueAt, DateTime(2026, 11, 30, 8));
-      expect(r.title, 'MERALCO: huling araw ng bayad');
-      expect(tts.last, ReplyTemplates.reminderSet(DateTime(2026, 11, 30, 8)));
+      final pair = await reminders.listPending();
+      expect(pair.map((r) => r.dueAt), [
+        DateTime(2026, 11, 29, 19),
+        DateTime(2026, 11, 30, 8),
+      ]);
+      expect(pair.every((r) => r.type == ReminderType.bill), isTrue);
+      expect(pair.first.title, 'MERALCO: huling araw ng bayad');
+      expect(
+        tts.last,
+        ReplyTemplates.reminderPairSet(
+          DateTime(2026, 11, 29, 19),
+          DateTime(2026, 11, 30, 8),
+        ),
+      );
+      // Both are scheduled as alarms right away.
+      expect(notifications.alarmsOf(pair.first.id!), isNotEmpty);
+    });
+
+    test('the times come from the settings', () async {
+      await settings.update(
+        (s) => s.copyWith(eveningHour: 18, morningHour: 7, morningMinute: 30),
+      );
+      await c.showDocument(bill);
+      await c.acceptDateOffer();
+      expect((await reminders.listPending()).map((r) => r.dueAt), [
+        DateTime(2026, 11, 29, 18),
+        DateTime(2026, 11, 30, 7, 30),
+      ]);
     });
 
     test('"Hindi" creates nothing', () async {
@@ -250,8 +296,9 @@ void main() {
       await c.showDocument(bill);
       await c.saveDocument();
       await c.acceptDateOffer();
-      final r = (await reminders.listPending()).single;
-      expect(r.linkedMemoryId, c.lastSaved!.id);
+      final pending = await reminders.listPending();
+      expect(pending, hasLength(2));
+      expect(pending.every((r) => r.linkedMemoryId == c.lastSaved!.id), isTrue);
     });
   });
 
@@ -270,17 +317,25 @@ void main() {
       expect(tts.spoken, contains('MERALCO'));
     });
 
-    test('dose question on a medicine label: its own words plus referral',
-        () async {
-      await c.showDocument(
-        docOf(['LOSARTAN 50 mg tablet', 'Take 1 tablet daily', 'EXP 11/2027']),
-      );
-      await c.ask('Ilang tableta ang iinumin ko?');
-      expect(
-        tts.last,
-        ReplyTemplates.readLabel('LOSARTAN 50 mg tablet. Take 1 tablet daily'),
-      );
-    });
+    test(
+      'dose question on a medicine label: its own words plus referral',
+      () async {
+        await c.showDocument(
+          docOf([
+            'LOSARTAN 50 mg tablet',
+            'Take 1 tablet daily',
+            'EXP 11/2027',
+          ]),
+        );
+        await c.ask('Ilang tableta ang iinumin ko?');
+        expect(
+          tts.last,
+          ReplyTemplates.readLabel(
+            'LOSARTAN 50 mg tablet. Take 1 tablet daily',
+          ),
+        );
+      },
+    );
 
     test('dose question on a non-label: the fixed refusal', () async {
       await c.showDocument(bill);
@@ -288,20 +343,22 @@ void main() {
       expect(tts.last, ReplyTemplates.medicalRefusal);
     });
 
-    test('urgent words show the call buttons; nothing dials by itself',
-        () async {
-      await family.save(const FamilyLink(familyPhone: '09171234567'));
-      await c.start();
-      await c.showDocument(bill);
-      await c.ask('Nahihilo ako');
-      expect(c.urgent, isTrue);
-      expect(tts.last, ReplyTemplates.urgent);
-      expect(feedback.played.last, FeedbackPattern.urgent);
-      expect(calls.opened, isEmpty);
-      await c.callFamily();
-      await c.call911();
-      expect(calls.opened, ['09171234567', '911']);
-    });
+    test(
+      'urgent words show the call buttons; nothing dials by itself',
+      () async {
+        await family.save(const FamilyLink(familyPhone: '09171234567'));
+        await c.start();
+        await c.showDocument(bill);
+        await c.ask('Nahihilo ako');
+        expect(c.urgent, isTrue);
+        expect(tts.last, ReplyTemplates.urgent);
+        expect(feedback.played.last, FeedbackPattern.urgent);
+        expect(calls.opened, isEmpty);
+        await c.callFamily();
+        await c.call911();
+        expect(calls.opened, ['09171234567', '911']);
+      },
+    );
 
     test('by voice: shows what was heard, then answers', () async {
       await c.showDocument(bill);

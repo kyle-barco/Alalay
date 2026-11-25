@@ -1,0 +1,131 @@
+import 'package:alalay/config/theme.dart';
+import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/reminder.dart';
+import 'package:alalay/models/reminder_response.dart';
+import 'package:alalay/repositories/reminder_repository.dart';
+import 'package:alalay/routes/app_routes.dart';
+import 'package:alalay/services/clock.dart';
+import 'package:alalay/services/database/app_database.dart';
+import 'package:alalay/utils/reply_templates.dart';
+import 'package:alalay/utils/strings_fil.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/pump_app.dart';
+import '../helpers/test_database.dart';
+
+void main() {
+  late AppDatabase database;
+  late ReminderRepository reminders;
+  late Reminder dose;
+
+  setUp(() async {
+    database = await openTestDatabase();
+    reminders = ReminderRepository(
+      database,
+      FixedClock(DateTime(2026, 11, 23, 10)),
+    );
+    dose = await reminders.insert(
+      Reminder(
+        type: ReminderType.medicine,
+        title: 'Gamot sa umaga',
+        dueAt: DateTime(2026, 11, 23, 11),
+      ),
+    );
+  });
+  tearDown(() => database.close());
+
+  /// Opens the alert the way a notification tap does.
+  Future<TestDevices> openAlert(
+    WidgetTester tester, {
+    double textSize = AppSettings.defaultTextSize,
+  }) async {
+    final d = await pumpAlalay(
+      tester,
+      database: database,
+      settings: AppSettings(setupDone: true, textSize: textSize),
+    );
+    await settle(tester);
+    AppRoutes.navigatorKey.currentState!.pushNamed(
+      AppRoutes.paalala,
+      arguments: dose.id,
+    );
+    await settleUntil(tester, find.text(StringsFil.hindiPa));
+    return d;
+  }
+
+  testWidgets('shows the question, caption and three answers; speaks it', (
+    tester,
+  ) async {
+    final d = await openAlert(tester);
+    final question = ReplyTemplates.alertQuestion(
+      ReminderType.medicine,
+      dose.title,
+    );
+    expect(find.text(question), findsOneWidget); // caption
+    expect(d.tts.spoken, contains(question));
+    expect(find.text(StringsFil.oo), findsOneWidget);
+    expect(find.text(StringsFil.hindiPa), findsOneWidget);
+    expect(find.text(StringsFil.mamayaNa), findsOneWidget);
+    expect(find.text(StringsFil.speakQuestion), findsOneWidget);
+  });
+
+  testWidgets('"Oo" saves the answer and the screen can be closed', (
+    tester,
+  ) async {
+    await openAlert(tester);
+    await tester.tap(find.text(StringsFil.oo));
+    await settleUntil(tester, find.text(StringsFil.isara));
+
+    final saved = await tester.runAsync(() => reminders.getById(dose.id!));
+    expect(saved!.status, ReminderStatus.confirmed);
+    final answers = await tester.runAsync(
+      () => reminders.responsesFor(dose.id!),
+    );
+    expect(answers!.single.answer, ReminderAnswer.oo);
+    expect(find.text(StringsFil.oo), findsNothing); // answers are gone
+    expect(find.text(StringsFil.isara), findsOneWidget);
+  });
+
+  testWidgets('"Mamaya na" asks again later and says so', (tester) async {
+    final d = await openAlert(tester);
+    await tester.tap(find.text(StringsFil.mamayaNa));
+    await settleUntil(tester, find.text(StringsFil.isara));
+    expect(d.tts.last, ReplyTemplates.reminderSnoozed);
+    final saved = await tester.runAsync(() => reminders.getById(dose.id!));
+    expect(saved!.attempts, 1);
+  });
+
+  testWidgets('answers are at least 64 tall and fit at 2.2x text', (
+    tester,
+  ) async {
+    await openAlert(tester, textSize: AppSettings.maxTextSize);
+    expect(tester.takeException(), isNull);
+    for (final label in [
+      StringsFil.oo,
+      StringsFil.hindiPa,
+      StringsFil.mamayaNa,
+      StringsFil.speakQuestion,
+    ]) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate(
+          (w) => w is ElevatedButton || w is OutlinedButton,
+        ),
+      );
+      expect(
+        tester.getSize(button).height,
+        greaterThanOrEqualTo(AlalayTheme.minButtonHeight),
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('an alert that was already answered says so', (tester) async {
+    await tester.runAsync(() => reminders.update(dose.confirm()));
+    final d = await openAlert(tester);
+    expect(find.text(ReplyTemplates.reminderAlreadyAnswered), findsOneWidget);
+    expect(find.text(StringsFil.oo), findsNothing);
+    expect(d.tts.spoken, contains(ReplyTemplates.reminderAlreadyAnswered));
+  });
+}

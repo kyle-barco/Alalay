@@ -43,6 +43,10 @@ class AppSettings {
     this.vibrationEnabled = true,
     this.practiceHour = 9,
     this.practiceMinute = 0,
+    this.eveningHour = 19,
+    this.eveningMinute = 0,
+    this.morningHour = 8,
+    this.morningMinute = 0,
     this.autoSave = true,
     this.onlineAi = true,
     this.namesToMask = const [],
@@ -88,6 +92,13 @@ class AppSettings {
   final bool vibrationEnabled;
   final int practiceHour;
   final int practiceMinute;
+
+  /// Date reminders (bills, appointments) fire the evening before and the
+  /// morning of the date (PA-07).
+  final int eveningHour;
+  final int eveningMinute;
+  final int morningHour;
+  final int morningMinute;
 
   /// Save by default: Lai saves a new memory at once, says what it saved
   /// and offers "Mali". When false, Lai asks "Tama po ba?" first.
@@ -142,6 +153,14 @@ class AppSettings {
     if (practiceMinute < 0 || practiceMinute > 59) {
       throw ValidationException('practice_time', 'Bad minute: $practiceMinute');
     }
+    for (final (key, hour, minute) in [
+      ('date_reminder_evening', eveningHour, eveningMinute),
+      ('date_reminder_morning', morningHour, morningMinute),
+    ]) {
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+        throw ValidationException(key, 'Bad time: $hour:$minute');
+      }
+    }
     if (namesToMask.length > maxNamesToMask) {
       throw const ValidationException('names_to_mask', 'Too many names');
     }
@@ -162,6 +181,10 @@ class AppSettings {
     bool? vibrationEnabled,
     int? practiceHour,
     int? practiceMinute,
+    int? eveningHour,
+    int? eveningMinute,
+    int? morningHour,
+    int? morningMinute,
     bool? autoSave,
     bool? onlineAi,
     List<String>? namesToMask,
@@ -182,6 +205,10 @@ class AppSettings {
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       practiceHour: practiceHour ?? this.practiceHour,
       practiceMinute: practiceMinute ?? this.practiceMinute,
+      eveningHour: eveningHour ?? this.eveningHour,
+      eveningMinute: eveningMinute ?? this.eveningMinute,
+      morningHour: morningHour ?? this.morningHour,
+      morningMinute: morningMinute ?? this.morningMinute,
       autoSave: autoSave ?? this.autoSave,
       onlineAi: onlineAi ?? this.onlineAi,
       namesToMask: namesToMask ?? this.namesToMask,
@@ -202,6 +229,16 @@ class AppSettings {
 
   static const String _nameSeparator = '|';
 
+  static String _hhmm(int hour, int minute) =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+  /// Parses "HH:mm"; falls back to [hour]:00 when missing or malformed.
+  static (int, int) _parseTime(Object? value, int hour) {
+    final parts = ((value as String?) ?? '').split(':');
+    if (parts.length != 2) return (hour, 0);
+    return (int.tryParse(parts[0]) ?? hour, int.tryParse(parts[1]) ?? 0);
+  }
+
   Map<String, Object?> toMap() => {
     'id': 1,
     'language': language.dbValue,
@@ -211,6 +248,8 @@ class AppSettings {
     'volume': volume,
     'vibration_enabled': DbCodec.fromBool(vibrationEnabled),
     'practice_time': practiceTime,
+    'date_reminder_evening': _hhmm(eveningHour, eveningMinute),
+    'date_reminder_morning': _hhmm(morningHour, morningMinute),
     'auto_save': DbCodec.fromBool(autoSave),
     'online_ai': DbCodec.fromBool(onlineAi),
     'names_to_mask': namesToMask
@@ -230,6 +269,14 @@ class AppSettings {
     final parts = ((map['practice_time'] as String?) ?? '09:00').split(':');
     bool flag(String key, {bool fallback = false}) =>
         map[key] == null ? fallback : DbCodec.toBool(map[key]);
+    final (eveningHour, eveningMinute) = _parseTime(
+      map['date_reminder_evening'],
+      19,
+    );
+    final (morningHour, morningMinute) = _parseTime(
+      map['date_reminder_morning'],
+      8,
+    );
     return AppSettings(
       language: AppLanguage.fromDb((map['language'] as String?) ?? 'fil'),
       textSize: (map['text_size'] as num?)?.toDouble() ?? defaultTextSize,
@@ -239,6 +286,10 @@ class AppSettings {
       vibrationEnabled: flag('vibration_enabled', fallback: true),
       practiceHour: int.tryParse(parts.first) ?? 9,
       practiceMinute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+      eveningHour: eveningHour,
+      eveningMinute: eveningMinute,
+      morningHour: morningHour,
+      morningMinute: morningMinute,
       autoSave: flag('auto_save', fallback: true),
       onlineAi: flag('online_ai', fallback: true),
       namesToMask: ((map['names_to_mask'] as String?) ?? '')

@@ -17,6 +17,7 @@ class TestDevices {
   final FakeCamera camera = FakeCamera();
   final FakeLock lock = FakeLock();
   final FakeCalls calls = FakeCalls();
+  final FakeNotifications notifications = FakeNotifications();
 }
 
 /// Lets real database I/O (sqflite on FFI runs outside the fake clock)
@@ -64,8 +65,11 @@ Future<TestDevices> pumpAlalay(
       camera: d.camera,
       lock: d.lock,
       calls: d.calls,
+      notifications: d.notifications,
     ),
   );
   await tester.pump();
+  // The shell syncs reminder alarms on start; let that database work finish.
+  await settle(tester);
   return d;
 }

@@ -35,7 +35,7 @@ class FeaturesScreen extends StatelessWidget {
             const SizedBox(height: 16),
             BigActionButton(
               label: StringsFil.paalalaTitle,
-              hint: '${StringsFil.paalalaHint}. ${StringsFil.comingSprint2}.',
+              hint: StringsFil.paalalaHint,
               icon: Icons.alarm,
               height: 110,
               color: AlalayTheme.confirm,

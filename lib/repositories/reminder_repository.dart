@@ -1,9 +1,11 @@
+import '../models/memory.dart';
 import '../models/reminder.dart';
 import '../models/reminder_response.dart';
 import '../models/validation_exception.dart';
 import '../services/clock.dart';
 import '../services/database/app_database.dart';
 import '../services/database/schema.dart';
+import 'memory_repository.dart';
 
 /// Reads and writes `reminders` and `reminder_responses`.
 class ReminderRepository {
@@ -103,6 +105,45 @@ class ReminderRepository {
       where: 'linked_memory_id = ?',
       whereArgs: [memoryId],
       orderBy: 'due_at ASC',
+    );
+    return rows.map(Reminder.fromMap).toList();
+  }
+
+  /// Writes one answer atomically (NF-11): the new reminder state, the
+  /// response row and, for "Oo" on a medicine, its `medicine_log` memory.
+  /// Either all of it is saved or none of it.
+  Future<void> recordAnswer({
+    required Reminder updated,
+    required ReminderResponse response,
+    Memory? medicineLog,
+  }) async {
+    if (updated.id == null) throw ArgumentError('Reminder has no id');
+    updated.validate();
+    await _db.transaction((txn) async {
+      await txn.update(
+        Schema.reminders,
+        updated.toMap(),
+        where: 'id = ?',
+        whereArgs: [updated.id],
+      );
+      await txn.insert(
+        Schema.reminderResponses,
+        response.toMap()..remove('id'),
+      );
+      if (medicineLog != null) {
+        await MemoryRepository.insertIn(txn, medicineLog);
+      }
+    });
+  }
+
+  /// The latest occurrence (any status but expired) of every daily medicine
+  /// reminder, one per medicine and time. Used to top up the 7-day window.
+  Future<List<Reminder>> latestDailyMedicineReminders() async {
+    final rows = await _db.rawQuery(
+      'SELECT *, MAX(due_at) FROM ${Schema.reminders} '
+      'WHERE repeat_rule IS NOT NULL AND linked_medicine_id IS NOT NULL '
+      'AND status != ? GROUP BY linked_medicine_id, repeat_rule',
+      [ReminderStatus.expired.dbValue],
     );
     return rows.map(Reminder.fromMap).toList();
   }

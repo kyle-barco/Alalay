@@ -75,8 +75,14 @@ void main() {
         ).validate(),
         throwsA(isA<ValidationException>()),
       );
-      expect(() => item(box: 6).validate(), throwsA(isA<ValidationException>()));
-      expect(() => item(box: 0).validate(), throwsA(isA<ValidationException>()));
+      expect(
+        () => item(box: 6).validate(),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(
+        () => item(box: 0).validate(),
+        throwsA(isA<ValidationException>()),
+      );
     });
   });
 

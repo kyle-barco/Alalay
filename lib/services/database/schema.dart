@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 2;
+  static const int version = 3;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -54,7 +54,7 @@ abstract final class Schema {
 
   static Future<void> onCreate(Database db, int version) async {
     final batch = db.batch();
-    _createV2(batch);
+    _createTables(batch);
     await batch.commit(noResult: true);
   }
 
@@ -74,12 +74,25 @@ abstract final class Schema {
       for (final table in _v1Tables) {
         batch.execute('DROP TABLE IF EXISTS $table');
       }
-      _createV2(batch);
+      _createTables(batch);
       await batch.commit(noResult: true);
+    } else if (oldVersion < 3) {
+      // Paalala (PA-07): date-reminder times. Keeps all data. A v1 upgrade
+      // above already gets these columns from _createTables.
+      await db.execute(
+        "ALTER TABLE $settings ADD COLUMN date_reminder_evening "
+        "TEXT NOT NULL DEFAULT '19:00'",
+      );
+      await db.execute(
+        "ALTER TABLE $settings ADD COLUMN date_reminder_morning "
+        "TEXT NOT NULL DEFAULT '08:00'",
+      );
     }
   }
 
-  static void _createV2(Batch batch) {
+  /// The current (latest) table definitions, used by onCreate and by the
+  /// destructive v1 rebuild.
+  static void _createTables(Batch batch) {
     batch.execute('''
       CREATE TABLE $memories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -158,8 +171,10 @@ abstract final class Schema {
       )''');
     batch.execute('''
       CREATE INDEX idx_practice_due ON $practiceItems (retired, next_due)''');
-    batch.execute('''
-      CREATE INDEX idx_practice_source ON $practiceItems (source, source_id)''');
+    batch.execute(
+      '''
+      CREATE INDEX idx_practice_source ON $practiceItems (source, source_id)''',
+    );
 
     batch.execute('''
       CREATE TABLE $practiceLogs (
@@ -203,6 +218,8 @@ abstract final class Schema {
         volume REAL NOT NULL DEFAULT 1.0,
         vibration_enabled INTEGER NOT NULL DEFAULT 1,
         practice_time TEXT NOT NULL DEFAULT '09:00',
+        date_reminder_evening TEXT NOT NULL DEFAULT '19:00',
+        date_reminder_morning TEXT NOT NULL DEFAULT '08:00',
         auto_save INTEGER NOT NULL DEFAULT 1,
         online_ai INTEGER NOT NULL DEFAULT 1,
         names_to_mask TEXT NOT NULL DEFAULT '',

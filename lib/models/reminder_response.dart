@@ -16,6 +16,18 @@ enum ReminderAnswer {
     (a) => a.dbValue == value,
     orElse: () => throw ValidationException('answer', 'Unknown: $value'),
   );
+
+  /// Reads a spoken answer ("opo", "hindi pa po", "mamaya na"), or null when
+  /// nothing matches (the caller then asks again; it never guesses).
+  static ReminderAnswer? fromSpoken(String text) {
+    final t = text.toLowerCase();
+    bool has(String pattern) => RegExp(pattern).hasMatch(t);
+    // "Hindi pa" and "mamaya" before "oo": "hindi pa, oo mamaya" is a snooze.
+    if (has(r'\bmamaya\b')) return mamayaNa;
+    if (has(r'\bhindi\b')) return hindiPa;
+    if (has(r'\b(oo|opo|oho|nakainom na|tapos na|natapos na)\b')) return oo;
+    return null;
+  }
 }
 
 /// One logged answer; the source of the reminder confirmation rate.

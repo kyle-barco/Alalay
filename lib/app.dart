@@ -5,6 +5,7 @@ import 'config/theme.dart';
 import 'controllers/basahin_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/library_controller.dart';
+import 'controllers/paalala_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/setup_controller.dart';
@@ -28,6 +29,7 @@ import 'services/nlp/offline_intent_parser.dart';
 import 'services/nlp/safety_rules.dart';
 import 'services/nlp/synonyms.dart';
 import 'services/nlp/text_matcher.dart';
+import 'services/notification_service.dart';
 import 'services/ocr_service.dart';
 import 'services/permission_service.dart';
 import 'services/privacy/lock_service.dart';
@@ -54,6 +56,7 @@ class AlalayApp extends StatelessWidget {
     this.camera,
     this.lock,
     this.calls,
+    this.notifications,
   });
 
   final AppDatabase database;
@@ -67,6 +70,7 @@ class AlalayApp extends StatelessWidget {
   final CameraService? camera;
   final LockService? lock;
   final CallService? calls;
+  final NotificationService? notifications;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +105,9 @@ class AlalayApp extends StatelessWidget {
         ),
         Provider<LockService>(create: (_) => lock ?? LockService()),
         Provider<CallService>(create: (_) => calls ?? CallService()),
+        Provider<NotificationService>(
+          create: (_) => notifications ?? FlutterNotificationService(),
+        ),
 
         // ---- Repositories (Model) ----
         Provider<MemoryRepository>(
@@ -111,10 +118,12 @@ class AlalayApp extends StatelessWidget {
           ),
         ),
         Provider<ReminderRepository>(
-          create: (c) => ReminderRepository(c.read<AppDatabase>(), c.read<Clock>()),
+          create: (c) =>
+              ReminderRepository(c.read<AppDatabase>(), c.read<Clock>()),
         ),
         Provider<MedicineRepository>(
-          create: (c) => MedicineRepository(c.read<AppDatabase>(), c.read<Clock>()),
+          create: (c) =>
+              MedicineRepository(c.read<AppDatabase>(), c.read<Clock>()),
         ),
         Provider<PracticeRepository>(
           create: (c) => PracticeRepository(c.read<AppDatabase>()),
@@ -136,7 +145,9 @@ class AlalayApp extends StatelessWidget {
             c.read<FeedbackService>(),
           ),
         ),
-        ChangeNotifierProvider<ShellController>(create: (_) => ShellController()),
+        ChangeNotifierProvider<ShellController>(
+          create: (_) => ShellController(),
+        ),
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(
             settings: c.read<SettingsController>(),
@@ -178,6 +189,18 @@ class AlalayApp extends StatelessWidget {
             feedback: c.read<FeedbackService>(),
           ),
         ),
+        ChangeNotifierProvider<PaalalaController>(
+          create: (c) => PaalalaController(
+            reminders: c.read<ReminderRepository>(),
+            medicines: c.read<MedicineRepository>(),
+            notifications: c.read<NotificationService>(),
+            settings: c.read<SettingsController>(),
+            speech: c.read<SpeechService>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+            clock: c.read<Clock>(),
+          ),
+        ),
         ChangeNotifierProvider<BasahinController>(
           create: (c) => BasahinController(
             camera: c.read<CameraService>(),
@@ -188,6 +211,7 @@ class AlalayApp extends StatelessWidget {
             reminders: c.read<ReminderRepository>(),
             family: c.read<FamilyRepository>(),
             settings: c.read<SettingsController>(),
+            paalala: c.read<PaalalaController>(),
             permissions: c.read<PermissionService>(),
             speech: c.read<SpeechService>(),
             calls: c.read<CallService>(),
@@ -223,9 +247,8 @@ class _AlalayMaterialApp extends StatelessWidget {
       onGenerateRoute: AppRoutes.onGenerateRoute,
       // The Setup reading check sets this scale for the whole app.
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child ?? const SizedBox.shrink(),
       ),
     );

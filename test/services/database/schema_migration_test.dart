@@ -85,5 +85,56 @@ void main() {
 
     final settings = await SettingsRepository(database).load();
     expect(settings.setupDone, isFalse);
+    expect(settings.eveningHour, 19);
+    expect(settings.morningHour, 8);
+  });
+
+  test('v2 database upgrades to v3 and keeps its settings', () async {
+    final path = p.join(dir.path, 'alalay_v2.db');
+    final v2 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 2,
+        onConfigure: Schema.onConfigure,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE settings (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              language TEXT NOT NULL DEFAULT 'fil', text_size REAL NOT NULL,
+              speech_rate REAL NOT NULL, pitch REAL NOT NULL,
+              practice_time TEXT NOT NULL DEFAULT '09:00',
+              setup_done INTEGER NOT NULL DEFAULT 0)''');
+          await db.insert('settings', {
+            'id': 1,
+            'text_size': 1.8,
+            'speech_rate': 0.45,
+            'pitch': 1.0,
+            'practice_time': '10:30',
+            'setup_done': 1,
+          });
+        },
+      ),
+    );
+    await v2.close();
+
+    final v3 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onConfigure: Schema.onConfigure,
+        onCreate: Schema.onCreate,
+        onUpgrade: Schema.onUpgrade,
+      ),
+    );
+    final database = AppDatabase(v3);
+    addTearDown(database.close);
+
+    final settings = await SettingsRepository(database).load();
+    expect(settings.textSize, 1.8);
+    expect(settings.setupDone, isTrue);
+    expect(settings.practiceHour, 10);
+    expect(settings.practiceMinute, 30);
+    expect((settings.eveningHour, settings.eveningMinute), (19, 0));
+    expect((settings.morningHour, settings.morningMinute), (8, 0));
   });
 }

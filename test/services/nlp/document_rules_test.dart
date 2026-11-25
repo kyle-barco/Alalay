@@ -92,23 +92,25 @@ void main() {
 
     test('expiry and check-up questions', () {
       expect(
-        rules.answerOffline('Kailan mag-e-expire?', medicineBox, now: now)!
+        rules
+            .answerOffline('Kailan mag-e-expire?', medicineBox, now: now)!
             .quotedLine,
         'EXP 11/2027',
       );
       expect(
-        rules.answerOffline('Kailan ang balik ko?', checkupSlip, now: now)!
+        rules
+            .answerOffline('Kailan ang balik ko?', checkupSlip, now: now)!
             .quotedLine,
         'Balik: Disyembre 5, 2026 10:00 AM',
       );
     });
 
     test('no rule matches -> null (never guess)', () {
-      expect(rules.answerOffline('Sino ang nagpadala?', bill, now: now), isNull);
       expect(
-        rules.answerOffline('Magkano?', checkupSlip, now: now),
+        rules.answerOffline('Sino ang nagpadala?', bill, now: now),
         isNull,
       );
+      expect(rules.answerOffline('Magkano?', checkupSlip, now: now), isNull);
     });
   });
 

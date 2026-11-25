@@ -9,19 +9,26 @@ void main() {
   final now = DateTime(2026, 11, 23, 8, 15);
 
   group('Memory.validate', () {
-    Memory m(MemoryCategory c, {String? item, String? place, String? content}) =>
-        Memory(
-          category: c,
-          item: item,
-          place: place,
-          content: content,
-          createdAt: now,
-          source: MemorySource.lai,
-        );
+    Memory m(
+      MemoryCategory c, {
+      String? item,
+      String? place,
+      String? content,
+    }) => Memory(
+      category: c,
+      item: item,
+      place: place,
+      content: content,
+      createdAt: now,
+      source: MemorySource.lai,
+    );
 
     test('item location needs item and place', () {
-      m(MemoryCategory.itemLocation, item: 'salamin', place: 'ibabaw ng ref')
-          .validate();
+      m(
+        MemoryCategory.itemLocation,
+        item: 'salamin',
+        place: 'ibabaw ng ref',
+      ).validate();
       expect(
         () => m(MemoryCategory.itemLocation, item: 'salamin').validate(),
         throwsA(isA<ValidationException>()),
@@ -29,8 +36,11 @@ void main() {
     });
 
     test('home check needs item and state', () {
-      m(MemoryCategory.homeCheck, item: 'pinto', content: 'naka-lock')
-          .validate();
+      m(
+        MemoryCategory.homeCheck,
+        item: 'pinto',
+        content: 'naka-lock',
+      ).validate();
       expect(
         () => m(MemoryCategory.homeCheck, item: 'pinto').validate(),
         throwsA(isA<ValidationException>()),

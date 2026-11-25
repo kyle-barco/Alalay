@@ -42,14 +42,18 @@ void main() {
         throwsA(isA<ValidationException>()),
       );
       expect(
-        () => Medicine.forDays(name: 'X', times: const [], start: now).validate(),
+        () =>
+            Medicine.forDays(name: 'X', times: const [], start: now).validate(),
         throwsA(isA<ValidationException>()),
       );
     });
 
     test('Lai suggests a name from the first time', () {
       expect(Medicine.suggestName(const [DailyTime(7, 30)]), 'Gamot sa umaga');
-      expect(Medicine.suggestName(const [DailyTime(12, 0)]), 'Gamot sa tanghali');
+      expect(
+        Medicine.suggestName(const [DailyTime(12, 0)]),
+        'Gamot sa tanghali',
+      );
       expect(Medicine.suggestName(const [DailyTime(15, 0)]), 'Gamot sa hapon');
       expect(
         Medicine.suggestName(const [DailyTime(21, 0), DailyTime(9, 0)]),
@@ -65,7 +69,10 @@ void main() {
         days: 1,
       ).copyWith(id: 5);
       final first = m.firstReminders(now);
-      expect(first, hasLength(1)); // 8:00 has passed and tomorrow is past the end
+      expect(
+        first,
+        hasLength(1),
+      ); // 8:00 has passed and tomorrow is past the end
       expect(first.single.dueAt, DateTime(2026, 11, 23, 20));
       expect(first.single.linkedMedicineId, 5);
       expect(first.single.type, ReminderType.medicine);
@@ -112,14 +119,26 @@ void main() {
     test('only future, non-expiry dates offer a reminder', () {
       DetectedDate d(DateTime at, DateLabel l, {bool hasTime = false}) =>
           DetectedDate(date: at, label: l, sourceLine: '', hasTime: hasTime);
-      expect(d(DateTime(2026, 11, 30), DateLabel.dueDate).offersReminder(now), isTrue);
-      expect(d(DateTime(2026, 11, 23), DateLabel.dueDate).offersReminder(now), isFalse);
       expect(
-        d(DateTime(2026, 11, 23, 15), DateLabel.checkup, hasTime: true)
-            .offersReminder(now),
+        d(DateTime(2026, 11, 30), DateLabel.dueDate).offersReminder(now),
         isTrue,
       );
-      expect(d(DateTime(2027, 1, 1), DateLabel.expiry).offersReminder(now), isFalse);
+      expect(
+        d(DateTime(2026, 11, 23), DateLabel.dueDate).offersReminder(now),
+        isFalse,
+      );
+      expect(
+        d(
+          DateTime(2026, 11, 23, 15),
+          DateLabel.checkup,
+          hasTime: true,
+        ).offersReminder(now),
+        isTrue,
+      );
+      expect(
+        d(DateTime(2027, 1, 1), DateLabel.expiry).offersReminder(now),
+        isFalse,
+      );
     });
   });
 

@@ -21,7 +21,28 @@ class MemoryRepository {
   /// Validates, fills `item_normalized`, inserts, and returns the saved row.
   Future<Memory> save(Memory memory) async {
     final prepared = _prepare(memory);
-    final id = await _db.insert(Schema.memories, prepared.toMap()..remove('id'));
+    final id = await _db.insert(
+      Schema.memories,
+      prepared.toMap()..remove('id'),
+    );
+    return prepared.copyWith(id: id);
+  }
+
+  /// Validates and inserts inside an existing transaction (used by
+  /// [ReminderRepository.recordAnswer] so a medicine log and its answer are
+  /// written together). shortcut: `item_normalized` is only lower-cased here,
+  /// not synonym-resolved; fine for medicine names, upgrade if another
+  /// caller needs recall by synonym.
+  static Future<Memory> insertIn(Transaction txn, Memory memory) async {
+    memory.validate();
+    final item = memory.item?.trim().toLowerCase();
+    final prepared = memory.copyWith(
+      itemNormalized: item == null || item.isEmpty ? null : item,
+    );
+    final id = await txn.insert(
+      Schema.memories,
+      prepared.toMap()..remove('id'),
+    );
     return prepared.copyWith(id: id);
   }
 
@@ -162,9 +183,11 @@ class MemoryRepository {
       limit: fuzzyScanLimit,
     );
     for (final row in recent) {
-      final haystack = [row['item'], row['place'], row['content']]
-          .whereType<String>()
-          .join(' ');
+      final haystack = [
+        row['item'],
+        row['place'],
+        row['content'],
+      ].whereType<String>().join(' ');
       if (_matcher.phraseMatches(query, haystack)) return Memory.fromMap(row);
     }
     return null;
@@ -179,7 +202,10 @@ class MemoryRepository {
     final rows = await _db.query(
       Schema.memories,
       where: 'active = 1 AND category = ? AND created_at >= ?',
-      whereArgs: [MemoryCategory.medicineLog.dbValue, since.millisecondsSinceEpoch],
+      whereArgs: [
+        MemoryCategory.medicineLog.dbValue,
+        since.millisecondsSinceEpoch,
+      ],
       orderBy: 'created_at DESC, id DESC',
     );
     for (final row in rows) {

@@ -54,7 +54,8 @@ class ScannedDocument {
       rows.add([line]);
     }
     return [
-      for (final row in rows) ...(row..sort((a, b) => a.left.compareTo(b.left))),
+      for (final row in rows)
+        ...(row..sort((a, b) => a.left.compareTo(b.left))),
     ];
   }
 }

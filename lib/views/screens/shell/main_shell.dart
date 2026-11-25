@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../config/theme.dart';
 import '../../../controllers/home_controller.dart';
 import '../../../controllers/library_controller.dart';
+import '../../../controllers/paalala_controller.dart';
 import '../../../controllers/profile_controller.dart';
 import '../../../controllers/shell_controller.dart';
 import '../../../utils/strings_fil.dart';
@@ -32,7 +33,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _shell.addListener(_onTabChanged);
     _shown = _shell.tab;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onEnter(_shown));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onEnter(_shown);
+      _syncReminders();
+    });
+  }
+
+  /// Keeps alarms in step with the database (never behind the lock).
+  void _syncReminders() {
+    if (mounted) context.read<PaalalaController>().sync();
   }
 
   @override
@@ -47,6 +56,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       context.read<LibraryController>().relock();
+    } else if (state == AppLifecycleState.resumed) {
+      _syncReminders();
     }
   }
 

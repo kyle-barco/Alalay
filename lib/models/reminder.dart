@@ -130,9 +130,66 @@ class Reminder {
   /// Reminders are never set for a time that has already passed.
   bool isInPast(DateTime now) => dueAt.isBefore(now);
 
+  /// Android notification id of attempt 0..[maxRepeats] (see Paalala:
+  /// `notificationId * 10 + attempt`), so one reminder's repeats can be
+  /// cancelled without touching any other.
+  int alarmId(int attempt) {
+    assert(notificationId != null, 'Reminder has no notification id');
+    if (attempt < 0 || attempt > maxRepeats) {
+      throw RangeError.range(attempt, 0, maxRepeats, 'attempt');
+    }
+    return notificationId! * 10 + attempt;
+  }
+
+  /// The evening-before and morning-of reminders for a dated event (PA-07).
+  /// Members already past at [now] are left out. When [hasTime] is true the
+  /// morning reminder is only made if it comes before the event itself.
+  static List<Reminder> forEventDate({
+    required ReminderType type,
+    required String title,
+    required DateTime date,
+    required bool hasTime,
+    required DateTime now,
+    required int eveningHour,
+    required int eveningMinute,
+    required int morningHour,
+    required int morningMinute,
+    int? linkedMemoryId,
+  }) {
+    final evening = DateTime(
+      date.year,
+      date.month,
+      date.day - 1,
+      eveningHour,
+      eveningMinute,
+    );
+    final morning = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      morningHour,
+      morningMinute,
+    );
+    return [
+      for (final due in [
+        evening,
+        if (!hasTime || morning.isBefore(date)) morning,
+      ])
+        if (!due.isBefore(now))
+          Reminder(
+            type: type,
+            title: title,
+            dueAt: due,
+            linkedMemoryId: linkedMemoryId,
+          ),
+    ];
+  }
+
   /// The next pending occurrence of a daily reminder, or null for one-offs.
   Reminder? nextOccurrence() {
-    final match = repeatRule == null ? null : _dailyRule.firstMatch(repeatRule!);
+    final match = repeatRule == null
+        ? null
+        : _dailyRule.firstMatch(repeatRule!);
     if (match == null) return null;
     final hour = int.parse(match.group(1)!);
     final minute = int.parse(match.group(2)!);

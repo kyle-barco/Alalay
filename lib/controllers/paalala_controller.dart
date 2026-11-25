@@ -1,0 +1,279 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../models/memory.dart';
+import '../models/reminder.dart';
+import '../models/reminder_response.dart';
+import '../repositories/medicine_repository.dart';
+import '../repositories/reminder_repository.dart';
+import '../services/clock.dart';
+import '../services/feedback_service.dart';
+import '../services/notification_service.dart';
+import '../services/speech_service.dart';
+import '../services/tts_service.dart';
+import '../utils/logger.dart';
+import '../utils/reply_templates.dart';
+import 'settings_controller.dart';
+import 'spoken_reply_mixin.dart';
+
+/// Where the Paalala alert screen is.
+enum PaalalaPhase { idle, asking, listening, saved, notPending }
+
+/// Paalala: keeps every pending reminder scheduled as system alarms, and
+/// runs the alert flow (question, "Oo" / "Hindi pa" / "Mamaya na", PA-01 to
+/// PA-08). The database is the source of truth; alarms are rebuilt from it.
+class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
+  PaalalaController({
+    required this._reminders,
+    required this._medicines,
+    required this._notifications,
+    required this._settings,
+    required this._speech,
+    required this.tts,
+    required this.feedback,
+    required this._clock,
+  });
+
+  @override
+  final TtsService tts;
+  @override
+  final FeedbackService feedback;
+  final ReminderRepository _reminders;
+  final MedicineRepository _medicines;
+  final NotificationService _notifications;
+  final SettingsController _settings;
+  final SpeechService _speech;
+  final Clock _clock;
+
+  /// Medicine reminders are kept as concrete rows this far ahead (FR-2).
+  static const Duration window = Duration(days: 7);
+
+  Reminder? _current;
+  PaalalaPhase _phase = PaalalaPhase.idle;
+  bool _exactDenied = false;
+  bool _toldAboutExact = false;
+  Future<void> _syncChain = Future<void>.value();
+
+  Reminder? get current => _current;
+  PaalalaPhase get phase => _phase;
+
+  /// True when Android does not allow exact alarms, so reminders may be late.
+  bool get exactAlarmsDenied => _exactDenied;
+
+  FeedbackPattern _patternOf(Reminder r) => r.type == ReminderType.medicine
+      ? FeedbackPattern.medicine
+      : FeedbackPattern.appointment;
+
+  // ---- Keeping alarms in step with the database ----
+
+  /// Reconciles missed reminders, tops up the medicine window and schedules
+  /// every pending reminder with its repeats. Safe to call any time; calls
+  /// run one after another. Call it on start, on resume and after any
+  /// reminder is created.
+  Future<void> sync() => _syncChain = _syncChain
+      .then((_) => _sync())
+      .catchError((Object e, StackTrace s) {
+        AppLogger.error('Paalala sync failed', e, s);
+      });
+
+  Future<void> _sync() async {
+    final now = _clock.now();
+    // Re-reads the time zone so new alarms use today's local time. shortcut:
+    // rows keep their stored instant, so a time-zone change while travelling
+    // moves the wall-clock time; upgrade by shifting rows by the offset change.
+    await _notifications.refreshTimeZone();
+
+    await _reconcileMissed(now);
+    await _topUpMedicineWindow(now);
+
+    final exact = await _notifications.canScheduleExact();
+    _exactDenied = !exact;
+    final wanted = <int>{};
+    for (final r in await _reminders.listPending()) {
+      wanted.addAll(await _schedule(r, now, exact: exact));
+    }
+    // Alarms whose reminder was deleted or answered must not fire.
+    final stale = (await _notifications.pendingIds()).where(
+      (id) => !wanted.contains(id),
+    );
+    await _notifications.cancel(stale);
+
+    safeNotify();
+    if (_exactDenied && !_toldAboutExact) {
+      _toldAboutExact = true;
+      await say(
+        ReplyTemplates.exactAlarmDenied,
+        pattern: FeedbackPattern.error,
+      );
+    }
+  }
+
+  /// A pending reminder whose last repeat is more than one interval old was
+  /// never answered: it becomes missed with a `none` response (PA-05).
+  Future<void> _reconcileMissed(DateTime now) async {
+    for (final r in await _reminders.listPending()) {
+      final lastAlarm = r.dueAt.add(
+        Reminder.repeatInterval * (Reminder.maxRepeats - r.attempts),
+      );
+      if (lastAlarm.add(Reminder.repeatInterval).isAfter(now)) continue;
+      await _reminders.recordAnswer(
+        updated: r.markMissed(),
+        response: ReminderResponse(
+          reminderId: r.id!,
+          answer: ReminderAnswer.none,
+          answeredAt: now,
+        ),
+      );
+    }
+  }
+
+  /// Makes sure every active daily medicine time has concrete rows for the
+  /// next [window], so doses keep their alarms even if the app is not opened
+  /// for days (FR-2).
+  Future<void> _topUpMedicineWindow(DateTime now) async {
+    final horizon = now.add(window);
+    for (final tail in await _reminders.latestDailyMedicineReminders()) {
+      final medicine = await _medicines.getById(tail.linkedMedicineId!);
+      if (medicine == null) continue;
+      var next = tail.nextOccurrence();
+      while (next != null && next.dueAt.isBefore(horizon)) {
+        if (!medicine.isActiveOn(next.dueAt)) break;
+        if (!next.isInPast(now)) await _reminders.insert(next);
+        next = next.nextOccurrence();
+      }
+    }
+  }
+
+  /// Schedules attempt [Reminder.attempts] to [Reminder.maxRepeats] of [r],
+  /// skipping times already past. Returns the alarm ids it wants.
+  Future<Set<int>> _schedule(
+    Reminder r,
+    DateTime now, {
+    required bool exact,
+  }) async {
+    final ids = <int>{};
+    for (var a = r.attempts; a <= Reminder.maxRepeats; a++) {
+      final at = r.dueAt.add(Reminder.repeatInterval * (a - r.attempts));
+      if (at.isBefore(now)) continue;
+      ids.add(r.alarmId(a));
+      await _notifications.schedule(
+        id: r.alarmId(a),
+        reminderId: r.id!,
+        at: at,
+        type: r.type,
+        title: ReplyTemplates.alertTitle(r.type),
+        body: ReplyTemplates.alertQuestion(r.type, r.title),
+        exact: exact,
+      );
+    }
+    return ids;
+  }
+
+  // ---- The alert screen ----
+
+  /// Opened from the menu rather than from an alert: shows the next
+  /// reminder without asking about it.
+  Future<void> loadUpcoming() async {
+    _current = await _reminders.nextPending(_clock.now());
+    _phase = PaalalaPhase.idle;
+    safeNotify();
+  }
+
+  /// Shows and speaks the question for [reminderId] (PA-02).
+  Future<void> open(int reminderId) async {
+    final r = await _reminders.getById(reminderId);
+    _current = r;
+    if (r == null || !r.isPending) {
+      _phase = PaalalaPhase.notPending;
+      safeNotify();
+      await say(ReplyTemplates.reminderAlreadyAnswered);
+      return;
+    }
+    _phase = PaalalaPhase.asking;
+    safeNotify();
+    await say(
+      ReplyTemplates.alertQuestion(r.type, r.title),
+      pattern: _patternOf(r),
+    );
+  }
+
+  /// Saves the senior's answer (PA-04): "Oo" confirms and logs a medicine;
+  /// "Hindi pa" and "Mamaya na" ask again in 10 minutes, up to 3 times.
+  Future<void> answer(ReminderAnswer answer) async {
+    final r = _current;
+    if (r == null || !r.isPending || answer == ReminderAnswer.none) return;
+    final now = _clock.now();
+    final confirmed = answer == ReminderAnswer.oo;
+    final updated = confirmed ? r.confirm() : r.snooze(now);
+    await _reminders.recordAnswer(
+      updated: updated,
+      response: ReminderResponse(
+        reminderId: r.id!,
+        answer: answer,
+        answeredAt: now,
+      ),
+      medicineLog: confirmed && r.type == ReminderType.medicine
+          ? Memory(
+              category: MemoryCategory.medicineLog,
+              item: r.title,
+              content: 'nakainom na',
+              createdAt: now,
+              source: MemorySource.paalala,
+            )
+          : null,
+    );
+    _current = updated;
+    _phase = PaalalaPhase.saved;
+    // Old alarms go; sync schedules the repeats from now and the next dose.
+    await _notifications.cancel([
+      for (var a = 0; a <= Reminder.maxRepeats; a++) r.alarmId(a),
+    ]);
+    await sync();
+    await say(
+      confirmed
+          ? ReplyTemplates.reminderConfirmed(r.type)
+          : updated.isPending
+          ? ReplyTemplates.reminderSnoozed
+          : ReplyTemplates.reminderGivenUp,
+      pattern: FeedbackPattern.success,
+    );
+  }
+
+  /// Answers by voice. Anything unclear is asked again, never guessed.
+  Future<void> listen() async {
+    if (_phase != PaalalaPhase.asking) return;
+    _phase = PaalalaPhase.listening;
+    safeNotify();
+    final text = await _speech.init()
+        ? (await _speech.listenOnce(
+            localeId: _settings.settings.language.speechLocale,
+          )).text
+        : '';
+    _phase = PaalalaPhase.asking;
+    final heard = ReminderAnswer.fromSpoken(text);
+    if (heard == null) {
+      safeNotify();
+      await say(
+        ReplyTemplates.reminderNotUnderstood,
+        pattern: FeedbackPattern.error,
+      );
+      return;
+    }
+    await answer(heard);
+  }
+
+  /// "Nakainom na ako": confirms the nearest medicine reminder that is due
+  /// now or earlier (CH-09, used by the chatbot later). Returns it, or null.
+  Future<Reminder?> confirmNearestMedicine() async {
+    final due = await _reminders.pendingDueBy(
+      ReminderType.medicine,
+      _clock.now().add(Reminder.repeatInterval),
+    );
+    if (due.isEmpty) return null;
+    _current = due.last;
+    _phase = PaalalaPhase.asking;
+    await answer(ReminderAnswer.oo);
+    return due.last;
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/strings_fil.dart';
 import '../views/screens/basahin/basahin_screen.dart';
 import '../views/screens/coming_soon_screen.dart';
+import '../views/screens/paalala/paalala_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
 import '../views/screens/shell/main_shell.dart';
 
@@ -37,8 +38,11 @@ abstract final class AppRoutes {
       home => const MainShell(),
       setup => const SetupScreen(),
       basahin => const BasahinScreen(),
+      // The reminder id arrives as the route argument (alert or tap).
+      paalala => PaalalaScreen(
+        reminderId: route.arguments is int ? route.arguments as int : null,
+      ),
       // Built in Sprint 2.
-      paalala => const ComingSoonScreen(title: StringsFil.paalalaTitle),
       sanayin => const ComingSoonScreen(title: StringsFil.sanayinTitle),
       pamilya => const ComingSoonScreen(title: StringsFil.pamilyaTitle),
       researcher => const ComingSoonScreen(title: StringsFil.researcherTitle),

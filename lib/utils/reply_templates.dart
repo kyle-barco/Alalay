@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../models/detected_date.dart';
 import '../models/memory.dart';
+import '../models/reminder.dart';
 
 /// Fixed spoken replies with "po". Save, recall, reminder, refusal and
 /// urgent replies always come from here, so Lai sounds the same online and
@@ -82,8 +83,7 @@ abstract final class ReplyTemplates {
   static const String speechPackMissing =
       'Wala pong offline na Filipino na pananalita sa teleponong ito. '
       'Kapag walang internet, gamitin po ang malalaking pindutan.';
-  static const String speechNotHeard =
-      'Hindi ko po kayo narinig. Pakiulit po.';
+  static const String speechNotHeard = 'Hindi ko po kayo narinig. Pakiulit po.';
   static const String setupMedicines =
       'May iniinom po ba kayong gamot araw-araw? Ilagay po ang pangalan o '
       'para saan, ang oras, at ilang araw. Kung wala, pindutin po ang Wala '
@@ -148,7 +148,8 @@ abstract final class ReplyTemplates {
   static String savedMemory(Memory m) => 'Naitala ko po: ${describe(m)}.';
 
   /// When auto-save is off: "Itatala ko po: ... Tama po ba?"
-  static String confirmSave(Memory m) => 'Itatala ko po: ${describe(m)}. '
+  static String confirmSave(Memory m) =>
+      'Itatala ko po: ${describe(m)}. '
       'Tama po ba?';
 
   static String confirmDelete(Memory m) =>
@@ -232,6 +233,12 @@ abstract final class ReplyTemplates {
   /// "Sige po, ipapaalala ko sa Lunes, Nobyembre 30, 8:00 ng umaga."
   static String reminderSet(DateTime at) =>
       'Sige po, ipapaalala ko sa ${dayName(at)}, ${clockPhrase(at)}.';
+
+  /// Evening before and morning of: "Sige po, ipapaalala ko sa Linggo,
+  /// Nobyembre 29, 7:00 ng gabi, at sa Lunes, Nobyembre 30, 8:00 ng umaga."
+  static String reminderPairSet(DateTime first, DateTime second) =>
+      'Sige po, ipapaalala ko sa ${dayName(first)}, ${clockPhrase(first)}, '
+      'at sa ${dayName(second)}, ${clockPhrase(second)}.';
   static const String reminderPast =
       'Lumipas na po ang petsang iyan, kaya hindi ko na ito ipapaalala.';
 
@@ -241,6 +248,34 @@ abstract final class ReplyTemplates {
     DateLabel.expiry => 'expiry',
     DateLabel.generic => 'petsa',
   };
+
+  // ---- Paalala (reminder alerts) ----
+  // The notification title and body are shown on the lock screen; the same
+  // question is spoken and captioned on the Paalala screen. Never a dose.
+  static String alertTitle(ReminderType type) =>
+      type == ReminderType.medicine ? 'Oras na po ng gamot' : 'Paalala po';
+
+  /// "Nakainom na po ba kayo ng Gamot sa umaga?"
+  static String alertQuestion(ReminderType type, String title) =>
+      type == ReminderType.medicine
+      ? 'Nakainom na po ba kayo ng $title?'
+      : 'Paalala po: $title. Nagawa na po ba ninyo ito?';
+
+  static String reminderConfirmed(ReminderType type) =>
+      type == ReminderType.medicine
+      ? 'Sige po, naitala ko na pong nakainom na kayo.'
+      : 'Sige po, naitala ko na pong tapos na ito.';
+  static const String reminderSnoozed =
+      'Sige po, paaalalahanan ko po kayo ulit sa loob ng 10 minuto.';
+  static const String reminderGivenUp =
+      'Sige po, hindi ko na po ito uulitin. Maaari po itong makita sa Home.';
+  static const String reminderAlreadyAnswered =
+      'Nasagot na po ang paalalang ito.';
+  static const String reminderNotUnderstood =
+      'Hindi ko po naintindihan. Pindutin po ang Oo, Hindi pa o Mamaya na.';
+  static const String exactAlarmDenied =
+      'Hindi po eksakto ang oras ng mga paalala dahil hindi pa pinayagan '
+      'ang eksaktong alarma. Buksan po ang Settings at payagan ang AlalAi.';
 
   // ---- Library ----
   static const String libraryEmpty =
@@ -287,12 +322,27 @@ abstract final class ReplyTemplates {
   }
 
   static const List<String> monthsFil = [
-    'Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo', 'Hulyo',
-    'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre',
+    'Enero',
+    'Pebrero',
+    'Marso',
+    'Abril',
+    'Mayo',
+    'Hunyo',
+    'Hulyo',
+    'Agosto',
+    'Setyembre',
+    'Oktubre',
+    'Nobyembre',
+    'Disyembre',
   ];
 
   static const List<String> daysFil = [
-    'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado',
+    'Lunes',
+    'Martes',
+    'Miyerkules',
+    'Huwebes',
+    'Biyernes',
+    'Sabado',
     'Linggo',
   ];
 

@@ -22,28 +22,25 @@ void main() {
 
     test('item location, item first and "inilagay ko"', () {
       final a = parse('Yung susi ko nasa loob ng bag');
-      expect((a.intent, a.item, a.place), (
-        IntentType.saveItemLocation,
-        'susi',
-        'loob ng bag',
-      ));
+      expect(
+        (a.intent, a.item, a.place),
+        (IntentType.saveItemLocation, 'susi', 'loob ng bag'),
+      );
       final b = parse('Inilagay ko ang pitaka sa drawer');
       expect((b.item, b.place), ('pitaka', 'drawer'));
       final c = parse('Nasa ibabaw ng ref ang gamot');
-      expect((c.intent, c.item, c.place), (
-        IntentType.saveItemLocation,
-        'gamot',
-        'ibabaw ng ref',
-      ));
+      expect(
+        (c.intent, c.item, c.place),
+        (IntentType.saveItemLocation, 'gamot', 'ibabaw ng ref'),
+      );
     });
 
     test('home checks: naka-lock and napatay', () {
       final a = parse('Naka-lock na ang pinto');
-      expect((a.intent, a.item, a.content), (
-        IntentType.saveHomeCheck,
-        'pinto',
-        'naka-lock',
-      ));
+      expect(
+        (a.intent, a.item, a.content),
+        (IntentType.saveHomeCheck, 'pinto', 'naka-lock'),
+      );
       final b = parse('Napatay ko na ang kalan');
       expect((b.item, b.content), ('kalan', 'napatay'));
       final c = parse('Ang gripo ay nakasara na');
@@ -74,11 +71,10 @@ void main() {
   group('recall (Level 1)', () {
     test('"Nasaan ...?" and synonyms in English', () {
       final a = parse('Nasaan ang salamin ko?');
-      expect((a.intent, a.category, a.item), (
-        IntentType.recall,
-        MemoryCategory.itemLocation,
-        'salamin',
-      ));
+      expect(
+        (a.intent, a.category, a.item),
+        (IntentType.recall, MemoryCategory.itemLocation, 'salamin'),
+      );
       expect(parse('Saan ko inilagay ang susi?').item, 'susi');
       expect(parse('Where are my keys?').item, 'keys');
     });
@@ -88,16 +84,18 @@ void main() {
       expect(a.intent, IntentType.recall);
       expect(a.category, MemoryCategory.medicineLog);
       expect(a.medicineName, isNull);
-      expect(parse('Nakainom na ba ako ng Metformin?').medicineName, 'metformin');
+      expect(
+        parse('Nakainom na ba ako ng Metformin?').medicineName,
+        'metformin',
+      );
     });
 
     test('home check questions', () {
       final a = parse('Naka-lock ba ang pinto?');
-      expect((a.intent, a.category, a.item), (
-        IntentType.recall,
-        MemoryCategory.homeCheck,
-        'pinto',
-      ));
+      expect(
+        (a.intent, a.category, a.item),
+        (IntentType.recall, MemoryCategory.homeCheck, 'pinto'),
+      );
       expect(parse('Napatay ko ba ang kalan?').item, 'kalan');
     });
 
@@ -129,7 +127,10 @@ void main() {
     });
 
     test('a reminder with no time keeps dateTime null', () {
-      expect(parse('Paalalahanan mo ako magbayad ng kuryente').dateTime, isNull);
+      expect(
+        parse('Paalalahanan mo ako magbayad ng kuryente').dateTime,
+        isNull,
+      );
       expect(
         OfflineIntentParser.reminderTypeFor('magbayad ng kuryente'),
         ReminderType.bill,
@@ -162,7 +163,10 @@ void main() {
   });
 
   test('anything else is unknown offline', () {
-    expect(parse('Anong panahon bukas sa Dasmariñas').intent, IntentType.recall);
+    expect(
+      parse('Anong panahon bukas sa Dasmariñas').intent,
+      IntentType.recall,
+    );
     expect(parse('Kumusta ka').intent, IntentType.unknown);
     expect(parse('').intent, IntentType.unknown);
   });

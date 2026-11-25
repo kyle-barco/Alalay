@@ -82,8 +82,7 @@ void main() {
     }
   });
 
-  test('works on speech-recognizer spellings (no accents, no punctuation)',
-      () {
+  test('works on speech-recognizer spellings (no accents, no punctuation)', () {
     expect(rules.isUrgent('MASAKIT ANG DIBDIB KO'), isTrue);
     expect(rules.isMedical('pwede ba akong uminom ng biogesic'), isTrue);
     expect(rules.check(''), SafetyVerdict.none);
