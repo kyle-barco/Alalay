@@ -104,6 +104,16 @@ void main() {
               speech_rate REAL NOT NULL, pitch REAL NOT NULL,
               practice_time TEXT NOT NULL DEFAULT '09:00',
               setup_done INTEGER NOT NULL DEFAULT 0)''');
+          await db.execute('''
+            CREATE TABLE practice_logs (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              practice_item_id INTEGER NOT NULL, asked_at INTEGER NOT NULL,
+              result TEXT NOT NULL)''');
+          await db.insert('practice_logs', {
+            'practice_item_id': 1,
+            'asked_at': 0,
+            'result': 'correct',
+          });
           await db.insert('settings', {
             'id': 1,
             'text_size': 1.8,
@@ -136,5 +146,10 @@ void main() {
     expect(settings.practiceMinute, 30);
     expect((settings.eveningHour, settings.eveningMinute), (19, 0));
     expect((settings.morningHour, settings.morningMinute), (8, 0));
+
+    // Sanayin (SA-09): old log rows keep their data and get box 1.
+    final logs = await v3.query('practice_logs');
+    expect(logs.single['box'], 1);
+    expect(logs.single['result'], 'correct');
   });
 }

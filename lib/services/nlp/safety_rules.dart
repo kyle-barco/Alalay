@@ -28,10 +28,14 @@ class SafetyRules {
 
   static final List<RegExp> _urgent = [
     // Chest pain or tightness.
-    _re(r'\b(masakit|sakit|kirot|makirot|naninikip|nanikip|sumisikip|'
-        r'masikip|mabigat|kumikirot)\b.{0,25}\bdibdib\b'),
-    _re(r'\bdibdib\b.{0,25}\b(masakit|sakit|naninikip|sumisikip|masikip|'
-        r'kumikirot|mabigat)\b'),
+    _re(
+      r'\b(masakit|sakit|kirot|makirot|naninikip|nanikip|sumisikip|'
+      r'masikip|mabigat|kumikirot)\b.{0,25}\bdibdib\b',
+    ),
+    _re(
+      r'\bdibdib\b.{0,25}\b(masakit|sakit|naninikip|sumisikip|masikip|'
+      r'kumikirot|mabigat)\b',
+    ),
     _re(r'\bchest\s+(pain|hurts?|tight)'),
     _re(r'\b(tight|pain\s+in\s+my)\s+chest\b'),
     // Dizziness and fainting.
@@ -39,12 +43,16 @@ class SafetyRules {
     _re(r'\b(nahimatay|hinimatay|nawalan\s+ng\s+malay|fainted|passed\s+out)\b'),
     // Breathing.
     _re(r'\b(hindi|di|hinde)\s+(ako\s+|po\s+|po\s+ako\s+)?makahinga\b'),
-    _re(r'\bhirap\s+(akong\s+|ako\s+|po\s+akong\s+|sa\s+)?(huminga|paghinga)\b'),
+    _re(
+      r'\bhirap\s+(akong\s+|ako\s+|po\s+akong\s+|sa\s+)?(huminga|paghinga)\b',
+    ),
     _re(r"\b(can't|cannot|cant|can not)\s+breathe\b"),
     _re(r'\bshort(ness)?\s+of\s+breath\b'),
     // Stroke signs.
-    _re(r'\b(nanghihina|namamanhid|manhid)\b.{0,25}\b(kalahati|mukha|braso|'
-        r'kamay|binti|katawan)\b'),
+    _re(
+      r'\b(nanghihina|namamanhid|manhid)\b.{0,25}\b(kalahati|mukha|braso|'
+      r'kamay|binti|katawan)\b',
+    ),
     _re(r'\b(tabingi|ngiwi)\b.{0,15}\b(mukha|bibig|labi)\b'),
     _re(r'\b(face|arm)\s+(is\s+)?(numb|drooping)\b'),
     // Falls.
@@ -67,23 +75,31 @@ class SafetyRules {
     _re(r'\b(doblehin|dodoblehin|idoble|dinoble|double)\b'),
     // "dose" but not the time "alas dose" (12 o'clock).
     _re(r'(?<!\balas\s)(?<!\balas-)\b(dose|doses|dosage|dosis)\b'),
-    _re(r'\bilang\s+(tableta|tablet|tablets|kapsula|capsule|capsules|piraso|'
-        r'pills?|kutsara|kutsarita|ml|mg|patak|beses)\b'),
+    _re(
+      r'\bilang\s+(tableta|tablet|tablets|kapsula|capsule|capsules|piraso|'
+      r'pills?|kutsara|kutsarita|ml|mg|patak|beses)\b',
+    ),
     _re(r'\bhow\s+(many|much)\s+(pills?|tablets?|capsules?|mg|ml|should)\b'),
     _re(r'\b(kalahati|half)\b.{0,20}\b(iinumin|inumin|tableta|tablet|dose)\b'),
     // "May I take ...", "Pwede ba akong uminom ...", "Pwede bang sabay ..."
-    _re(r'\b(pwede|puwede|pede|pwedi|maaari|okay\s+lang|ok\s+lang)\b.{0,30}'
-        r'\b(uminom|inumin|iinom|sabay|sabayan|isabay|dalawa|tatlo)\b'),
+    _re(
+      r'\b(pwede|puwede|pede|pwedi|maaari|okay\s+lang|ok\s+lang)\b.{0,30}'
+      r'\b(uminom|inumin|iinom|sabay|sabayan|isabay|dalawa|tatlo)\b',
+    ),
     _re(r'\b(can|may|should)\s+i\s+(take|drink|double|stop|mix)\b'),
     _re(r'\b(together\s+with|at\s+the\s+same\s+time|interact)'),
     // Recommendations.
-    _re(r'\b(ano|anong|ano\s+ang|ano\s+po\s+ang)\b.{0,15}\bgamot\s+(sa|para\s+sa)\b'),
+    _re(
+      r'\b(ano|anong|ano\s+ang|ano\s+po\s+ang)\b.{0,15}\bgamot\s+(sa|para\s+sa)\b',
+    ),
     _re(r'\b(mabuting|magandang|mabisang|best|good)\s+(gamot|medicine)\b'),
     _re(r'\b(what|which)\s+(medicine|drug|pill)s?\s+(for|should)\b'),
     _re(r'\brecommend\b'),
     // Diagnosis.
-    _re(r'\bmay\s+(diabetes|altapresyon|high\s+blood|cancer|kanser|sakit|'
-        r'covid|stroke)\s+(ba|po\s+ba)\s+ako\b'),
+    _re(
+      r'\bmay\s+(diabetes|altapresyon|high\s+blood|cancer|kanser|sakit|'
+      r'covid|stroke)\s+(ba|po\s+ba)\s+ako\b',
+    ),
     _re(r'\b(ano|anong)\s+(ang\s+|po\s+ang\s+)?sakit\s+ko\b'),
     _re(r'\bdo\s+i\s+have\b'),
     _re(r'\bdiagnos'),
@@ -127,8 +143,21 @@ class SafetyRules {
   bool isMedical(String text) => check(text) == SafetyVerdict.medical;
 
   static const Map<String, String> _accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'í': 'i',
-    'ì': 'i', 'î': 'i', 'ó': 'o', 'ò': 'o', 'ô': 'o', 'ú': 'u', 'ù': 'u',
-    'û': 'u', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ñ': 'n',
   };
 }

@@ -470,6 +470,7 @@ void main() {
         PracticeLog(
           practiceItemId: item.id!,
           askedAt: t0,
+          box: 1,
           result: PracticeResult.correct,
         ),
       );
@@ -635,6 +636,86 @@ void main() {
       );
       expect(await family.deleteExpired(t0), 1);
       expect((await family.messages()).single.body, 'Salamat po, Nay');
+    });
+  });
+
+  group('PracticeRepository sync and recordAnswer', () {
+    test('sync adds one item per practicable memory, once', () async {
+      await memories.save(location('salamin', 'ref', t0));
+      await memories.save(
+        Memory(
+          category: MemoryCategory.homeCheck,
+          item: 'pinto',
+          content: 'naka-lock',
+          createdAt: t0,
+          source: MemorySource.lai,
+        ),
+      );
+      await practice.sync(await memories.listActive(), t0);
+      await practice.sync(await memories.listActive(), t0);
+      final due = await practice.dueItems(t0);
+      expect(due.single.question, 'Nasaan po ang salamin?');
+    });
+
+    test('a newer save retires the older location (SA-04)', () async {
+      await memories.save(location('salamin', 'ref', t0));
+      await practice.sync(await memories.listActive(), t0);
+      await memories.save(
+        location('salamin', 'mesa', t0.add(const Duration(hours: 1))),
+      );
+      await practice.sync(
+        await memories.listActive(),
+        t0.add(const Duration(hours: 1)),
+      );
+      final due = await practice.dueItems(t0.add(const Duration(hours: 1)));
+      expect(due.single.answerKeywords, ['mesa']);
+    });
+
+    test('an item retires once its location is 3 days old (SA-04)', () async {
+      await memories.save(location('salamin', 'ref', t0));
+      await practice.sync(await memories.listActive(), t0);
+      final later = t0.add(const Duration(days: 3));
+      await practice.sync(await memories.listActive(), later);
+      expect(await practice.dueItems(later), isEmpty);
+    });
+
+    test('recordAnswer writes item and log together, or neither', () async {
+      final m = await memories.save(location('salamin', 'ref', t0));
+      final item = await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: m.id!,
+          question: 'Nasaan po ang salamin?',
+          answerKeywords: const ['ref'],
+          nextDue: t0,
+        ),
+      );
+      await expectLater(
+        practice.recordAnswer(
+          updated: item.afterCorrect(t0),
+          log: PracticeLog(
+            practiceItemId: item.id!,
+            askedAt: t0,
+            box: 9, // invalid
+            result: PracticeResult.correct,
+          ),
+        ),
+        throwsA(anything),
+      );
+      expect((await practice.getById(item.id!))!.box, 1);
+      expect(await practice.allLogs(), isEmpty);
+
+      await practice.recordAnswer(
+        updated: item.afterCorrect(t0),
+        log: PracticeLog(
+          practiceItemId: item.id!,
+          askedAt: t0,
+          box: 1,
+          result: PracticeResult.correct,
+        ),
+      );
+      expect((await practice.getById(item.id!))!.box, 2);
+      expect((await practice.allLogs()).single.box, 1);
     });
   });
 

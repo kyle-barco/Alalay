@@ -34,7 +34,11 @@ class DocumentAnswer {
 
 /// The short summary "I-save ito" stores as a document memory.
 class DocumentSummary {
-  const DocumentSummary({required this.title, required this.content, this.date});
+  const DocumentSummary({
+    required this.title,
+    required this.content,
+    this.date,
+  });
 
   /// A short name for the document (its first meaningful line).
   final String title;
@@ -102,8 +106,13 @@ class DocumentRules {
       for (final m in matches) {
         final date = time == null
             ? m.date
-            : DateTime(m.date.year, m.date.month, m.date.day, time.hour,
-                time.minute);
+            : DateTime(
+                m.date.year,
+                m.date.month,
+                m.date.day,
+                time.hour,
+                time.minute,
+              );
         final detected = DetectedDate(
           date: date,
           label: label,
@@ -162,22 +171,26 @@ class DocumentRules {
   /// What a question is about, by keyword.
   static DocumentQuestion classify(String question) {
     final q = question.toLowerCase();
-    if (RegExp(r'\b(expir\w*|exp|mag-?e-?expire|best\s+before)\b').hasMatch(q)) {
+    if (RegExp(r'\b(expir\w*|exp|mag-?e-?expire|best\s+before)\b')
+        .hasMatch(q)) {
       return DocumentQuestion.expiry;
     }
-    if (RegExp(r'\b(magkano|how\s+much|halaga|amount|babayaran|bayad|total|'
-            r'presyo|price)\b')
-        .hasMatch(q)) {
+    if (RegExp(
+      r'\b(magkano|how\s+much|halaga|amount|babayaran|bayad|total|'
+      r'presyo|price)\b',
+    ).hasMatch(q)) {
       return DocumentQuestion.amount;
     }
-    if (RegExp(r'\b(check[\s-]?up|balik|bumalik|appointment|konsulta|'
-            r'follow[\s-]?up)\b')
-        .hasMatch(q)) {
+    if (RegExp(
+      r'\b(check[\s-]?up|balik|bumalik|appointment|konsulta|'
+      r'follow[\s-]?up)\b',
+    ).hasMatch(q)) {
       return DocumentQuestion.checkup;
     }
-    if (RegExp(r'\b(kailan|when|petsa|date|due|hanggang|deadline|'
-            r'huling\s+araw)\b')
-        .hasMatch(q)) {
+    if (RegExp(
+      r'\b(kailan|when|petsa|date|due|hanggang|deadline|'
+      r'huling\s+araw)\b',
+    ).hasMatch(q)) {
       return DocumentQuestion.dueDate;
     }
     return DocumentQuestion.unknown;
@@ -207,7 +220,8 @@ class DocumentRules {
           DocumentQuestion.checkup => DateLabel.checkup,
           _ => DateLabel.dueDate,
         };
-        final match = dates.where((d) => d.label == wanted).firstOrNull ??
+        final match =
+            dates.where((d) => d.label == wanted).firstOrNull ??
             (kind == DocumentQuestion.dueDate
                 ? dates.where((d) => d.label != DateLabel.expiry).firstOrNull
                 : null);
@@ -222,15 +236,19 @@ class DocumentRules {
   /// date, or the first lines when neither is found. Personal details on
   /// the document are not copied unless they are on those lines.
   DocumentSummary summarize(ScannedDocument doc, {required DateTime now}) {
-    final lines = doc.lines.map((l) => l.text.trim()).where((l) => l.isNotEmpty);
+    final lines = doc.lines
+        .map((l) => l.text.trim())
+        .where((l) => l.isNotEmpty);
     final title = lines.isEmpty ? 'Dokumento' : _clip(lines.first, 60);
     final parts = <String>[];
     final amount = amounts(doc).where((a) => a.isAmountDue).firstOrNull;
     if (amount != null) parts.add(_clip(amount.line, 80));
-    final dates = detectDates(doc, now: now)
-        .where((d) => d.label != DateLabel.expiry)
-        .toList();
-    final main = dates.where((d) => d.label != DateLabel.generic).firstOrNull ??
+    final dates = detectDates(
+      doc,
+      now: now,
+    ).where((d) => d.label != DateLabel.expiry).toList();
+    final main =
+        dates.where((d) => d.label != DateLabel.generic).firstOrNull ??
         dates.firstOrNull;
     if (main != null && !parts.contains(main.sourceLine)) {
       parts.add(_clip(main.sourceLine, 80));

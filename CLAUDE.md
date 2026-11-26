@@ -24,8 +24,12 @@ main.dart → app.dart (DI root)
 Strict layer rules (enforced by `test/architecture/mvc_imports_test.dart`):
 - **Models**: plain Dart only. No Flutter, no service, no controller imports.
 - **Services**: may import models and other services. No controller, no view, no repository imports.
-- **Repositories**: import models and `AppDatabase` only.
-- **Controllers**: import models, services, repositories. No view imports.
+- **Repositories**: import models, `AppDatabase`, `Clock` and pure `services/nlp/` helpers. No controller or view imports.
+- **Controllers**: import models, services, repositories, and other controllers where needed (`SettingsController`, `PaalalaController`). No view imports.
+
+`test/architecture/mvc_imports_test.dart` enforces: models ↛ services/repositories/controllers/views; services ↛ repositories/controllers/views; repositories ↛ controllers/views; controllers ↛ views/widgets; views ↛ services/repositories/sqflite; SQL only in `repositories/` and `services/database/`.
+
+This is the MVVM + Repository pattern: controllers are the ViewModels, repositories the single source of truth. There is no separate use-case layer; add one only when logic is reused by two or more controllers.
 - **Views**: import controllers, models, widgets, theme, strings. No repository or service imports.
 
 **Never put business logic in views.** Views read state from controllers via `context.watch<T>()` and call controller methods via `context.read<T>()`. All decisions happen in controllers.
@@ -99,12 +103,13 @@ ChangeNotifierProvider(create: (c) => MyController(c.read<MyService>(), ...))
 ```
 
 ### Services (`lib/services/`)
-Every service must have an abstract class and a concrete implementation:
+New services must have an abstract class and a concrete implementation:
 ```dart
 abstract class MyService { ... }
 class ConcreteMyService implements MyService { ... }
 ```
-Test fakes extend the abstract class directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
+Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
+Test fakes extend or implement the service directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
 
 ### Views (`lib/views/`)
 - Read reactive state with `context.watch<T>()` or `context.select<T, R>()`.
@@ -170,7 +175,7 @@ Named routes, no GoRouter. All routes defined in `AppRoutes` (`lib/routes/app_ro
 /setup      → SetupScreen   (first launch, setupDone=false)
 /           → MainShell     (5-tab IndexedStack)
 /basahin    → BasahinScreen
-/paalala    → ComingSoonScreen (Sprint 2)
+/paalala    → PaalalaScreen (optional int reminder-id route argument; used by notification taps)
 /sanayin    → ComingSoonScreen (Sprint 2)
 /pamilya    → ComingSoonScreen (Sprint 2)
 /researcher → ComingSoonScreen (Sprint 2)
@@ -182,7 +187,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v2 (10 tables). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v3 (10 tables). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`.
 
@@ -230,7 +235,7 @@ test/
   views/
   utils/
   helpers/
-    fakes.dart         — FakeTts, FakeSpeech, FakeFeedback, FakePermissions, FakeOcr, FakeCamera, FakeLock, FakeCalls
+    fakes.dart         — FakeTts, FakeSpeech, FakeFeedback, FakePermissions, FakeOcr, FakeCamera, FakeLock, FakeCalls, FakeNotifications
     pump_app.dart      — pumpAlalay(tester, {database, settings, devices})
     test_database.dart
 ```
@@ -330,11 +335,26 @@ Every feature is planned in `PLAN/` before it is built. **Read [PLAN/README.md](
 
 ## Sprint 2 stubs
 
-These screens show `ComingSoonScreen` with no controller yet. Do not implement without a feature plan (see [PLAN/README.md](PLAN/README.md)):
-- `LaiScreen` (`/lai`) — conversational AI interface; needs Firebase initialization
-- `FeaturesScreen` (`/features`)
-- `PamilyaScreen` (`/pamilya`) — family messaging
-- `ResearcherScreen` (`/researcher`) — developer diagnostics (unlocked by 7 taps on version label in `ProfileController`)
+Do not implement these without a feature plan (see [PLAN/README.md](PLAN/README.md)):
+- `LaiScreen` (`/lai`) — stub, no controller; conversational AI, needs Firebase initialization
+- `/sanayin`, `/pamilya`, `/researcher` — routed to `ComingSoonScreen` (no dedicated screen classes yet). Researcher is meant to unlock via 7 taps on the version label in `ProfileController`.
+- `FeaturesScreen` (`/features`) is a launcher tab with buttons into Basahin/Paalala/Sanayin/Pamilya, not a stub.
+
+Paalala (reminders, `NotificationService`, notification-tap routing via `AppRoutes.navigatorKey`) is built; see `PLAN/paalala/AI_HANDOFF.md`.
+
+---
+
+## Feature checklist (follow for every new feature)
+
+1. Plan in `PLAN/` (tier S/M/L). 2. Model (`validate/copyWith/toMap/fromMap`), bump `Schema.version` if tables change. 3. Repository. 4. Service (abstract + impl) only if a platform API is needed; add a fake in `test/helpers/fakes.dart`. 5. Controller (`SpokenReplyMixin`, `safeNotify()`, injected `Clock`); catch repository/service failures and answer with a `ReplyTemplates` string — never let an `await` throw into the UI. 6. Strings in `StringsFil` / `ReplyTemplates`; sizes and colors in `AlalayTheme`. 7. Screen under `views/screens/<feature>/` using `context.watch/read` only. 8. Wire providers and the route in `app.dart` / `AppRoutes`. 9. Tests: model, controller (fakes), screen at 360×740 and 2.2× text, then `flutter test test/architecture/`.
+
+## Architectural debt (known, not yet fixed)
+
+- `BasahinController` (~600 lines, 15 deps) and `SetupController` (~650 lines) hold too much; `setup_steps.dart` is ~870 lines. Split when next changed.
+- Pending-confirm flow is hand-built in Basahin, Library and Setup controllers.
+- `SettingsController`, `HomeController`, `ShellController` call `notifyListeners()` after awaits instead of `safeNotify()`.
+- Home/Library controllers do not catch repository I/O errors.
+- ~120 hardcoded paddings/sizes in views should move to `AlalayTheme`.
 
 ---
 

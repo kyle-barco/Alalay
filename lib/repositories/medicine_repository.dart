@@ -32,7 +32,9 @@ class MedicineRepository {
   /// Replaces every senior-entered schedule (Setup can run again without
   /// duplicating medicines). Pending reminders of the old schedules are
   /// removed; answered ones stay for the study's confirmation rate.
-  Future<List<Medicine>> replaceSeniorSchedules(List<Medicine> schedules) async {
+  Future<List<Medicine>> replaceSeniorSchedules(
+    List<Medicine> schedules,
+  ) async {
     for (final m in schedules) {
       m.validate();
     }

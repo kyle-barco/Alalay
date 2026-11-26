@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 3;
+  static const int version = 4;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -76,17 +76,27 @@ abstract final class Schema {
       }
       _createTables(batch);
       await batch.commit(noResult: true);
-    } else if (oldVersion < 3) {
-      // Paalala (PA-07): date-reminder times. Keeps all data. A v1 upgrade
-      // above already gets these columns from _createTables.
-      await db.execute(
-        "ALTER TABLE $settings ADD COLUMN date_reminder_evening "
-        "TEXT NOT NULL DEFAULT '19:00'",
-      );
-      await db.execute(
-        "ALTER TABLE $settings ADD COLUMN date_reminder_morning "
-        "TEXT NOT NULL DEFAULT '08:00'",
-      );
+    } else {
+      // A v1 upgrade above already gets every later column from
+      // _createTables.
+      if (oldVersion < 3) {
+        // Paalala (PA-07): date-reminder times. Keeps all data.
+        await db.execute(
+          "ALTER TABLE $settings ADD COLUMN date_reminder_evening "
+          "TEXT NOT NULL DEFAULT '19:00'",
+        );
+        await db.execute(
+          "ALTER TABLE $settings ADD COLUMN date_reminder_morning "
+          "TEXT NOT NULL DEFAULT '08:00'",
+        );
+      }
+      if (oldVersion < 4) {
+        // Sanayin (SA-09): the box an item was in when asked.
+        await db.execute(
+          'ALTER TABLE $practiceLogs ADD COLUMN box INTEGER NOT NULL '
+          'DEFAULT 1',
+        );
+      }
     }
   }
 
@@ -182,6 +192,7 @@ abstract final class Schema {
         practice_item_id INTEGER NOT NULL
           REFERENCES $practiceItems (id) ON DELETE CASCADE,
         asked_at INTEGER NOT NULL,
+        box INTEGER NOT NULL DEFAULT 1,
         result TEXT NOT NULL CHECK (result IN ('correct', 'wrong', 'forgot'))
       )''');
 

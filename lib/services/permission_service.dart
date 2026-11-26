@@ -8,7 +8,7 @@ export '../models/app_permission.dart';
 
 /// Checks and requests runtime permissions.
 ///
-/// Concrete class; tests mock it with mocktail. Full-screen alerts use a
+/// Concrete class; tests subclass it (see FakePermissions). Full-screen alerts use a
 /// small platform channel in MainActivity.kt, because Android 14 exposes
 /// that check only through NotificationManager.canUseFullScreenIntent().
 class PermissionService {

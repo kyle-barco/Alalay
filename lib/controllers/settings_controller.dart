@@ -85,9 +85,8 @@ class SettingsController extends ChangeNotifier {
   Future<void> setOnlineAi(bool enabled) =>
       update((s) => s.copyWith(onlineAi: enabled));
 
-  Future<void> setPracticeTime(int hour, int minute) => update(
-    (s) => s.copyWith(practiceHour: hour, practiceMinute: minute),
-  );
+  Future<void> setPracticeTime(int hour, int minute) =>
+      update((s) => s.copyWith(practiceHour: hour, practiceMinute: minute));
 
   Future<void> _apply() async {
     _feedback.enabled = _settings.vibrationEnabled;

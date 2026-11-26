@@ -245,11 +245,29 @@ class FakeNotifications implements NotificationService {
     titles.add(title);
   }
 
-  @override
-  Future<void> cancel(Iterable<int> ids) async => ids.forEach(pending.remove);
+  /// Sanayin invitations by alarm id.
+  final Map<int, ({DateTime at, bool exact, bool daily})> practice = {};
 
   @override
-  Future<List<int>> pendingIds() async => pending.keys.toList();
+  Future<void> schedulePractice({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required bool exact,
+    required bool daily,
+  }) async => practice[id] = (at: at, exact: exact, daily: daily);
+
+  @override
+  Future<void> cancel(Iterable<int> ids) async {
+    for (final id in ids) {
+      pending.remove(id);
+      practice.remove(id);
+    }
+  }
+
+  @override
+  Future<List<int>> pendingIds() async => [...pending.keys, ...practice.keys];
 
   @override
   Stream<int> get taps => _taps.stream;

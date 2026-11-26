@@ -31,7 +31,7 @@ enum FeedbackPattern {
   final List<int> timings;
 }
 
-/// Plays vibration patterns. Concrete: tests can mock it with mocktail.
+/// Plays vibration patterns. Concrete: tests subclass it (see FakeFeedback).
 class FeedbackService {
   FeedbackService();
 

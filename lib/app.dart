@@ -8,6 +8,7 @@ import 'controllers/library_controller.dart';
 import 'controllers/paalala_controller.dart';
 import 'controllers/profile_controller.dart';
 import 'controllers/settings_controller.dart';
+import 'controllers/sanayin_controller.dart';
 import 'controllers/setup_controller.dart';
 import 'controllers/shell_controller.dart';
 import 'models/app_settings.dart';
@@ -218,6 +219,18 @@ class AlalayApp extends StatelessWidget {
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             clock: c.read<Clock>(),
+          ),
+        ),
+        ChangeNotifierProvider<SanayinController>(
+          create: (c) => SanayinController(
+            practice: c.read<PracticeRepository>(),
+            memories: c.read<MemoryRepository>(),
+            notifications: c.read<NotificationService>(),
+            settings: c.read<SettingsController>(),
+            speech: c.read<SpeechService>(),
+            clock: c.read<Clock>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
           ),
         ),
       ],

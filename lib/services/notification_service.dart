@@ -38,17 +38,38 @@ abstract class NotificationService {
     required bool exact,
   });
 
+  /// Schedules the Sanayin invitation (SA-01). [daily] repeats it at the same
+  /// time every day; the same [id] replaces an earlier one.
+  Future<void> schedulePractice({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required bool exact,
+    required bool daily,
+  });
+
   Future<void> cancel(Iterable<int> ids);
 
   /// Ids of alarms that are scheduled and not yet fired, so the controller
   /// can cancel the ones whose reminder no longer exists.
   Future<List<int>> pendingIds();
 
-  /// Reminder ids of notifications tapped while the app is running.
+  /// Reminder ids of notifications tapped while the app is running, or
+  /// [practiceTap] for the Sanayin invitation.
   Stream<int> get taps;
 
-  /// The reminder whose notification started the app, if any (cold start).
+  /// The reminder (or [practiceTap]) whose notification started the app, if
+  /// any (cold start).
   Future<int?> launchReminderId();
+
+  /// Alarm ids of Sanayin invitations. Far above any reminder alarm id
+  /// (`notificationId * 10 + attempt`), so Paalala never cancels them.
+  static const int practiceDailyId = 2147483000;
+  static const int practiceLaterId = 2147483001;
+
+  /// Emitted by [taps] and [launchReminderId] for a Sanayin notification.
+  static const int practiceTap = 0;
 }
 
 /// Runs in a background isolate with no navigator or providers: it does
@@ -83,7 +104,7 @@ class FlutterNotificationService implements NotificationService {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
       onDidReceiveNotificationResponse: (response) {
-        final id = _reminderIdOf(response.payload);
+        final id = _tapOf(response.payload);
         if (id != null) _taps.add(id);
       },
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
@@ -166,6 +187,37 @@ class FlutterNotificationService implements NotificationService {
   }
 
   @override
+  Future<void> schedulePractice({
+    required int id,
+    required DateTime at,
+    required String title,
+    required String body,
+    required bool exact,
+    required bool daily,
+  }) {
+    return _plugin.zonedSchedule(
+      id: id,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          appointmentChannelId,
+          _channels[1].$2,
+          importance: Importance.max,
+          priority: Priority.max,
+          vibrationPattern: Int64List.fromList(FeedbackPattern.reply.timings),
+        ),
+      ),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: daily ? DateTimeComponents.time : null,
+      title: title,
+      body: body,
+      payload: 'practice',
+    );
+  }
+
+  @override
   Future<void> cancel(Iterable<int> ids) async {
     for (final id in ids) {
       await _plugin.cancel(id: id);
@@ -181,10 +233,11 @@ class FlutterNotificationService implements NotificationService {
   Future<int?> launchReminderId() async {
     final details = await _plugin.getNotificationAppLaunchDetails();
     if (details?.didNotificationLaunchApp != true) return null;
-    return _reminderIdOf(details!.notificationResponse?.payload);
+    return _tapOf(details!.notificationResponse?.payload);
   }
 
-  static int? _reminderIdOf(String? payload) {
+  static int? _tapOf(String? payload) {
+    if (payload == 'practice') return NotificationService.practiceTap;
     final parts = (payload ?? '').split(':');
     return parts.length == 2 && parts.first == 'reminder'
         ? int.tryParse(parts.last)

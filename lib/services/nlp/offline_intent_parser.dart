@@ -88,8 +88,9 @@ class OfflineIntentParser {
         .firstMatch(s);
     if (mali != null) {
       final rest = mali.group(1)!.trim();
-      final place = RegExp(r'^(?:nasa|sa|nandoon\s+sa|in|on)\s+(.+?)(?:\s+pala)?(?:\s+po)?$')
-          .firstMatch(rest);
+      final place = RegExp(
+        r'^(?:nasa|sa|nandoon\s+sa|in|on)\s+(.+?)(?:\s+pala)?(?:\s+po)?$',
+      ).firstMatch(rest);
       return make(
         IntentType.edit,
         place: place == null ? null : _tidy(place.group(1)!),
@@ -214,7 +215,11 @@ class OfflineIntentParser {
 
     final home = _homeCheck(body);
     if (home != null) {
-      return make(IntentType.saveHomeCheck, item: home.item, content: home.state);
+      return make(
+        IntentType.saveHomeCheck,
+        item: home.item,
+        content: home.state,
+      );
     }
 
     if (remember != null) {
@@ -242,9 +247,10 @@ class OfflineIntentParser {
     if (RegExp(r'\b(gamot|uminom|inumin|medicine|tableta)\b').hasMatch(s)) {
       return ReminderType.medicine;
     }
-    if (RegExp(r'\b(check-?up|doktor|doctor|appointment|balik|konsulta|'
-            r'clinic|ospital|hospital)\b')
-        .hasMatch(s)) {
+    if (RegExp(
+      r'\b(check-?up|doktor|doctor|appointment|balik|konsulta|'
+      r'clinic|ospital|hospital)\b',
+    ).hasMatch(s)) {
       return ReminderType.appointment;
     }
     if (RegExp(r'\b(bayad|bayaran|bill|singil|meralco|tubig|kuryente)\b')
@@ -285,7 +291,10 @@ class OfflineIntentParser {
       r'are\s+(?:in|on|under|at))\s+(.+)$',
     ).firstMatch(body);
     if (itemFirst != null) {
-      return (item: _tidy(itemFirst.group(1)!), place: _tidy(itemFirst.group(2)!));
+      return (
+        item: _tidy(itemFirst.group(1)!),
+        place: _tidy(itemFirst.group(2)!),
+      );
     }
     return null;
   }
@@ -296,18 +305,27 @@ class OfflineIntentParser {
       '(?:$_article\\s+)?(.+)\$',
     ).firstMatch(body);
     if (stateFirst != null) {
-      return (item: _tidy(stateFirst.group(2)!), state: _state(stateFirst.group(1)!));
+      return (
+        item: _tidy(stateFirst.group(2)!),
+        state: _state(stateFirst.group(1)!),
+      );
     }
     final itemFirst = RegExp(
       '^(?:$_article\\s+)?(.+?)\\s+(?:ay\\s+)?(?:na\\s+)?(?:po\\s+)?'
       '($_lockWords)(?:\\s+(?:na|ko|ko\\s+na))?(?:\\s+po)?\$',
     ).firstMatch(body);
     if (itemFirst != null) {
-      return (item: _tidy(itemFirst.group(1)!), state: _state(itemFirst.group(2)!));
+      return (
+        item: _tidy(itemFirst.group(1)!),
+        state: _state(itemFirst.group(2)!),
+      );
     }
-    final i = RegExp(r'^i\s+(locked|turned\s+off|closed)\s+(?:the\s+|my\s+)?(.+)$')
-        .firstMatch(body);
-    if (i != null) return (item: _tidy(i.group(2)!), state: _state(i.group(1)!));
+    final i = RegExp(
+      r'^i\s+(locked|turned\s+off|closed)\s+(?:the\s+|my\s+)?(.+)$',
+    ).firstMatch(body);
+    if (i != null) {
+      return (item: _tidy(i.group(2)!), state: _state(i.group(1)!));
+    }
     return null;
   }
 
@@ -340,8 +358,10 @@ class OfflineIntentParser {
           ' ',
         )
         .replaceAll(
-          RegExp(r'\b(?:sa\s+)?(lunes|martes|miyerkules|huwebes|biyernes|sabado|'
-              r'linggo)\b'),
+          RegExp(
+            r'\b(?:sa\s+)?(lunes|martes|miyerkules|huwebes|biyernes|sabado|'
+            r'linggo)\b',
+          ),
           ' ',
         )
         .replaceAll(RegExp(r'\b(ng|sa)\s+(umaga|tanghali|hapon|gabi)\b'), ' ')

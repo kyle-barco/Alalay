@@ -141,7 +141,10 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
       case EraseStep.first:
         _erase = EraseStep.second;
         safeNotify();
-        await say(ReplyTemplates.eraseConfirm2, pattern: FeedbackPattern.confirm);
+        await say(
+          ReplyTemplates.eraseConfirm2,
+          pattern: FeedbackPattern.confirm,
+        );
         return false;
       case EraseStep.second:
         await _settingsRepository.eraseAllData();

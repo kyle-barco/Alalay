@@ -66,9 +66,10 @@ class DateParser {
   /// "mar"); they count as months only when a year is written too.
   static const Set<String> _ambiguousMonths = {'may', 'mar', 'set', 'ago'};
 
-  static final String _monthAlt = (months.keys.toList()
-        ..sort((a, b) => b.length.compareTo(a.length)))
-      .join('|');
+  static final String _monthAlt =
+      (months.keys.toList()..sort((a, b) => b.length.compareTo(a.length))).join(
+        '|',
+      );
 
   static final RegExp _iso = RegExp(r'\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b');
   static final RegExp _numeric = RegExp(
@@ -136,7 +137,11 @@ class DateParser {
       add(m.start, m.end, _build(year, month, day));
     }
     for (final m in _monthYearWord.allMatches(lower)) {
-      add(m.start, m.end, _endOfMonth(int.parse(m.group(2)!), months[m.group(1)!]!));
+      add(
+        m.start,
+        m.end,
+        _endOfMonth(int.parse(m.group(2)!), months[m.group(1)!]!),
+      );
     }
     for (final m in _monthYearNumeric.allMatches(lower)) {
       final month = _int(m, 1);
@@ -151,9 +156,22 @@ class DateParser {
   // ---- Times ----
 
   static const Map<String, int> _spanishHours = {
-    'una': 1, 'dos': 2, 'tres': 3, 'kwatro': 4, 'kuwatro': 4, 'singko': 5,
-    'sais': 6, 'siyete': 7, 'syete': 7, 'otso': 8, 'nuwebe': 9, 'nwebe': 9,
-    'diyes': 10, 'dyes': 10, 'onse': 11, 'dose': 12,
+    'una': 1,
+    'dos': 2,
+    'tres': 3,
+    'kwatro': 4,
+    'kuwatro': 4,
+    'singko': 5,
+    'sais': 6,
+    'siyete': 7,
+    'syete': 7,
+    'otso': 8,
+    'nuwebe': 9,
+    'nwebe': 9,
+    'diyes': 10,
+    'dyes': 10,
+    'onse': 11,
+    'dose': 12,
   };
 
   static final RegExp _alas = RegExp(
@@ -242,14 +260,21 @@ class DateParser {
   // ---- Spoken "when" ----
 
   static const Map<String, int> _weekdays = {
-    'lunes': DateTime.monday, 'monday': DateTime.monday,
-    'martes': DateTime.tuesday, 'tuesday': DateTime.tuesday,
-    'miyerkules': DateTime.wednesday, 'miyerkoles': DateTime.wednesday,
+    'lunes': DateTime.monday,
+    'monday': DateTime.monday,
+    'martes': DateTime.tuesday,
+    'tuesday': DateTime.tuesday,
+    'miyerkules': DateTime.wednesday,
+    'miyerkoles': DateTime.wednesday,
     'wednesday': DateTime.wednesday,
-    'huwebes': DateTime.thursday, 'thursday': DateTime.thursday,
-    'biyernes': DateTime.friday, 'friday': DateTime.friday,
-    'sabado': DateTime.saturday, 'saturday': DateTime.saturday,
-    'linggo': DateTime.sunday, 'sunday': DateTime.sunday,
+    'huwebes': DateTime.thursday,
+    'thursday': DateTime.thursday,
+    'biyernes': DateTime.friday,
+    'friday': DateTime.friday,
+    'sabado': DateTime.saturday,
+    'saturday': DateTime.saturday,
+    'linggo': DateTime.sunday,
+    'sunday': DateTime.sunday,
   };
 
   static final RegExp _weekday = RegExp(

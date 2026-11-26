@@ -66,10 +66,7 @@ class SpeechToTextService implements SpeechService {
   @override
   Future<bool> init() async {
     try {
-      return await _speech.initialize(
-        onError: _onError,
-        onStatus: _onStatus,
-      );
+      return await _speech.initialize(onError: _onError, onStatus: _onStatus);
     } catch (e, stack) {
       AppLogger.error('Speech init failed', e, stack);
       return false;

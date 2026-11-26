@@ -59,7 +59,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
 | Alalay Chatbot (Tandaan / Itanong) | `lai` | CH-01–CH-12, CC-03–CC-05 | 3 | Planned (blocked: Firebase not configured) | none |
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |
-| Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | Planned | none |
+| Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | **Built, check pending** (phases 1–7) | [sanayin/](sanayin/PRD.md) |
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |
 | Researcher screen | `researcher` | RE-01–RE-03 | 5 | Planned | none |
 | Pamilya (family messaging) | `pamilya` | none | — | Deferred: **open question** | none |

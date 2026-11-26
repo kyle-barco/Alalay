@@ -20,8 +20,15 @@ class Synonyms {
 
   /// Add to this list as respondents use new words during the pilot.
   static const List<List<String>> groups = [
-    ['salamin', 'antipara', 'eyeglasses', 'glasses', 'salamin sa mata',
-      'reading glasses', 'spectacles'],
+    [
+      'salamin',
+      'antipara',
+      'eyeglasses',
+      'glasses',
+      'salamin sa mata',
+      'reading glasses',
+      'spectacles',
+    ],
     ['susi', 'keys', 'key', 'susi ng bahay'],
     ['pitaka', 'wallet', 'pitaka ko', 'coin purse', 'purse'],
     ['bag', 'handbag', 'shoulder bag', 'bayong'],
@@ -63,10 +70,7 @@ class Synonyms {
     if (normalized.isEmpty) return normalized;
     final whole = _toCanonical[normalized];
     if (whole != null) return whole;
-    return normalized
-        .split(' ')
-        .map((w) => _toCanonical[w] ?? w)
-        .join(' ');
+    return normalized.split(' ').map((w) => _toCanonical[w] ?? w).join(' ');
   }
 
   /// Every normalized variant that shares [text]'s canonical form.

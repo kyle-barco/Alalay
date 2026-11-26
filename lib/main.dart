@@ -42,10 +42,12 @@ Future<void> main() async {
 /// while the app runs (stream) and when the tap started it (cold start).
 /// The one place the global navigator key is used.
 Future<void> _routeReminderTaps(NotificationService notifications) async {
-  void open(int reminderId) => AppRoutes.navigatorKey.currentState?.pushNamed(
-    AppRoutes.paalala,
-    arguments: reminderId,
-  );
+  void open(int id) => id == NotificationService.practiceTap
+      ? AppRoutes.navigatorKey.currentState?.pushNamed(AppRoutes.sanayin)
+      : AppRoutes.navigatorKey.currentState?.pushNamed(
+          AppRoutes.paalala,
+          arguments: id,
+        );
   notifications.taps.listen(open);
   try {
     final launchId = await notifications.launchReminderId();

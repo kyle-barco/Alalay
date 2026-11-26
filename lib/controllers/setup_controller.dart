@@ -166,7 +166,8 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   /// Whether "Ituloy" is allowed on the current step.
   bool get canProceed => switch (_step) {
     SetupStep.consent => _consentAccepted,
-    SetupStep.phone => !_sharedPhone || (_lockMethod != LockMethod.none && _pinSet),
+    SetupStep.phone =>
+      !_sharedPhone || (_lockMethod != LockMethod.none && _pinSet),
     SetupStep.medicines => _pendingMedicine == null,
     SetupStep.family =>
       _familyPhone.isEmpty || AppSettings.isValidPhone(_familyPhone),
@@ -233,10 +234,16 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
             pattern: FeedbackPattern.error,
           );
         case SetupStep.phone:
-          await say(ReplyTemplates.setupPinPrompt, pattern: FeedbackPattern.error);
+          await say(
+            ReplyTemplates.setupPinPrompt,
+            pattern: FeedbackPattern.error,
+          );
         case SetupStep.family:
           _phoneError = ReplyTemplates.invalidPhone;
-          await say(ReplyTemplates.invalidPhone, pattern: FeedbackPattern.error);
+          await say(
+            ReplyTemplates.invalidPhone,
+            pattern: FeedbackPattern.error,
+          );
         default:
           break;
       }
@@ -352,7 +359,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> chooseTextSize(double size) async {
     _chosenTextSize = size;
     await _settings.setTextSize(size);
-    await say(ReplyTemplates.setupReadingChosen, pattern: FeedbackPattern.success);
+    await say(
+      ReplyTemplates.setupReadingChosen,
+      pattern: FeedbackPattern.success,
+    );
   }
 
   // ---- Listening check ----
@@ -413,7 +423,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     if (result.languageUnavailable) {
       _voice = _voice.copyWith(offlinePack: false);
       safeNotify();
-      await say(ReplyTemplates.speechPackMissing, pattern: FeedbackPattern.error);
+      await say(
+        ReplyTemplates.speechPackMissing,
+        pattern: FeedbackPattern.error,
+      );
     } else if (result.hasText) {
       _heard = result.text;
       _voice = _voice.copyWith(offlinePack: true);
@@ -527,7 +540,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   Future<void> _savePractice() => _settings.update(
-    (s) => s.copyWith(practiceHour: _practiceHour, practiceMinute: _practiceMinute),
+    (s) => s.copyWith(
+      practiceHour: _practiceHour,
+      practiceMinute: _practiceMinute,
+    ),
   );
 
   // ---- Family number and names to mask ----
@@ -573,7 +589,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     } else {
       _needsFix = permission;
       safeNotify();
-      await say(ReplyTemplates.permissionDenied, pattern: FeedbackPattern.error);
+      await say(
+        ReplyTemplates.permissionDenied,
+        pattern: FeedbackPattern.error,
+      );
     }
   }
 
@@ -623,7 +642,8 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
           seniorConsentDate: link.seniorConsentDate,
           familyConsentDate: link.familyConsentDate,
           sharedItems: link.sharedItems,
-          urgentAlertEnabled: link.urgentAlertEnabled && _familyPhone.isNotEmpty,
+          urgentAlertEnabled:
+              link.urgentAlertEnabled && _familyPhone.isNotEmpty,
           familyMayAddMedicine: link.familyMayAddMedicine,
         ),
       );

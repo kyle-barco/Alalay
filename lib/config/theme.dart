@@ -44,11 +44,31 @@ abstract final class AlalayTheme {
     );
 
     const textTheme = TextTheme(
-      displaySmall: TextStyle(fontSize: 36, fontWeight: FontWeight.w700, color: ink),
-      headlineMedium: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: ink),
-      headlineSmall: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: ink),
-      titleLarge: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink),
-      titleMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: ink),
+      displaySmall: TextStyle(
+        fontSize: 36,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 30,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
       bodyLarge: TextStyle(fontSize: 22, height: 1.4, color: ink),
       bodyMedium: TextStyle(fontSize: 20, height: 1.4, color: ink),
       bodySmall: TextStyle(fontSize: 18, height: 1.4, color: ink),

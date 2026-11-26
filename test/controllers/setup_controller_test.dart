@@ -73,10 +73,10 @@ void main() {
     }
   }
 
-  Future<List<Reminder>> medicineReminders() async => (await reminders
-          .listPending())
-      .where((r) => r.type == ReminderType.medicine)
-      .toList();
+  Future<List<Reminder>> medicineReminders() async =>
+      (await reminders.listPending())
+          .where((r) => r.type == ReminderType.medicine)
+          .toList();
 
   test('every step prompt is spoken, captioned and vibrated', () async {
     await setup.start();
@@ -181,33 +181,40 @@ void main() {
       saved.speechRate,
       closeTo(before.speechRate - SetupController.rateStep, 1e-9),
     );
-    expect(saved.pitch, closeTo(before.pitch + SetupController.pitchStep, 1e-9));
+    expect(
+      saved.pitch,
+      closeTo(before.pitch + SetupController.pitchStep, 1e-9),
+    );
     expect(tts.applied!.pitch, saved.pitch);
     expect(tts.last, ReplyTemplates.listeningSample);
   });
 
   group('voice and speech pack check', () {
-    test('reports voice and recognizer, asking for the microphone first',
-        () async {
-      tts.filipinoVoice = false;
-      await setup.runVoiceCheck();
-      expect(permissions.requested, [AppPermission.microphone]);
-      expect(setup.voice.filipinoVoice, isFalse);
-      expect(setup.voice.filipinoRecognizer, isTrue);
-    });
+    test(
+      'reports voice and recognizer, asking for the microphone first',
+      () async {
+        tts.filipinoVoice = false;
+        await setup.runVoiceCheck();
+        expect(permissions.requested, [AppPermission.microphone]);
+        expect(setup.voice.filipinoVoice, isFalse);
+        expect(setup.voice.filipinoRecognizer, isTrue);
+      },
+    );
 
-    test('missing offline pack is detected from the on-device listen',
-        () async {
-      permissions.states[AppPermission.microphone] = PermissionState.granted;
-      speech.queue.add(
-        const SpeechResult(errorCode: 'error_language_unavailable'),
-      );
-      await setup.testSpeech();
-      expect(speech.calls.single.onDevice, isTrue);
-      expect(speech.calls.single.localeId, 'fil-PH');
-      expect(setup.voice.offlinePack, isFalse);
-      expect(tts.last, ReplyTemplates.speechPackMissing);
-    });
+    test(
+      'missing offline pack is detected from the on-device listen',
+      () async {
+        permissions.states[AppPermission.microphone] = PermissionState.granted;
+        speech.queue.add(
+          const SpeechResult(errorCode: 'error_language_unavailable'),
+        );
+        await setup.testSpeech();
+        expect(speech.calls.single.onDevice, isTrue);
+        expect(speech.calls.single.localeId, 'fil-PH');
+        expect(setup.voice.offlinePack, isFalse);
+        expect(tts.last, ReplyTemplates.speechPackMissing);
+      },
+    );
 
     test('hearing speech on-device means the pack is installed', () async {
       permissions.states[AppPermission.microphone] = PermissionState.granted;
@@ -220,11 +227,9 @@ void main() {
 
   group('medicine schedules (name, times, duration; no dose)', () {
     test('a dose in the name is rejected with a spoken explanation', () async {
-      final ok = await setup.proposeMedicine(
-        'Losartan 50mg',
-        const [DailyTime(8, 0)],
-        null,
-      );
+      final ok = await setup.proposeMedicine('Losartan 50mg', const [
+        DailyTime(8, 0),
+      ], null);
       expect(ok, isFalse);
       expect(setup.medicineError, ReplyTemplates.medicineDoseRejected);
       expect(setup.pendingMedicine, isNull);
@@ -261,11 +266,10 @@ void main() {
     });
 
     test('"Oo" keeps it; finish writes schedule and reminders once', () async {
-      await setup.proposeMedicine(
-        'Gamot sa presyon',
-        const [DailyTime(8, 0), DailyTime(20, 0)],
-        null,
-      );
+      await setup.proposeMedicine('Gamot sa presyon', const [
+        DailyTime(8, 0),
+        DailyTime(20, 0),
+      ], null);
       await setup.confirmMedicine();
       expect(setup.schedules.single.isMaintenance, isTrue);
       expect(await medicines.listActive(), isEmpty); // not before finish

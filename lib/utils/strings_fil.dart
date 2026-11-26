@@ -40,6 +40,10 @@ abstract final class StringsFil {
   static const String basahinHint = 'Basahin nang malakas ang papel o text';
   static const String paalalaHint = 'Mga paalala sa gamot at petsa';
   static const String sanayinHint = 'Maikling pagsasanay sa pag-alala';
+  static const String hindiKoMaalala = 'Hindi ko po maalala';
+  static const String mamayaNaLang = 'Mamaya na lang';
+  static const String typeAnswer = 'O i-type po ang sagot';
+  static const String sendAnswer = 'Ipadala';
   static const String pamilyaHint = 'Ulat at mensahe sa isang kapamilya';
   static const String comingSprint2 = 'Darating sa susunod na bersyon';
 

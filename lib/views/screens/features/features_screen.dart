@@ -44,7 +44,7 @@ class FeaturesScreen extends StatelessWidget {
             const SizedBox(height: 16),
             BigActionButton(
               label: StringsFil.sanayinTitle,
-              hint: '${StringsFil.sanayinHint}. ${StringsFil.comingSprint2}.',
+              hint: StringsFil.sanayinHint,
               icon: Icons.psychology,
               height: 110,
               color: AlalayTheme.confirm,

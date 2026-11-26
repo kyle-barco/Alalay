@@ -14,8 +14,16 @@ void main() {
     source: MemorySource.lai,
   );
 
-  int sentences(String text) =>
-      RegExp(r'[.?!](\s|$)').allMatches(text).length;
+  int sentences(String text) => RegExp(r'[.?!](\s|$)').allMatches(text).length;
+
+  test('Sanayin miss feedback stays within 3 sentences for a long note (CC-02)', () {
+    final reply = ReplyTemplates.practiceWrong(
+      'Sabi ng doktor, bumalik sa Disyembre. Magdala ng resulta. Mag-ayuno.',
+    );
+    expect(reply, 'Ayos lang po. Ang itinala ninyo: Sabi ng doktor, bumalik sa Disyembre.');
+    expect(sentences(reply), lessThanOrEqualTo(3));
+    expect(ReplyTemplates.practiceWrong('mesa'), 'Ayos lang po. Ang itinala ninyo: mesa');
+  });
 
   test('save by default: Lai says what it saved (concept wording)', () {
     expect(
@@ -65,13 +73,22 @@ void main() {
   });
 
   test('clock phrases', () {
-    expect(ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 0, 5)), '12:05 ng umaga');
+    expect(
+      ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 0, 5)),
+      '12:05 ng umaga',
+    );
     expect(
       ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 12, 0)),
       '12:00 ng tanghali',
     );
-    expect(ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 15, 0)), '3:00 ng hapon');
-    expect(ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 19, 30)), '7:30 ng gabi');
+    expect(
+      ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 15, 0)),
+      '3:00 ng hapon',
+    );
+    expect(
+      ReplyTemplates.clockPhrase(DateTime(2026, 1, 1, 19, 30)),
+      '7:30 ng gabi',
+    );
   });
 
   test('medicine repeat-back says the duration, never a dose', () {
@@ -81,11 +98,10 @@ void main() {
       'araw. Tama po ba?',
     );
     expect(
-      ReplyTemplates.confirmMedicine(
-        'Gamot sa presyon',
-        ['8:00 ng umaga', '8:00 ng gabi'],
-        null,
-      ),
+      ReplyTemplates.confirmMedicine('Gamot sa presyon', [
+        '8:00 ng umaga',
+        '8:00 ng gabi',
+      ], null),
       contains('araw-araw na walang katapusan'),
     );
   });

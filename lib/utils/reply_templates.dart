@@ -360,6 +360,33 @@ abstract final class ReplyTemplates {
   static String peso(num amount) =>
       NumberFormat.currency(locale: 'en_PH', symbol: '₱').format(amount);
 
+  // ---- Sanayin (recall practice, SA-01 to SA-08) ----
+
+  static const String practiceInvite = 'Magsanay po tayo sandali?';
+  static const String practiceAlertTitle = 'Sanayin';
+  static const String practiceLater = 'Sige po, magsasanay po tayo mamaya.';
+  static const String practiceNothingDue =
+      'Wala pa po tayong pagsasanayan ngayon. Salamat po.';
+  static const String practiceCorrect = 'Tama po! Magaling.';
+  static const String practiceDone = 'Tapos na po tayo. Salamat po!';
+  static const String practiceError =
+      'Pasensya na po, may problema. Subukan po natin ulit mamaya.';
+
+  /// Kind feedback for a miss; shows what the senior saved (SA-07).
+  /// Only the first sentence of [saved] is read, so a long note keeps the
+  /// reply within three sentences (CC-02).
+  static String practiceWrong(String saved) {
+    final first = saved.trim().split(RegExp(r'(?<=[.!?])\s+')).first;
+    return 'Ayos lang po. Ang itinala ninyo: $first';
+  }
+
+  static String practiceAskLocation(String item) => 'Nasaan po ang $item?';
+  static String practiceAskInfo(String item) => 'Ano po ang $item?';
+  static String practiceAskDate(String item) => 'Kailan po ang $item?';
+  static String practiceAskNote(String? item) => item == null || item.isEmpty
+      ? 'Ano po ang naitala ninyong usapan?'
+      : 'Ano po ang naitala ninyo tungkol sa $item?';
+
   static String _withNasa(String place) {
     final lower = place.toLowerCase();
     if (lower.startsWith('nasa ') || lower.startsWith('sa ')) {

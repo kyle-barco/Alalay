@@ -12,12 +12,36 @@ class TextMatcher {
 
   /// Filler words removed before matching ("yung salamin ko po" -> "salamin").
   static const Set<String> stopWords = {
-    'po', 'opo', 'yung', 'iyong', 'ung', 'sa', 'ang', 'ng', 'nang', 'ko',
-    'mo', 'mga', 'aking', 'akin', 'si', 'ni', 'kay', 'nga', 'ba', 'naman',
-    'the', 'my', 'a', 'an',
+    'po',
+    'opo',
+    'yung',
+    'iyong',
+    'ung',
+    'sa',
+    'ang',
+    'ng',
+    'nang',
+    'ko',
+    'mo',
+    'mga',
+    'aking',
+    'akin',
+    'si',
+    'ni',
+    'kay',
+    'nga',
+    'ba',
+    'naman',
+    'the',
+    'my',
+    'a',
+    'an',
   };
 
-  static final RegExp _punctuation = RegExp(r'''[^\p{L}\p{N}\s]''', unicode: true);
+  static final RegExp _punctuation = RegExp(
+    r'''[^\p{L}\p{N}\s]''',
+    unicode: true,
+  );
   static final RegExp _spaces = RegExp(r'\s+');
 
   /// Lower case, strip accents, punctuation and filler words.
@@ -137,9 +161,27 @@ class TextMatcher {
   }
 
   static const Map<String, String> _accents = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e',
-    'ë': 'e', 'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ó': 'o', 'ò': 'o',
-    'ô': 'o', 'ö': 'o', 'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ñ': 'n',
   };
 
   static String _stripAccents(String text) {

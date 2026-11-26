@@ -95,7 +95,10 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     }
     // Alarms whose reminder was deleted or answered must not fire.
     final stale = (await _notifications.pendingIds()).where(
-      (id) => !wanted.contains(id),
+      (id) =>
+          !wanted.contains(id) &&
+          id != NotificationService.practiceDailyId &&
+          id != NotificationService.practiceLaterId,
     );
     await _notifications.cancel(stale);
 

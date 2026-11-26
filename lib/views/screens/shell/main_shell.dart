@@ -6,6 +6,7 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/library_controller.dart';
 import '../../../controllers/paalala_controller.dart';
 import '../../../controllers/profile_controller.dart';
+import '../../../controllers/sanayin_controller.dart';
 import '../../../controllers/shell_controller.dart';
 import '../../../utils/strings_fil.dart';
 import '../features/features_screen.dart';
@@ -41,7 +42,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   /// Keeps alarms in step with the database (never behind the lock).
   void _syncReminders() {
-    if (mounted) context.read<PaalalaController>().sync();
+    if (!mounted) return;
+    context.read<PaalalaController>().sync();
+    context.read<SanayinController>().sync();
   }
 
   @override

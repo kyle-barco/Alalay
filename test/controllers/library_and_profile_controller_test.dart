@@ -126,7 +126,8 @@ void main() {
     group('on a shared phone', () {
       setUp(() async {
         await settings.update(
-          (s) => s.copyWith(sharedPhone: true, lockMethod: LockMethod.fingerprint),
+          (s) =>
+              s.copyWith(sharedPhone: true, lockMethod: LockMethod.fingerprint),
         );
         lock.pin = '1234';
       });

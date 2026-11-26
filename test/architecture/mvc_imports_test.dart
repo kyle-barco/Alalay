@@ -53,6 +53,30 @@ void main() {
     );
   });
 
+  RegExp importsFrom(List<String> layers) =>
+      RegExp('''import\\s+['"][^'"]*\\b(${layers.join('|')})/''');
+
+  test('layers only import downward (CLAUDE.md rules)', () {
+    final rules = {
+      'lib/models': ['services', 'repositories', 'controllers', 'views'],
+      'lib/services': ['repositories', 'controllers', 'views'],
+      'lib/repositories': ['controllers', 'views'],
+      'lib/controllers': ['views'],
+    };
+    rules.forEach((dir, forbidden) {
+      for (final file in dartFiles(dir)) {
+        final path = file.path.replaceAll(r'\', '/');
+        // Repositories may use the database, Clock and pure nlp helpers.
+        final source = file.readAsStringSync();
+        expect(
+          importsFrom(forbidden).hasMatch(source),
+          isFalse,
+          reason: '$path imports a forbidden layer ($forbidden)',
+        );
+      }
+    });
+  });
+
   test('only repositories and the database service run SQL', () {
     final allowed = ['lib/repositories', 'lib/services/database'];
     for (final file in dartFiles('lib')) {
