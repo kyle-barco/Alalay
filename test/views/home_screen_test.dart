@@ -1,3 +1,4 @@
+import 'package:alalay/views/screens/lai/lai_screen.dart';
 import 'package:alalay/config/theme.dart';
 import 'package:alalay/controllers/home_controller.dart';
 import 'package:alalay/views/screens/home/home_screen.dart';
@@ -31,7 +32,7 @@ void main() {
       settings: const AppSettings(setupDone: true),
     );
     expect(find.text(StringsFil.anoIto), findsOneWidget);
-    expect(find.text(StringsFil.kausapinSiLai), findsOneWidget);
+    expect(find.text(StringsFil.magsalita), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('^${StringsFil.anoIto}')),
       findsOneWidget,
@@ -57,11 +58,11 @@ void main() {
     expect(xs, orderedEquals([...xs]..sort()));
     expect(xs[2], closeTo(180, 2)); // centre of a 360-wide screen
 
-    // "Kausapin si Lai" opens the Lai tab.
-    await tester.tap(find.text(StringsFil.kausapinSiLai));
+    // "Magsalita" opens the Lai tab.
+    await tester.tap(find.text(StringsFil.magsalita));
     await tester.pumpAndSettle();
     expect(find.text(StringsFil.laiTitle), findsWidgets);
-    expect(find.text(StringsFil.comingSoon), findsOneWidget);
+    expect(find.byType(LaiScreen), findsOneWidget);
   });
 
   testWidgets('Home does not overflow at the largest text size', (
@@ -88,7 +89,7 @@ void main() {
       settings: const AppSettings(setupDone: true),
     );
     const visible = Rect.fromLTWH(0, 0, 360, 740 - AlalayTheme.tabBarHeight);
-    for (final label in [StringsFil.anoIto, StringsFil.kausapinSiLai]) {
+    for (final label in [StringsFil.anoIto, StringsFil.magsalita]) {
       final rect = tester.getRect(find.text(label));
       expect(visible.contains(rect.bottomRight), isTrue, reason: label);
     }

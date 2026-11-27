@@ -7,10 +7,11 @@ import '../../../controllers/shell_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
-import '../../widgets/big_action_button.dart';
+import '../../widgets/home_action_card.dart';
+import '../../widgets/home_header.dart';
 
-/// Home: the two main actions ("Ano ito?" opens Basahin, "Kausapin si Lai"
-/// opens the Lai tab) and today at a glance.
+/// Home: the two main actions ("Ano ito?" opens Basahin, "Magsalita" opens
+/// the Lai tab) and today at a glance.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -20,104 +21,218 @@ class HomeScreen extends StatelessWidget {
     await home.load();
   }
 
+  Future<void> _openSanayin(BuildContext context) async {
+    final home = context.read<HomeController>();
+    await Navigator.of(context).pushNamed(AppRoutes.sanayin);
+    await home.load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<HomeController>();
     final text = Theme.of(context).textTheme;
     final next = c.nextReminder;
     return Scaffold(
-      appBar: AppBar(title: const Text(StringsFil.homeTitle)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AlalayTheme.gutter),
-          children: [
-            BigActionButton(
-              label: StringsFil.anoIto,
-              hint: StringsFil.anoItoHint,
-              icon: Icons.photo_camera,
-              onPressed: () => _openBasahin(context),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AlalayTheme.laiRaise),
+        children: [
+          HomeHeader(greeting: c.greeting),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AlalayTheme.gutterWide,
             ),
-            const SizedBox(height: 20),
-            BigActionButton(
-              label: StringsFil.kausapinSiLai,
-              hint: StringsFil.kausapinHint,
-              icon: Icons.mic,
-              color: AlalayTheme.confirm,
-              onPressed: () =>
-                  context.read<ShellController>().select(AppTab.lai),
+            child: Column(
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: HomeActionCard(
+                          label: StringsFil.anoIto,
+                          hint: StringsFil.anoItoHint,
+                          icon: Icons.photo_camera_outlined,
+                          onPressed: () => _openBasahin(context),
+                        ),
+                      ),
+                      const SizedBox(width: AlalayTheme.space16),
+                      Expanded(
+                        child: HomeActionCard(
+                          label: StringsFil.magsalita,
+                          hint: StringsFil.kausapinHint,
+                          icon: Icons.mic_none,
+                          onPressed: () => context
+                              .read<ShellController>()
+                              .select(AppTab.lai),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AlalayTheme.space20),
+                _InfoCard(
+                  icon: Icons.medication_outlined,
+                  title: StringsFil.nextReminder,
+                  headline: next == null ? StringsFil.noReminder : next.title,
+                  sub: next == null
+                      ? null
+                      : '${ReplyTemplates.dayName(next.dueAt)}, '
+                            '${ReplyTemplates.clockPhrase(next.dueAt)}',
+                  trailing: next == null
+                      ? null
+                      : const Icon(
+                          Icons.chevron_right,
+                          color: AlalayTheme.inkSubtle,
+                        ),
+                ),
+                if (c.todayMedicines.isNotEmpty)
+                  _InfoCard(
+                    icon: Icons.medication_outlined,
+                    title: StringsFil.medicinesToday,
+                    headline: [
+                      for (final m in c.todayMedicines)
+                        '${m.name}: ${m.times.map((t) => ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}',
+                    ].join('\n'),
+                  ),
+                _InfoCard(
+                  icon: c.practiceDoneToday
+                      ? Icons.check_circle_outline
+                      : Icons.track_changes,
+                  title: StringsFil.todayPractice,
+                  headline: c.practiceDoneToday
+                      ? StringsFil.practiceDone
+                      : StringsFil.practiceNotYet,
+                  action: c.practiceDoneToday
+                      ? null
+                      : _SimulanPill(onPressed: () => _openSanayin(context)),
+                ),
+                const SizedBox(height: AlalayTheme.space8),
+                Text(
+                  ReplyTemplates.dayName(c.now),
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium,
+                ),
+              ],
             ),
-            const SizedBox(height: 28),
-            _GlanceCard(
-              icon: Icons.alarm,
-              title: StringsFil.nextReminder,
-              body: next == null
-                  ? StringsFil.noReminder
-                  : '${next.title}\n${ReplyTemplates.dayName(next.dueAt)}, '
-                        '${ReplyTemplates.clockPhrase(next.dueAt)}',
-            ),
-            if (c.todayMedicines.isNotEmpty)
-              _GlanceCard(
-                icon: Icons.medication,
-                title: StringsFil.medicinesToday,
-                body: [
-                  for (final m in c.todayMedicines)
-                    '${m.name}: ${m.times.map((t) => ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}',
-                ].join('\n'),
-              ),
-            _GlanceCard(
-              icon: c.practiceDoneToday ? Icons.check_circle : Icons.psychology,
-              title: StringsFil.todayPractice,
-              body: c.practiceDoneToday
-                  ? StringsFil.practiceDone
-                  : StringsFil.practiceNotYet,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              ReplyTemplates.dayName(c.now),
-              textAlign: TextAlign.center,
-              style: text.bodyMedium,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _GlanceCard extends StatelessWidget {
-  const _GlanceCard({
+/// Cream list card: white icon disc, small title, bold headline, subtitle
+/// and an optional trailing widget (chevron or button).
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
     required this.icon,
     required this.title,
-    required this.body,
+    required this.headline,
+    this.sub,
+    this.trailing,
+    this.action,
   });
 
   final IconData icon;
   final String title;
-  final String body;
+  final String headline;
+  final String? sub;
+  final Widget? trailing;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: AlalayTheme.primary, size: 36),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: text.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(body, style: text.bodyLarge),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: AlalayTheme.space8),
+      padding: const EdgeInsets.all(AlalayTheme.space16),
+      decoration: BoxDecoration(
+        color: AlalayTheme.card,
+        borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
+      ),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Container(
+              width: AlalayTheme.iconDisc,
+              height: AlalayTheme.iconDisc,
+              decoration: const BoxDecoration(
+                color: AlalayTheme.surface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 32, color: AlalayTheme.ink),
+            ),
+          ),
+          const SizedBox(width: AlalayTheme.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: text.labelSmall?.copyWith(color: AlalayTheme.inkMuted),
+                ),
+                Text(headline, style: text.titleMedium),
+                if (sub != null)
+                  Text(
+                    sub!,
+                    style: text.bodySmall?.copyWith(
+                      color: AlalayTheme.inkMuted,
+                    ),
+                  ),
+                if (action != null) ...[
+                  const SizedBox(height: AlalayTheme.space8),
+                  action!,
                 ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: AlalayTheme.space8),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Yellow pill button on the practice card.
+class _SimulanPill extends StatelessWidget {
+  const _SimulanPill({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: StringsFil.simulan,
+      excludeSemantics: true,
+      child: Material(
+        color: AlalayTheme.accent,
+        borderRadius: BorderRadius.circular(AlalayTheme.radiusAction),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AlalayTheme.radiusAction),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AlalayTheme.minButtonHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AlalayTheme.space20,
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  StringsFil.simulan,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

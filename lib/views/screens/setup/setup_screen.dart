@@ -6,6 +6,7 @@ import '../../../controllers/setup_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
+import '../../widgets/page_header.dart';
 import 'setup_steps.dart';
 
 /// Setup: one step per screen, a spoken prompt and caption on each, and
@@ -77,114 +78,140 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final isDone = c.step == SetupStep.done;
+    final stepLabel = '${StringsFil.stepOf} ${c.stepNumber} ng ${c.stepCount}';
     return PopScope(
       canPop: c.isFirstStep,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _go(c.back);
       },
       child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          title: Text(titleFor(c.step)),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(8),
-            child: LinearProgressIndicator(
-              value: c.stepNumber / c.stepCount,
-              minHeight: 8,
-              semanticsLabel:
-                  '${StringsFil.stepOf} ${c.stepNumber} '
-                  'ng ${c.stepCount}',
-            ),
-          ),
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(AlalayTheme.gutter),
-                  children: [
-                    Text(
-                      '${StringsFil.stepOf} ${c.stepNumber} ng ${c.stepCount}',
-                      style: Theme.of(context).textTheme.bodySmall,
+        body: Column(
+          children: [
+            PageHeader(
+              title: stepLabel,
+              heading: titleFor(c.step),
+              leading: c.isFirstStep
+                  ? null
+                  : HeaderDisc(
+                      icon: Icons.chevron_left,
+                      label: StringsFil.bumalik,
+                      onTap: () => _go(c.back),
                     ),
-                    const SizedBox(height: 8),
+              bottom: _StepSegments(
+                current: c.stepNumber,
+                total: c.stepCount,
+                label: stepLabel,
+              ),
+            ),
+            Expanded(
+              // Not lazy: every option of a step is built, even off screen.
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(AlalayTheme.gutter),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     CaptionView(
                       text: c.caption,
                       speaking: c.isSpeaking,
                       onRepeat: c.repeatCaption,
                       onSlower: c.repeatSlower,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AlalayTheme.space20),
                     SetupStepBody(step: c.step),
                   ],
                 ),
               ),
-              _BottomBar(
-                showBack: !c.isFirstStep,
-                forwardLabel: isDone ? StringsFil.simulan : StringsFil.ituloy,
-                forwardEnabled: isDone ? c.canFinish : !c.finishing,
-                onBack: () => _go(c.back),
-                onForward: isDone ? () => _finish(c) : () => _go(c.next),
-              ),
-            ],
-          ),
+            ),
+            _BottomBar(
+              forwardLabel: isDone ? StringsFil.simulan : StringsFil.ituloy,
+              forwardEnabled: isDone ? c.canFinish : !c.finishing,
+              onForward: isDone ? () => _finish(c) : () => _go(c.next),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _BottomBar extends StatelessWidget {
-  const _BottomBar({
-    required this.showBack,
-    required this.forwardLabel,
-    required this.forwardEnabled,
-    required this.onBack,
-    required this.onForward,
+/// One white dash per step, dimmed until reached (SetupMeds in the refs).
+class _StepSegments extends StatelessWidget {
+  const _StepSegments({
+    required this.current,
+    required this.total,
+    required this.label,
   });
 
-  final bool showBack;
-  final String forwardLabel;
-  final bool forwardEnabled;
-  final VoidCallback onBack;
-  final VoidCallback onForward;
-
-  Widget _label(String text) =>
-      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+  final int current;
+  final int total;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      elevation: 8,
-      color: AlalayTheme.background,
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AlalayTheme.gutter,
-          12,
-          AlalayTheme.gutter,
-          12,
-        ),
+        padding: const EdgeInsets.only(top: AlalayTheme.space8),
         child: Row(
           children: [
-            if (showBack) ...[
+            for (var i = 1; i <= total; i++) ...[
+              if (i > 1) const SizedBox(width: AlalayTheme.space4),
               Expanded(
-                child: OutlinedButton(
-                  onPressed: onBack,
-                  child: _label(StringsFil.bumalik),
+                child: Container(
+                  height: AlalayTheme.space4,
+                  decoration: BoxDecoration(
+                    color: AlalayTheme.onPrimary.withValues(
+                      alpha: i <= current ? 1 : 0.3,
+                    ),
+                    borderRadius: BorderRadius.circular(AlalayTheme.space4),
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
             ],
-            Expanded(
-              flex: 2,
-              child: ElevatedButton(
-                onPressed: forwardEnabled ? onForward : null,
-                child: _label(forwardLabel),
-              ),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One yellow call to action pinned under a hairline (all Setup refs).
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.forwardLabel,
+    required this.forwardEnabled,
+    required this.onForward,
+  });
+
+  final String forwardLabel;
+  final bool forwardEnabled;
+  final VoidCallback onForward;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AlalayTheme.background,
+        border: Border(top: BorderSide(color: AlalayTheme.card)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AlalayTheme.gutter,
+            AlalayTheme.space12,
+            AlalayTheme.gutter,
+            AlalayTheme.space12,
+          ),
+          child: ElevatedButton(
+            onPressed: forwardEnabled ? onForward : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(forwardLabel, maxLines: 1),
+            ),
+          ),
         ),
       ),
     );

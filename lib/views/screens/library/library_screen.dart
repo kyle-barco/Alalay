@@ -9,7 +9,9 @@ import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/confirm_card.dart';
+import '../../widgets/icon_disc.dart';
 import '../../widgets/lock_gate.dart';
+import '../../widgets/page_header.dart';
 
 /// The Library: everything saved, grouped by category, newest first, in
 /// large text. Each memory can be changed or deleted after "Oo".
@@ -25,19 +27,41 @@ class LibraryScreen extends StatelessWidget {
     MemoryCategory.document => StringsFil.catDocument,
   };
 
+  static IconData categoryIcon(MemoryCategory c) => switch (c) {
+    MemoryCategory.itemLocation => Icons.inventory_2_outlined,
+    MemoryCategory.homeCheck => Icons.home_outlined,
+    MemoryCategory.medicineLog => Icons.medication_outlined,
+    MemoryCategory.conversationNote => Icons.chat_bubble_outline,
+    MemoryCategory.personalInfo => Icons.person_outline,
+    MemoryCategory.document => Icons.description_outlined,
+  };
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LibraryController>();
     return Scaffold(
-      appBar: AppBar(title: const Text(StringsFil.libraryTitle)),
-      body: SafeArea(
-        child: c.locked
-            ? LockGate(
-                showFingerprint: c.canUseFingerprint,
-                onFingerprint: c.unlockWithFingerprint,
-                onPin: c.unlockWithPin,
-              )
-            : _LibraryBody(c: c),
+      body: Column(
+        children: [
+          PageHeader(
+            title: c.locked ? StringsFil.libraryTitle : '',
+            heading: c.locked
+                ? StringsFil.lockedTitle
+                : StringsFil.libraryTitle,
+            subtitle: c.locked
+                ? StringsFil.lockSubtitle
+                : StringsFil.librarySubtitle,
+            showBack: false,
+          ),
+          Expanded(
+            child: c.locked
+                ? LockGate(
+                    showFingerprint: c.canUseFingerprint,
+                    onFingerprint: c.unlockWithFingerprint,
+                    onPin: c.unlockWithPin,
+                  )
+                : _LibraryBody(c: c),
+          ),
+        ],
       ),
     );
   }
@@ -50,10 +74,14 @@ class _LibraryBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final pending = c.pendingQuestion;
     final list = ListView(
-      padding: const EdgeInsets.all(AlalayTheme.gutter),
+      padding: const EdgeInsets.fromLTRB(
+        AlalayTheme.gutter,
+        AlalayTheme.space8,
+        AlalayTheme.gutter,
+        AlalayTheme.gutter,
+      ),
       children: [
         CaptionView(
           text: c.caption,
@@ -61,18 +89,23 @@ class _LibraryBody extends StatelessWidget {
           onRepeat: c.repeatCaption,
           onSlower: c.repeatSlower,
         ),
-        if (c.caption.isNotEmpty) const SizedBox(height: 16),
-        if (c.loaded && c.isEmpty)
-          Text(ReplyTemplates.libraryEmpty, style: text.bodyLarge),
+        if (c.loaded && c.isEmpty) _Empty(text: ReplyTemplates.libraryEmpty),
         for (final category in LibraryController.categoryOrder)
           if (c.groups[category]?.isNotEmpty ?? false) ...[
             _Heading(LibraryScreen.categoryLabel(category)),
-            for (final m in c.groups[category]!) _MemoryCard(memory: m, c: c),
+            for (final m in c.groups[category]!)
+              _MemoryRow(
+                memory: m,
+                c: c,
+                icon: LibraryScreen.categoryIcon(category),
+              ),
           ],
         if (c.schedules.isNotEmpty) ...[
           const _Heading(StringsFil.libraryMedicines),
           for (final m in c.schedules) _MedicineCard(medicine: m),
         ],
+        // Room for the raised Lai button of the tab bar.
+        const SizedBox(height: AlalayTheme.laiRaise),
       ],
     );
     if (pending == null) return list;
@@ -87,6 +120,30 @@ class _LibraryBody extends StatelessWidget {
   }
 }
 
+/// Empty state: a soft disc and the spoken explanation in words.
+class _Empty extends StatelessWidget {
+  const _Empty({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space24),
+    child: Column(
+      children: [
+        const IconDisc(icon: Icons.bookmark_border, soft: true),
+        const SizedBox(height: AlalayTheme.space16),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Small grey group label ("Gamit", "Gamot") above the rows.
 class _Heading extends StatelessWidget {
   const _Heading(this.label);
 
@@ -94,19 +151,29 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16, bottom: 8),
+    padding: const EdgeInsets.only(
+      top: AlalayTheme.space20,
+      bottom: AlalayTheme.space8,
+    ),
     child: Semantics(
       header: true,
-      child: Text(label, style: Theme.of(context).textTheme.headlineSmall),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(color: AlalayTheme.inkSubtle),
+      ),
     ),
   );
 }
 
-class _MemoryCard extends StatelessWidget {
-  const _MemoryCard({required this.memory, required this.c});
+/// One saved memory (Library in the refs): white icon disc, the memory, when
+/// it was saved, a category tag, then I-edit and Burahin.
+class _MemoryRow extends StatelessWidget {
+  const _MemoryRow({required this.memory, required this.c, required this.icon});
 
   final Memory memory;
   final LibraryController c;
+  final IconData icon;
 
   Future<void> _edit(BuildContext context) async {
     final result =
@@ -128,44 +195,66 @@ class _MemoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final at = memory.createdAt;
+    final idle = c.pending == null;
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AlalayTheme.space12),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AlalayTheme.space16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(ReplyTemplates.describe(memory), style: text.titleLarge),
-            const SizedBox(height: 6),
-            Text(
-              '${StringsFil.savedOn}: ${ReplyTemplates.dayName(at)}, '
-              '${ReplyTemplates.clockPhrase(at)}',
-              style: text.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, AlalayTheme.minButtonHeight),
+                IconDisc(icon: icon, soft: true, size: AlalayTheme.headerBar),
+                const SizedBox(width: AlalayTheme.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ReplyTemplates.describe(memory),
+                        style: text.titleMedium,
+                      ),
+                      const SizedBox(height: AlalayTheme.space4),
+                      Text(
+                        '${StringsFil.savedOn}: ${ReplyTemplates.dayName(at)}, '
+                        '${ReplyTemplates.clockPhrase(at)}',
+                        style: text.bodySmall?.copyWith(
+                          color: AlalayTheme.inkMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  icon: const Icon(Icons.edit),
-                  label: const Text(StringsFil.iEdit),
-                  onPressed: c.pending == null ? () => _edit(context) : null,
                 ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AlalayTheme.danger,
-                    side: const BorderSide(color: AlalayTheme.danger, width: 3),
-                    minimumSize: const Size(0, AlalayTheme.minButtonHeight),
+              ],
+            ),
+            const SizedBox(height: AlalayTheme.space12),
+            Wrap(
+              spacing: AlalayTheme.space8,
+              runSpacing: AlalayTheme.space8,
+              children: [
+                PillButton(
+                  icon: Icons.edit_outlined,
+                  label: StringsFil.iEdit,
+                  onPressed: idle ? () => _edit(context) : null,
+                ),
+                // Destructive: red text and icon, and "Oo" is asked first.
+                Theme(
+                  data: Theme.of(context).copyWith(
+                    outlinedButtonTheme: OutlinedButtonThemeData(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AlalayTheme.danger,
+                        backgroundColor: AlalayTheme.surface,
+                        shape: const StadiumBorder(),
+                      ),
+                    ),
                   ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text(StringsFil.burahin),
-                  onPressed: c.pending == null
-                      ? () => c.requestDelete(memory)
-                      : null,
+                  child: PillButton(
+                    icon: Icons.delete_outline,
+                    label: StringsFil.burahin,
+                    onPressed: idle ? () => c.requestDelete(memory) : null,
+                  ),
                 ),
               ],
             ),
@@ -210,7 +299,7 @@ class _EditDialogState extends State<_EditDialog> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     Widget field(TextEditingController c, String label) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
       child: TextField(
         controller: c,
         style: text.bodyLarge,
@@ -270,12 +359,16 @@ class _MedicineCard extends StatelessWidget {
         : '${medicine.durationDays} ${StringsFil.daysSuffix}, '
               '${StringsFil.hanggang} ${ReplyTemplates.monthDay(end)}';
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AlalayTheme.space12),
       child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: const Icon(Icons.medication, size: 36),
-        title: Text(medicine.name, style: text.titleLarge),
-        subtitle: Text('$times\n$until', style: text.bodyLarge),
+        contentPadding: const EdgeInsets.all(AlalayTheme.space16),
+        leading: const IconDisc(
+          icon: Icons.medication_outlined,
+          soft: true,
+          size: AlalayTheme.headerBar,
+        ),
+        title: Text(medicine.name, style: text.titleMedium),
+        subtitle: Text('$times\n$until', style: text.bodySmall),
       ),
     );
   }

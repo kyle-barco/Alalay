@@ -67,7 +67,7 @@ void main() {
     expect(find.text(StringsFil.oo), findsOneWidget);
     expect(find.text(StringsFil.hindiPa), findsOneWidget);
     expect(find.text(StringsFil.mamayaNa), findsOneWidget);
-    expect(find.text(StringsFil.speakQuestion), findsOneWidget);
+    expect(find.text(StringsFil.speakQuestion), findsWidgets);
   });
 
   testWidgets('"Oo" saves the answer and the screen can be closed', (
@@ -108,7 +108,7 @@ void main() {
       StringsFil.speakQuestion,
     ]) {
       final button = find.ancestor(
-        of: find.text(label),
+        of: find.text(label).last,
         matching: find.byWidgetPredicate(
           (w) => w is ElevatedButton || w is OutlinedButton,
         ),

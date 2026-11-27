@@ -13,20 +13,83 @@ abstract final class AlalayTheme {
 
   // Contrast ratios against the background are above 7:1 (WCAG AAA) for
   // text colours.
-  static const Color ink = Color(0xFF111111);
-  static const Color background = Color(0xFFFFFDF7);
+  static const Color ink = Color(0xFF1F1914);
+  static const Color inkMuted = Color(0xFF3C3632);
+  static const Color inkSubtle = Color(0xFF46403B);
+
+  /// Dark header and alert surface.
+  static const Color inkDark = Color(0xFF1A1612);
+  static const Color background = Color(0xFFFFFBF6);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color primary = Color(0xFF0B3D91);
+
+  /// Soft cream behind cards.
+  static const Color card = Color(0xFFF5EEE5);
+
+  /// Hairline border on cards; never the only sign of state.
+  static const Color outlineSoft = Color(0xFFD5CCC1);
+
+  /// Yellow for the main action and the active state. Text on it is [ink].
+  static const Color accent = Color(0xFFFFCE3F);
+
+  /// Dark brand colour for icons and text on light backgrounds.
+  static const Color primary = inkDark;
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color confirm = Color(0xFF145A1F);
-  static const Color danger = Color(0xFFA30000);
+  static const Color confirm = Color(0xFF1E6626);
+  static const Color danger = Color(0xFFA51D1D);
   static const Color highlight = Color(0xFFFFE066);
+
+  /// Round icon disc inside big action buttons and cards.
+  static const double iconDisc = 64;
+
+  /// Text and icons on [color]: [ink] on light fills, white on dark ones.
+  static Color onColor(Color color) =>
+      color.computeLuminance() > 0.5 ? ink : onPrimary;
+
+  // Scale tokens: use these instead of literals in views.
+  static const double radiusSm = 12;
+  static const double radiusCard = 16;
+  static const double radiusSheet = 24;
+  static const double radiusPill = 28;
+  static const double space4 = 4;
+  static const double space8 = 8;
+  static const double space12 = 12;
+  static const double space16 = 16;
+  static const double space20 = 20;
+  static const double space24 = 24;
+  static const double borderThin = 1.5;
+  static const double borderStrong = 3;
+  static const double elevationRaised = 2;
+
+  /// Outlined button for destructive actions ("Burahin", "Hindi").
+  static ButtonStyle dangerOutlined() => OutlinedButton.styleFrom(
+    foregroundColor: danger,
+    side: const BorderSide(color: danger, width: borderStrong),
+  );
 
   /// Behind the line being read; ink on it stays above 7:1.
   static const Color highlightPale = Color(0xFFFFF6CC);
 
   /// Height of the five-tab bar.
   static const double tabBarHeight = 84;
+
+  // Home design (Home-Light.svg, 1 svg unit = 1.331 dp).
+  static const Color onDarkMuted = Color(0xFFBEBEBE);
+  static const Color headerGradientStart = Color(0xFF484848);
+  static const Color headerGradientEnd = Color(0xFF151515);
+  static const double headerHeight = 234;
+  static const double headerCurve = 29;
+  static const double gutterWide = 24;
+
+  /// Height of the back / title / action row in [PageHeader].
+  static const double headerBar = 44;
+  static const double radiusAction = 28;
+  static const double radiusListCard = 22;
+  static const double radiusTabBar = 26;
+  static const double laiFab = 64;
+  static const double laiRing = 5;
+  static const double laiRaise = 22;
+  static const double shadowBlur = 12;
+  static const Color shadow = Color(0x143C2814);
   static const Color outline = Color(0xFF3A3A3A);
 
   static ThemeData light() {
@@ -72,13 +135,20 @@ abstract final class AlalayTheme {
       bodyLarge: TextStyle(fontSize: 22, height: 1.4, color: ink),
       bodyMedium: TextStyle(fontSize: 20, height: 1.4, color: ink),
       bodySmall: TextStyle(fontSize: 18, height: 1.4, color: ink),
+      titleSmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
       labelLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+      labelMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      labelSmall: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
     );
 
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-    );
+    // Every button in the design references is a pill.
+    const buttonShape = StadiumBorder();
     const buttonSize = Size(double.infinity, minButtonHeight);
+    const buttonIcon = 26.0;
     const buttonPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 16);
 
     return ThemeData(
@@ -92,7 +162,8 @@ abstract final class AlalayTheme {
         backgroundColor: primary,
         foregroundColor: onPrimary,
         centerTitle: true,
-        toolbarHeight: 72,
+        toolbarHeight: 68,
+        scrolledUnderElevation: 0,
         titleTextStyle: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w700,
@@ -103,9 +174,12 @@ abstract final class AlalayTheme {
       iconTheme: const IconThemeData(size: 32, color: ink),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
+          backgroundColor: accent,
+          foregroundColor: ink,
+          disabledBackgroundColor: card,
+          elevation: 0,
           minimumSize: buttonSize,
+          iconSize: buttonIcon,
           padding: buttonPadding,
           shape: buttonShape,
           textStyle: textTheme.labelLarge,
@@ -113,7 +187,10 @@ abstract final class AlalayTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: ink,
           minimumSize: buttonSize,
+          iconSize: buttonIcon,
           padding: buttonPadding,
           shape: buttonShape,
           textStyle: textTheme.labelLarge,
@@ -121,11 +198,13 @@ abstract final class AlalayTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primary,
+          foregroundColor: ink,
+          backgroundColor: surface,
           minimumSize: buttonSize,
+          iconSize: buttonIcon,
           padding: buttonPadding,
           shape: buttonShape,
-          side: const BorderSide(color: primary, width: 3),
+          side: const BorderSide(color: ink, width: borderThin),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -143,21 +222,108 @@ abstract final class AlalayTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: card,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: outline, width: 2),
+          borderRadius: BorderRadius.circular(radiusListCard),
         ),
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(borderSide: BorderSide(width: 2)),
-        contentPadding: EdgeInsets.all(20),
-        labelStyle: TextStyle(fontSize: 22),
+      // On: yellow track, dark thumb; off: pale track. The state is also
+      // written out beside each switch, so it never rests on colour.
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(inkDark),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent : outlineSoft,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(0, minButtonHeight)),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? accent : card,
+          ),
+          foregroundColor: const WidgetStatePropertyAll(ink),
+          side: WidgetStateProperty.resolveWith(
+            (s) => BorderSide(
+              color: s.contains(WidgetState.selected) ? ink : card,
+              width: borderThin,
+            ),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.labelMedium),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: accent,
+        checkmarkColor: ink,
+        labelStyle: textTheme.labelMedium?.copyWith(color: ink),
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: outlineSoft, width: borderThin),
+        padding: const EdgeInsets.symmetric(
+          horizontal: space12,
+          vertical: space8,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: card,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+          borderSide: BorderSide.none,
+        ),
+        // The focus ring is the only border, so it is thick and dark.
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+          borderSide: const BorderSide(color: ink, width: borderThin * 2),
+        ),
+        contentPadding: const EdgeInsets.all(20),
+        labelStyle: const TextStyle(fontSize: 22),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: background,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusSheet),
+        ),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyLarge,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: background,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: outlineSoft,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(radiusSheet),
+          ),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: outlineSoft, thickness: 1.5),
+      expansionTileTheme: const ExpansionTileThemeData(
+        shape: Border(),
+        collapsedShape: Border(),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: accent,
+        circularTrackColor: card,
+        linearTrackColor: card,
+        linearMinHeight: 8,
       ),
       sliderTheme: const SliderThemeData(trackHeight: 8),
-      snackBarTheme: const SnackBarThemeData(
-        contentTextStyle: TextStyle(fontSize: 22),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        contentTextStyle: const TextStyle(fontSize: 22, color: onPrimary),
+        backgroundColor: inkDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+        ),
       ),
     );
   }

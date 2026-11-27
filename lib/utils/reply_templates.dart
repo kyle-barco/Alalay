@@ -178,6 +178,15 @@ abstract final class ReplyTemplates {
     }
   }
 
+  /// "Ipapaalala ko po sa Lunes, Nobyembre 30, 3:00 ng hapon: magpa-check-up. Tama po ba?"
+  static String confirmReminder(String title, DateTime at) =>
+      'Ipapaalala ko po sa ${dayName(at)}, ${clockPhrase(at)}: $title. '
+      'Tama po ba?';
+
+  static const String openingScreen = 'Sige po, binubuksan ko.';
+  static const String laiError =
+      'Pasensya na po, may problema. Pakisubukan po ulit.';
+
   // ---- Recall ----
   /// "Kaninang 8:15 ng umaga po, itinala ninyo. Ang salamin po ay nasa ..."
   /// plus an age note when the record is more than 3 days old.

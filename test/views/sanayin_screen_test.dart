@@ -56,6 +56,9 @@ void main() {
     expect(find.text('Ano po ang pangalan ng aso?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Bantay po');
+    // The answer field scrolls above the pinned "Hindi ko po maalala".
+    await tester.ensureVisible(find.text(StringsFil.sendAnswer));
+    await tester.pump();
     await tester.tap(find.text(StringsFil.sendAnswer));
     await settleUntil(tester, find.text(StringsFil.isara));
 

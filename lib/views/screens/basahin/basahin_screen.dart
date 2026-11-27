@@ -7,8 +7,10 @@ import '../../../controllers/basahin_controller.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
+import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/highlighted_text.dart';
+import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
 
 /// Basahin: point the camera at printed text, capture, and hear it read
@@ -68,23 +70,20 @@ class _BasahinScreenState extends State<BasahinScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<BasahinController>();
-    return Scaffold(
-      appBar: AppBar(title: const Text(StringsFil.basahinTitle)),
-      body: SafeArea(
-        child: switch (c.phase) {
-          BasahinPhase.aiming => _Aiming(c: c),
-          BasahinPhase.recognizing => const _Recognizing(),
-          BasahinPhase.showing => _Showing(
-            c: c,
-            question: _question,
-            onAskTyped: _askTyped,
-          ),
-        },
+    return switch (c.phase) {
+      BasahinPhase.aiming => _Aiming(c: c),
+      BasahinPhase.recognizing => const _Recognizing(),
+      BasahinPhase.showing => _Showing(
+        c: c,
+        question: _question,
+        onAskTyped: _askTyped,
       ),
-    );
+    };
   }
 }
 
+/// Camera screen (Scan in the refs): dark, the preview inside yellow corner
+/// brackets, the spoken hint as a caption, and a round yellow shutter.
 class _Aiming extends StatelessWidget {
   const _Aiming({required this.c});
 
@@ -93,150 +92,307 @@ class _Aiming extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final camera = c.cameraController;
-    // The capture button stays at the bottom; the preview, caption and
-    // other buttons scroll above it, so nothing overflows at any text size.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                Container(
-                  height: box.maxHeight * 0.6,
-                  color: AlalayTheme.ink,
-                  alignment: Alignment.center,
-                  child: c.cameraReady && camera != null
-                      ? CameraPreview(camera)
-                      : Padding(
-                          padding: const EdgeInsets.all(AlalayTheme.gutter),
-                          child: Text(
-                            c.cameraFailed
-                                ? StringsFil.noCamera
-                                : StringsFil.reading,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(color: AlalayTheme.onPrimary),
-                          ),
-                        ),
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      backgroundColor: AlalayTheme.inkDark,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DarkTopBar(
+              title: StringsFil.basahinTitle,
+              trailing: HeaderDisc(
+                icon: c.torchOn ? Icons.flash_off : Icons.flash_on,
+                label:
+                    '${StringsFil.ilaw}: '
+                    '${c.torchOn ? StringsFil.naka : StringsFil.hindiNaka}',
+                onTap: c.cameraReady ? c.toggleTorch : null,
+              ),
+            ),
+            // The shutter stays at the bottom; the preview and caption
+            // scroll above it, so nothing overflows at any text size.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AlalayTheme.gutter,
+                  ),
+                  children: [
+                    SizedBox(
+                      height: box.maxHeight * 0.6,
+                      child: _Brackets(
+                        child: c.cameraReady && camera != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AlalayTheme.radiusCard,
+                                ),
+                                child: CameraPreview(camera),
+                              )
+                            : Center(
+                                child: Text(
+                                  c.cameraFailed
+                                      ? StringsFil.noCamera
+                                      : StringsFil.reading,
+                                  textAlign: TextAlign.center,
+                                  style: text.headlineSmall?.copyWith(
+                                    color: AlalayTheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: AlalayTheme.space16),
+                    CaptionView(
+                      text: c.caption.isNotEmpty
+                          ? c.caption
+                          : ReplyTemplates.basahinIntro,
+                      speaking: c.isSpeaking,
+                      onRepeat: c.repeatCaption,
+                      onSlower: c.repeatSlower,
+                    ),
+                    const SizedBox(height: AlalayTheme.space16),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(AlalayTheme.gutter),
-                  child: _AimingControls(c: c),
-                ),
-              ],
+              ),
             ),
-          ),
+            _ShutterBar(c: c),
+          ],
         ),
-        Material(
-          color: AlalayTheme.background,
-          elevation: 8,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AlalayTheme.gutter,
-              12,
-              AlalayTheme.gutter,
-              12,
-            ),
-            child: ElevatedButton.icon(
-              key: const ValueKey('basahin-capture'),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(72),
-              ),
-              icon: const Icon(
-                Icons.document_scanner,
-                color: AlalayTheme.onPrimary,
-              ),
-              label: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(StringsFil.basahinCapture, maxLines: 1),
-              ),
-              onPressed: c.cameraReady ? c.capture : null,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _AimingControls extends StatelessWidget {
-  const _AimingControls({required this.c});
+/// Flat dark top row: close disc, centred title, optional action disc.
+class _DarkTopBar extends StatelessWidget {
+  const _DarkTopBar({required this.title, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    const slot = AlalayTheme.minButtonHeight;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AlalayTheme.space8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: slot,
+            height: slot,
+            child: HeaderDisc(
+              icon: Icons.close,
+              label: StringsFil.isara,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: AlalayTheme.onPrimary),
+            ),
+          ),
+          SizedBox(width: slot, height: slot, child: trailing),
+        ],
+      ),
+    );
+  }
+}
+
+/// Yellow corner brackets around the camera preview. Decorative.
+class _Brackets extends StatelessWidget {
+  const _Brackets({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: const _BracketPainter(),
+      child: Padding(
+        padding: const EdgeInsets.all(AlalayTheme.space12),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _BracketPainter extends CustomPainter {
+  const _BracketPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const len = AlalayTheme.space24 + AlalayTheme.space8;
+    const r = AlalayTheme.radiusSm;
+    final paint = Paint()
+      ..color = AlalayTheme.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = AlalayTheme.borderStrong
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final h = size.height;
+    // One rounded L per corner.
+    for (final (x, y, dx, dy) in [
+      (0.0, 0.0, 1.0, 1.0),
+      (w, 0.0, -1.0, 1.0),
+      (0.0, h, 1.0, -1.0),
+      (w, h, -1.0, -1.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y + dy * len)
+          ..lineTo(x, y + dy * r)
+          ..quadraticBezierTo(x, y, x + dx * r, y)
+          ..lineTo(x + dx * len, y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Bottom of the camera screen: gallery on the left, the shutter centred.
+class _ShutterBar extends StatelessWidget {
+  const _ShutterBar({required this.c});
 
   final BasahinController c;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CaptionView(
-          text: c.caption.isNotEmpty ? c.caption : ReplyTemplates.basahinIntro,
-          speaking: c.isSpeaking,
-          onRepeat: c.repeatCaption,
-          onSlower: c.repeatSlower,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.photo_library),
-                label: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(StringsFil.gallery, maxLines: 1),
+    final label = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AlalayTheme.onPrimary);
+    const shutter = AlalayTheme.iconDisc * 1.25;
+    return Container(
+      color: AlalayTheme.headerGradientEnd,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AlalayTheme.gutter,
+        vertical: AlalayTheme.space16,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: StringsFil.gallery,
+              excludeSemantics: true,
+              child: InkResponse(
+                onTap: c.pickFromGallery,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const HeaderDisc(icon: Icons.photo_outlined),
+                    Text(
+                      StringsFil.gallery,
+                      textAlign: TextAlign.center,
+                      style: label,
+                    ),
+                  ],
                 ),
-                onPressed: c.pickFromGallery,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton.icon(
-                icon: Icon(
-                  c.torchOn ? Icons.flashlight_off : Icons.flashlight_on,
-                ),
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${StringsFil.ilaw}: '
-                    '${c.torchOn ? StringsFil.naka : StringsFil.hindiNaka}',
-                    maxLines: 1,
+          ),
+          Semantics(
+            button: true,
+            enabled: c.cameraReady,
+            label: StringsFil.basahinCapture,
+            excludeSemantics: true,
+            child: InkResponse(
+              key: const ValueKey('basahin-capture'),
+              onTap: c.cameraReady ? c.capture : null,
+              child: Container(
+                width: shutter,
+                height: shutter,
+                padding: const EdgeInsets.all(AlalayTheme.space8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AlalayTheme.accent,
+                    width: AlalayTheme.borderStrong,
                   ),
                 ),
-                onPressed: c.cameraReady ? c.toggleTorch : null,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: c.cameraReady
+                        ? AlalayTheme.accent
+                        : AlalayTheme.outline,
+                  ),
+                ),
               ),
             ),
-          ],
-        ),
-      ],
+          ),
+          const Expanded(child: SizedBox.shrink()),
+        ],
+      ),
     );
   }
 }
 
+/// OCR in progress (Reading in the refs): dark, a yellow spinner and
+/// "Binabasa..." in large white text.
 class _Recognizing extends StatelessWidget {
   const _Recognizing();
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(
-          width: 72,
-          height: 72,
-          child: CircularProgressIndicator(strokeWidth: 8),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AlalayTheme.inkDark,
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(
+              width: AlalayTheme.iconDisc,
+              height: AlalayTheme.iconDisc,
+              child: CircularProgressIndicator(
+                strokeWidth: AlalayTheme.borderStrong * 2,
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space24),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                StringsFil.reading,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: AlalayTheme.onPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space12),
+            Row(
+              children: [
+                const Icon(
+                  Icons.wifi_off,
+                  size: 20,
+                  color: AlalayTheme.onDarkMuted,
+                ),
+                const SizedBox(width: AlalayTheme.space8),
+                Flexible(
+                  child: Text(
+                    StringsFil.phoneOnly,
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: AlalayTheme.onDarkMuted),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-        Text(
-          StringsFil.reading,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ],
+      ),
     ),
   );
 }
 
+/// The text read aloud (BasahinRead in the refs): wavy header, the document
+/// with the reading highlight, Ulitin / Mas mabagal / Tigil tiles, and
+/// Magtanong / I-save ito pinned at the bottom.
 class _Showing extends StatelessWidget {
   const _Showing({
     required this.c,
@@ -253,166 +409,253 @@ class _Showing extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final offer = c.dateOffer;
     final pendingSave = c.pendingSave;
-    final smallButton = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, AlalayTheme.minButtonHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-    );
-    // One row at every text size: labels shrink instead of wrapping.
-    Widget control(
-      IconData icon,
-      String label,
-      VoidCallback? onPressed, {
-      ButtonStyle? style,
-    }) => Expanded(
-      child: OutlinedButton(
-        style: style ?? smallButton,
-        onPressed: onPressed,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [Icon(icon), const SizedBox(width: 4), Text(label)],
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeader(
+            title: StringsFil.basahinTitle,
+            trailing: HeaderDisc(
+              icon: Icons.photo_camera_outlined,
+              label: StringsFil.scanAgain,
+              onTap: c.scanAgain,
+            ),
           ),
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Read-aloud controls stay on screen while the text scrolls.
-        Material(
-          color: AlalayTheme.background,
-          elevation: 2,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
+          // Questions that need "Oo" stay pinned in view while the text
+          // scrolls with the reading.
+          if (pendingSave != null)
+            PinnedConfirm(
+              question: ReplyTemplates.confirmSave(pendingSave),
+              onYes: c.confirmSave,
+              onNo: c.rejectSave,
+            )
+          else if (offer != null && !c.reading)
+            PinnedConfirm(
+              question: ReplyTemplates.dateOffer(offer),
+              onYes: c.acceptDateOffer,
+              onNo: c.declineDateOffer,
+            ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(AlalayTheme.gutter),
               children: [
-                control(
-                  Icons.replay,
-                  StringsFil.ulitin,
-                  c.reading ? null : c.ulitin,
+                Row(
+                  children: [
+                    const Icon(Icons.wifi_off, size: 20),
+                    const SizedBox(width: AlalayTheme.space8),
+                    Flexible(
+                      child: Text(StringsFil.phoneOnly, style: text.labelSmall),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                control(
-                  Icons.slow_motion_video,
-                  StringsFil.masMabagal,
-                  c.reading ? null : c.masMabagal,
+                const SizedBox(height: AlalayTheme.space12),
+                HighlightedText(
+                  lines: c.lines,
+                  readingLine: c.readingLine,
+                  wordStart: c.wordStart,
+                  wordEnd: c.wordEnd,
                 ),
-                const SizedBox(width: 6),
-                control(
-                  Icons.stop,
-                  StringsFil.tigil,
-                  c.reading || c.isSpeaking ? c.tigil : null,
-                  style: smallButton.copyWith(
-                    foregroundColor: const WidgetStatePropertyAll(
-                      AlalayTheme.danger,
+                const SizedBox(height: AlalayTheme.space20),
+                _ReadControls(c: c),
+                const SizedBox(height: AlalayTheme.space16),
+                CaptionView(
+                  text: c.caption,
+                  speaking: c.isSpeaking && !c.reading,
+                  onRepeat: c.repeatCaption,
+                  onSlower: c.repeatSlower,
+                ),
+                if (c.heard.isNotEmpty) ...[
+                  const SizedBox(height: AlalayTheme.space16),
+                  UserBubble(text: c.heard),
+                ],
+                const SizedBox(height: AlalayTheme.space20),
+                Text(StringsFil.typeQuestion, style: text.titleSmall),
+                const SizedBox(height: AlalayTheme.space8),
+                TextField(
+                  controller: question,
+                  style: text.bodyLarge,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => onAskTyped(),
+                  decoration: InputDecoration(
+                    hintText: StringsFil.typeQuestion,
+                    suffixIcon: IconButton(
+                      tooltip: StringsFil.ask,
+                      icon: const Icon(Icons.send),
+                      onPressed: onAskTyped,
                     ),
                   ),
+                ),
+                const SizedBox(height: AlalayTheme.space12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text(StringsFil.scanAgain),
+                  onPressed: c.scanAgain,
                 ),
               ],
             ),
           ),
+          _ShowingFooter(c: c, pendingSave: pendingSave != null),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ulitin, Mas mabagal and Tigil as three tiles; Tigil is yellow.
+class _ReadControls extends StatelessWidget {
+  const _ReadControls({required this.c});
+
+  final BasahinController c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _ControlTile(
+          icon: Icons.replay,
+          label: StringsFil.ulitin,
+          onPressed: c.reading ? null : c.ulitin,
         ),
-        // Questions that need "Oo" stay pinned in view while the text
-        // scrolls with the reading.
-        if (pendingSave != null)
-          PinnedConfirm(
-            question: ReplyTemplates.confirmSave(pendingSave),
-            onYes: c.confirmSave,
-            onNo: c.rejectSave,
-          )
-        else if (offer != null && !c.reading)
-          PinnedConfirm(
-            question: ReplyTemplates.dateOffer(offer),
-            onYes: c.acceptDateOffer,
-            onNo: c.declineDateOffer,
-          ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(AlalayTheme.gutter),
+        const SizedBox(width: AlalayTheme.space8),
+        _ControlTile(
+          icon: Icons.speed,
+          label: StringsFil.masMabagal,
+          onPressed: c.reading ? null : c.masMabagal,
+        ),
+        const SizedBox(width: AlalayTheme.space8),
+        _ControlTile(
+          icon: Icons.stop_circle_outlined,
+          label: StringsFil.tigil,
+          primary: true,
+          onPressed: c.reading || c.isSpeaking ? c.tigil : null,
+        ),
+      ],
+    );
+  }
+}
+
+class _ControlTile extends StatelessWidget {
+  const _ControlTile({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
+    );
+    final content = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Icon(icon), Text(label)],
+      ),
+    );
+    const pad = EdgeInsets.symmetric(
+      horizontal: AlalayTheme.space4,
+      vertical: AlalayTheme.space8,
+    );
+    const size = Size(0, AlalayTheme.minButtonHeight * 1.2);
+    return Expanded(
+      child: primary
+          ? ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                shape: shape,
+                padding: pad,
+                minimumSize: size,
+              ),
+              onPressed: onPressed,
+              child: content,
+            )
+          : OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: shape,
+                padding: pad,
+                minimumSize: size,
+                side: const BorderSide(
+                  color: AlalayTheme.outlineSoft,
+                  width: AlalayTheme.borderThin,
+                ),
+              ),
+              onPressed: onPressed,
+              child: content,
+            ),
+    );
+  }
+}
+
+/// "Magtanong" (yellow, mic) and "I-save ito" / "Mali" pinned at the bottom.
+class _ShowingFooter extends StatelessWidget {
+  const _ShowingFooter({required this.c, required this.pendingSave});
+
+  final BasahinController c;
+  final bool pendingSave;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fit(String s) =>
+        FittedBox(fit: BoxFit.scaleDown, child: Text(s, maxLines: 1));
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AlalayTheme.background,
+        border: Border(top: BorderSide(color: AlalayTheme.card)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AlalayTheme.space16),
+          child: Row(
             children: [
-              CaptionView(
-                text: c.caption,
-                speaking: c.isSpeaking && !c.reading,
-                onRepeat: c.repeatCaption,
-                onSlower: c.repeatSlower,
-              ),
-              const SizedBox(height: 12),
-              HighlightedText(
-                lines: c.lines,
-                readingLine: c.readingLine,
-                wordStart: c.wordStart,
-                wordEnd: c.wordEnd,
-              ),
-              const SizedBox(height: 20),
-              if (c.lastSaved != null)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AlalayTheme.danger,
-                    side: const BorderSide(color: AlalayTheme.danger, width: 3),
-                  ),
-                  icon: const Icon(Icons.undo),
-                  label: const Text(StringsFil.mali),
-                  onPressed: c.undoSave,
-                )
-              else
-                ElevatedButton.icon(
+              Expanded(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AlalayTheme.confirm,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AlalayTheme.space12,
+                    ),
                   ),
-                  icon: const Icon(
-                    Icons.bookmark_add,
-                    color: AlalayTheme.onPrimary,
+                  icon: Icon(c.listening ? Icons.hearing : Icons.mic_none),
+                  label: fit(
+                    c.listening ? StringsFil.nakikinig : StringsFil.magtanong,
                   ),
-                  label: const Text(StringsFil.iSaveIto),
-                  onPressed: pendingSave == null ? c.saveDocument : null,
-                ),
-              const SizedBox(height: 20),
-              Text(StringsFil.magtanong, style: text.titleLarge),
-              const SizedBox(height: 8),
-              ElevatedButton.icon(
-                icon: Icon(
-                  c.listening ? Icons.hearing : Icons.mic,
-                  color: AlalayTheme.onPrimary,
-                ),
-                label: Text(
-                  c.listening ? StringsFil.nakikinig : StringsFil.speakQuestion,
-                ),
-                onPressed: c.listening ? null : c.askBySpeech,
-              ),
-              if (c.heard.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  ReplyTemplates.speechTestHeard(c.heard),
-                  style: text.titleMedium,
-                ),
-              ],
-              const SizedBox(height: 12),
-              TextField(
-                controller: question,
-                style: text.bodyLarge,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => onAskTyped(),
-                decoration: const InputDecoration(
-                  labelText: StringsFil.typeQuestion,
+                  onPressed: c.listening ? null : c.askBySpeech,
                 ),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.send),
-                label: const Text(StringsFil.ask),
-                onPressed: onAskTyped,
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.photo_camera),
-                label: const Text(StringsFil.scanAgain),
-                onPressed: c.scanAgain,
+              const SizedBox(width: AlalayTheme.space12),
+              Expanded(
+                child: c.lastSaved != null
+                    ? OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AlalayTheme.space12,
+                          ),
+                        ),
+                        icon: const Icon(Icons.undo),
+                        label: fit(StringsFil.mali),
+                        onPressed: c.undoSave,
+                      )
+                    : OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AlalayTheme.space12,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add),
+                        label: fit(StringsFil.iSaveIto),
+                        onPressed: pendingSave ? null : c.saveDocument,
+                      ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

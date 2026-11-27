@@ -77,7 +77,7 @@ class _HighlightedTextState extends State<HighlightedText> {
               TextSpan(
                 text: text.substring(start, end),
                 style: const TextStyle(
-                  backgroundColor: AlalayTheme.highlight,
+                  backgroundColor: AlalayTheme.accent,
                   fontWeight: FontWeight.w800,
                   decoration: TextDecoration.underline,
                   decorationThickness: 3,
@@ -95,7 +95,7 @@ class _HighlightedTextState extends State<HighlightedText> {
         color: active ? AlalayTheme.highlightPale : null,
         border: Border(
           left: BorderSide(
-            color: active ? AlalayTheme.primary : Colors.transparent,
+            color: active ? AlalayTheme.accent : Colors.transparent,
             width: 6,
           ),
         ),

@@ -20,9 +20,15 @@ void main() {
     final reply = ReplyTemplates.practiceWrong(
       'Sabi ng doktor, bumalik sa Disyembre. Magdala ng resulta. Mag-ayuno.',
     );
-    expect(reply, 'Ayos lang po. Ang itinala ninyo: Sabi ng doktor, bumalik sa Disyembre.');
+    expect(
+      reply,
+      'Ayos lang po. Ang itinala ninyo: Sabi ng doktor, bumalik sa Disyembre.',
+    );
     expect(sentences(reply), lessThanOrEqualTo(3));
-    expect(ReplyTemplates.practiceWrong('mesa'), 'Ayos lang po. Ang itinala ninyo: mesa');
+    expect(
+      ReplyTemplates.practiceWrong('mesa'),
+      'Ayos lang po. Ang itinala ninyo: mesa',
+    );
   });
 
   test('save by default: Lai says what it saved (concept wording)', () {

@@ -5,7 +5,8 @@ import '../../config/theme.dart';
 /// A large, full-width button with an icon, a label and an optional hint.
 ///
 /// Used for the main actions on Home ("Ano ito?", "Magsalita") and in
-/// Setup. Always has a Semantics label for TalkBack.
+/// Setup. Always has a Semantics label for TalkBack. The default fill is the
+/// yellow accent; text and icon colours follow the fill so they stay legible.
 class BigActionButton extends StatelessWidget {
   const BigActionButton({
     super.key,
@@ -13,7 +14,7 @@ class BigActionButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.hint,
-    this.color = AlalayTheme.primary,
+    this.color = AlalayTheme.accent,
     this.height = 140,
   });
 
@@ -27,6 +28,10 @@ class BigActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final fg = AlalayTheme.onColor(color);
+    // A dark disc holds the icon on light fills; a light one on dark fills.
+    final disc = fg == AlalayTheme.ink ? AlalayTheme.inkDark : AlalayTheme.card;
+    final glyph = fg == AlalayTheme.ink ? AlalayTheme.accent : AlalayTheme.ink;
     return Semantics(
       button: true,
       label: hint == null ? label : '$label. $hint',
@@ -39,8 +44,12 @@ class BigActionButton extends StatelessWidget {
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: color,
-              foregroundColor: AlalayTheme.onPrimary,
-              padding: const EdgeInsets.all(20),
+              foregroundColor: fg,
+              elevation: 0,
+              padding: const EdgeInsets.all(AlalayTheme.space16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
+              ),
             ),
             // Icon and label share a row; the hint gets the full width below
             // so large text sizes wrap less.
@@ -50,26 +59,27 @@ class BigActionButton extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 48, color: AlalayTheme.onPrimary),
+                    Container(
+                      width: AlalayTheme.iconDisc,
+                      height: AlalayTheme.iconDisc,
+                      decoration: BoxDecoration(
+                        color: disc,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 36, color: glyph),
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Text(
                         label,
-                        style: textTheme.headlineMedium?.copyWith(
-                          color: AlalayTheme.onPrimary,
-                        ),
+                        style: textTheme.headlineMedium?.copyWith(color: fg),
                       ),
                     ),
                   ],
                 ),
                 if (hint != null) ...[
                   const SizedBox(height: 8),
-                  Text(
-                    hint!,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AlalayTheme.onPrimary,
-                    ),
-                  ),
+                  Text(hint!, style: textTheme.bodyMedium?.copyWith(color: fg)),
                 ],
               ],
             ),
