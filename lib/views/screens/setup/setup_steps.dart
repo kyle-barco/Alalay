@@ -9,6 +9,7 @@ import '../../../models/medicine.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/confirm_card.dart';
+import '../../widgets/option_tile.dart';
 
 /// The body of the current Setup step.
 class SetupStepBody extends StatelessWidget {
@@ -56,37 +57,7 @@ class _ChoiceCard extends StatelessWidget {
       selected: selected,
       label: semanticLabel,
       excludeSemantics: true,
-      child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected ? AlalayTheme.primary : AlalayTheme.outline,
-            width: selected ? 5 : 2,
-          ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AlalayTheme.minButtonHeight,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(child: child),
-                  Icon(
-                    selected ? Icons.check_circle : Icons.circle_outlined,
-                    color: selected ? AlalayTheme.primary : AlalayTheme.outline,
-                    size: 36,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: OptionTile(selected: selected, onTap: onTap, child: child),
     );
   }
 }

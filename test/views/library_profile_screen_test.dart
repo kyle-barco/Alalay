@@ -80,8 +80,12 @@ void main() {
     expect(find.text(StringsFil.lockedTitle), findsOneWidget);
     expect(find.text('salamin, nasa ibabaw ng ref'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), '1234');
-    await tester.tap(find.text(StringsFil.buksan));
+    // The keypad checks the PIN as soon as the fourth digit is pressed.
+    for (final d in '1234'.split('')) {
+      await tester.ensureVisible(find.byKey(ValueKey('pin-$d')));
+      await tester.tap(find.byKey(ValueKey('pin-$d')));
+      await tester.pump();
+    }
     await settle(tester);
     expect(find.text('salamin, nasa ibabaw ng ref'), findsOneWidget);
 

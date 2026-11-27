@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'config/theme.dart';
 import 'controllers/basahin_controller.dart';
 import 'controllers/home_controller.dart';
+import 'controllers/lai_controller.dart';
 import 'controllers/library_controller.dart';
 import 'controllers/paalala_controller.dart';
 import 'controllers/profile_controller.dart';
@@ -219,6 +220,23 @@ class AlalayApp extends StatelessWidget {
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             clock: c.read<Clock>(),
+          ),
+        ),
+        ChangeNotifierProvider<LaiController>(
+          create: (c) => LaiController(
+            memories: c.read<MemoryRepository>(),
+            reminders: c.read<ReminderRepository>(),
+            family: c.read<FamilyRepository>(),
+            settings: c.read<SettingsController>(),
+            paalala: c.read<PaalalaController>(),
+            permissions: c.read<PermissionService>(),
+            speech: c.read<SpeechService>(),
+            calls: c.read<CallService>(),
+            safety: c.read<SafetyRules>(),
+            parser: c.read<OfflineIntentParser>(),
+            clock: c.read<Clock>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
           ),
         ),
         ChangeNotifierProvider<SanayinController>(

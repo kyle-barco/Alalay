@@ -12,7 +12,7 @@ import 'utils/logger.dart';
 ///
 /// A later phase adds Firebase + App Check (AI phase) before `runApp`.
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();  
 
   try {
     final database = await AppDatabase.openEncrypted();

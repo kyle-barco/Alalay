@@ -23,10 +23,15 @@ class PinnedConfirm extends StatelessWidget {
   Widget build(BuildContext context) {
     final questionHeight = MediaQuery.sizeOf(context).height * 0.22;
     return Material(
-      elevation: 6,
-      color: AlalayTheme.highlight,
+      elevation: AlalayTheme.elevationRaised,
+      color: AlalayTheme.background,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        padding: const EdgeInsets.fromLTRB(
+          AlalayTheme.space12,
+          AlalayTheme.space12,
+          AlalayTheme.space12,
+          AlalayTheme.space12,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,8 +45,8 @@ class PinnedConfirm extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            // _AnswerButtons(onYes: onYes, onNo: onNo),
+            const SizedBox(height: AlalayTheme.space12),
+            _AnswerButtons(onYes: onYes, onNo: onNo),
           ],
         ),
       ),
@@ -50,7 +55,8 @@ class PinnedConfirm extends StatelessWidget {
 }
 
 /// The repeat-back question with large "Oo" and "Hindi" buttons.
-/// Nothing changes until "Oo" is pressed.
+/// Nothing changes until "Oo" is pressed. Beige card, yellow "Oo" pill and
+/// an outlined "Hindi" pill, as in the design refs (LaiAsk, FamilyMedOffer).
 class ConfirmCard extends StatelessWidget {
   const ConfirmCard({
     super.key,
@@ -65,69 +71,77 @@ class ConfirmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: AlalayTheme.highlight,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(question, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            // Side by side so both answers stay in view; each label has a
-            // check or cross icon, so meaning never rests on colour alone.
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AlalayTheme.confirm,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: onYes,
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check, color: AlalayTheme.onPrimary),
-                          SizedBox(width: 6),
-                          Text(StringsFil.oo),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AlalayTheme.danger,
-                      side: const BorderSide(
-                        color: AlalayTheme.danger,
-                        width: 3,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: onNo,
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.close),
-                          SizedBox(width: 6),
-                          Text(StringsFil.hindi),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+    return Container(
+      padding: const EdgeInsets.all(AlalayTheme.space16),
+      decoration: BoxDecoration(
+        color: AlalayTheme.card,
+        border: Border.all(
+          color: AlalayTheme.accent,
+          width: AlalayTheme.borderStrong,
         ),
+        borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(question, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AlalayTheme.space16),
+          _AnswerButtons(onYes: onYes, onNo: onNo),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Oo" and "Hindi" side by side so both answers stay in view; each label has
+/// a check or cross icon, so meaning never rests on colour alone.
+class _AnswerButtons extends StatelessWidget {
+  const _AnswerButtons({required this.onYes, required this.onNo});
+
+  final VoidCallback onYes;
+  final VoidCallback onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    const pad = EdgeInsets.symmetric(horizontal: AlalayTheme.space8);
+    return Row(
+      children: [
+        Expanded(
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(padding: pad),
+            onPressed: onYes,
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check),
+                  SizedBox(width: AlalayTheme.space8),
+                  Text(StringsFil.oo),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AlalayTheme.space12),
+        Expanded(
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(padding: pad),
+            onPressed: onNo,
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.close),
+                  SizedBox(width: AlalayTheme.space8),
+                  Text(StringsFil.hindi),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

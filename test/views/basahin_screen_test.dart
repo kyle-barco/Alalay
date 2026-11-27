@@ -27,6 +27,7 @@ void main() {
       database: database,
       settings: AppSettings(setupDone: true, textSize: textSize),
     );
+    await tester.scrollUntilVisible(find.text(StringsFil.anoIto), 200);
     await tester.tap(find.text(StringsFil.anoIto));
     await tester.pumpAndSettle();
     await settle(tester);
@@ -69,7 +70,8 @@ void main() {
         FixedClock(DateTime(2026, 11, 23, 10)),
       ).listPending(),
     );
-    expect(pending, hasLength(1));
+    // A bill offer schedules two reminders: the day before and the due day.
+    expect(pending, hasLength(2));
   });
 
   testWidgets('reading screen does not overflow at the largest text size', (

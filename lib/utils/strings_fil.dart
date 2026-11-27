@@ -17,6 +17,7 @@ abstract final class StringsFil {
   static const String libraryTitle = 'Library';
   static const String laiTitle = 'Lai';
   static const String featuresTitle = 'Mga Gamit';
+  static const String featuresSubtitle = 'Pilin ang gusto ninyong gawin.';
   static const String profileTitle = 'Profile';
   static const String basahinTitle = 'Basahin';
   static const String paalalaTitle = 'Paalala';
@@ -26,9 +27,15 @@ abstract final class StringsFil {
 
   // Home
   static const String anoIto = 'Ano ito?';
-  static const String anoItoHint = 'Ipabasa ang papel, gamot o text';
+  static const String anoItoHint = 'Basahin ito';
+  static const String magsalita = 'Magsalita';
   static const String kausapinSiLai = 'Kausapin si Lai';
-  static const String kausapinHint = 'Magpatanda, magtanong, magpaalala';
+  static const String kausapinHint = kausapinSiLai;
+  static const String greetMorning = 'Magandang umaga po,';
+  static const String greetAfternoon = 'Magandang hapon po,';
+  static const String greetEvening = 'Magandang gabi po,';
+  static const String homeHeadline = 'Ano po ang maitutulong ko?';
+  static const String replayHint = 'Ulitin ang huling sinabi';
   static const String nextReminder = 'Susunod na paalala';
   static const String noReminder = 'Wala pa pong paalala.';
   static const String todayPractice = 'Sanayin ngayon';
@@ -238,4 +245,23 @@ abstract final class StringsFil {
   // Startup error
   static const String startupError =
       'May problema po sa pagbukas ng AlalAi. Pakisara at pakibuksan ulit.';
+
+  // Redesign (assets/design-reference)
+  static const String speakingAloud = 'Binabasa nang malakas';
+  static const String laiStatus = 'Nakahanda · Filipino';
+  static const String pressToSpeak = 'Pindutin para magsalita';
+  static const String narinigKoPo = 'Narinig ko po:';
+  static const String stopsWhenQuiet = 'Hihinto ako kapag tumahimik na kayo.';
+  static const String phoneOnly = 'Sa phone lang binasa';
+  static const String librarySubtitle = 'Sa phone lang ninyo naka-save.';
+  static const String lockSubtitle =
+      'Kayo lang ang makakakita ng inyong mga alaala.';
+  static const String alertMedicine = 'PAALALA SA GAMOT';
+  static const String alertAppointment = 'PAALALA SA PETSA';
+  static const String alertBill = 'PAALALA SA BAYARIN';
+  static const String alertHomeCheck = 'HOME CHECK';
+  static const String alertCustom = 'PAALALA';
+  static const String babala = 'Babala';
+  static const String sanayinSubtitle = '3 maikling tanong · mga 2 minuto';
+  static const String tanongNgSa = 'Tanong';
 }

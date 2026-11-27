@@ -6,6 +6,7 @@ import '../repositories/medicine_repository.dart';
 import '../repositories/practice_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/clock.dart';
+import '../utils/strings_fil.dart';
 
 /// Home: today at a glance (next reminder, today's medicines, whether
 /// today's practice is done). Home only reads; it never speaks on its own.
@@ -33,6 +34,14 @@ class HomeController extends ChangeNotifier {
   bool get practiceDoneToday => _practiceDoneToday;
   bool get loaded => _loaded;
   DateTime get now => _clock.now();
+
+  /// Time-of-day greeting for the Home header.
+  String get greeting {
+    final h = _clock.now().hour;
+    if (h < 12) return StringsFil.greetMorning;
+    if (h < 18) return StringsFil.greetAfternoon;
+    return StringsFil.greetEvening;
+  }
 
   Future<void> load() async {
     final now = _clock.now();
