@@ -109,6 +109,14 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
     await say(ReplyTemplates.listeningSample);
   }
 
+  /// "Itsura ng app": Sistema, Maliwanag or Madilim.
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    final saved = await _settings.setThemeMode(mode);
+    if (!saved) {
+      await say(ReplyTemplates.settingNotSaved, pattern: FeedbackPattern.error);
+    }
+  }
+
   Future<void> setVibration(bool on) => _settings.setVibration(on);
   Future<void> setAutoSave(bool on) => _settings.setAutoSave(on);
   Future<void> setOnlineAi(bool on) => _settings.setOnlineAi(on);

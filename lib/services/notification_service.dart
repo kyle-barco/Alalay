@@ -101,7 +101,7 @@ class FlutterNotificationService implements NotificationService {
     await refreshTimeZone();
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_alalai'),
       ),
       onDidReceiveNotificationResponse: (response) {
         final id = _tapOf(response.payload);

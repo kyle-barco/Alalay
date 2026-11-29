@@ -9,6 +9,7 @@ import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Full-page edit of one saved memory (MemoryEdit-Light.png). Nothing is
 /// written until the senior answers "Oo" to the repeat-back question.
@@ -130,7 +131,7 @@ class _MemoryEditScreenState extends State<MemoryEditScreen> {
                 ],
                 const SizedBox(height: AlalayTheme.space20),
                 const NoteBox(
-                  icon: Icons.lock_outline,
+                  icon: AlalayGlyph.lock,
                   text: StringsFil.itemsNotShared,
                 ),
                 const SizedBox(height: AlalayTheme.space20),
@@ -165,7 +166,7 @@ class _MemoryEditScreenState extends State<MemoryEditScreen> {
                     TextButton(
                       onPressed: () => c.requestDelete(m),
                       style: TextButton.styleFrom(
-                        foregroundColor: AlalayTheme.danger,
+                        foregroundColor: context.colors.danger,
                       ),
                       child: const Text(
                         StringsFil.burahinIto,

@@ -28,6 +28,8 @@ void main() {
       settings: AppSettings(setupDone: true, textSize: textSize),
     );
     await tester.scrollUntilVisible(find.text(StringsFil.anoIto), 200);
+    await tester.ensureVisible(find.text(StringsFil.anoIto));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(StringsFil.anoIto));
     await tester.pumpAndSettle();
     await settle(tester);

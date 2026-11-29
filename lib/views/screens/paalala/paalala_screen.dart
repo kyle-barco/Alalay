@@ -15,7 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/pill_segments.dart';
 import '../../widgets/reminder_rows.dart';
 import '../../widgets/page_header.dart';
-import '../../widgets/motion/phase_switcher.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// The reminder alert (PA-02, PA-03, PA-04): the question in large text, a
 /// spoken and captioned copy, a slow flash, and three big answers.
@@ -35,12 +35,12 @@ class PaalalaScreen extends StatefulWidget {
     ReminderType.custom => StringsFil.alertCustom,
   };
 
-  static IconData alertIcon(ReminderType t) => switch (t) {
-    ReminderType.medicine => Icons.medication_outlined,
-    ReminderType.appointment => Icons.calendar_today_outlined,
-    ReminderType.bill => Icons.receipt_long_outlined,
-    ReminderType.homeCheck => Icons.door_front_door_outlined,
-    ReminderType.custom => Icons.notifications_none,
+  static AlalayGlyph alertIcon(ReminderType t) => switch (t) {
+    ReminderType.medicine => AlalayGlyph.medicine,
+    ReminderType.appointment => AlalayGlyph.calendar,
+    ReminderType.bill => AlalayGlyph.document,
+    ReminderType.homeCheck => AlalayGlyph.door,
+    ReminderType.custom => AlalayGlyph.bell,
   };
 
   @override
@@ -68,19 +68,17 @@ class _PaalalaScreenState extends State<PaalalaScreen> {
   Widget build(BuildContext context) {
     final c = context.watch<PaalalaController>();
     final current = c.current;
-    final upcoming = c.phase == PaalalaPhase.idle || current == null;
-    return PhaseSwitcher(
-      child: upcoming
-          ? _Upcoming(key: const ValueKey('upcoming'), c: c)
-          : _Alert(key: const ValueKey('alert'), c: c, reminder: current),
-    );
+    if (c.phase == PaalalaPhase.idle || current == null) {
+      return _Upcoming(c: c);
+    }
+    return _Alert(c: c, reminder: current);
   }
 }
 
 /// Opened from the menu: the reminder list (PaalalaList-Light.png) with
 /// Ngayon, Gamot and Mga petsa, and a link to Kasaysayan.
 class _Upcoming extends StatelessWidget {
-  const _Upcoming({super.key, required this.c});
+  const _Upcoming({required this.c});
 
   final PaalalaController c;
 
@@ -167,7 +165,7 @@ class _Upcoming extends StatelessWidget {
         return [
           for (final m in list)
             ListCard(
-              icon: Icons.medication_outlined,
+              icon: AlalayGlyph.medicine,
               headline: m.name,
               sub:
                   '${m.times.map((t) => StringsFil.clockLabel(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}'
@@ -204,7 +202,7 @@ class _Upcoming extends StatelessWidget {
 /// screen in a pulsing yellow frame, the kind and time, a yellow disc, the
 /// question as a large caption, then "Oo", "Hindi pa" and "Mamaya na".
 class _Alert extends StatelessWidget {
-  const _Alert({super.key, required this.c, required this.reminder});
+  const _Alert({required this.c, required this.reminder});
 
   final PaalalaController c;
   final Reminder reminder;
@@ -216,7 +214,7 @@ class _Alert extends StatelessWidget {
         c.phase == PaalalaPhase.asking || c.phase == PaalalaPhase.listening;
     const disc = AlalayTheme.iconDisc * 1.4;
     return Scaffold(
-      backgroundColor: AlalayTheme.inkDark,
+      backgroundColor: context.colors.inkDark,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AlalayTheme.space12),
@@ -256,14 +254,14 @@ class _Alert extends StatelessWidget {
                               color: AlalayTheme.accent,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AlalayTheme.cardDark,
+                                color: context.colors.cardDark,
                                 width: AlalayTheme.space8,
                               ),
                             ),
-                            child: Icon(
+                            child: AlalayIcon(
                               PaalalaScreen.alertIcon(reminder.type),
                               size: 44,
-                              color: AlalayTheme.ink,
+                              color: AlalayTheme.onAccent,
                             ),
                           ),
                         ),
@@ -285,7 +283,7 @@ class _Alert extends StatelessWidget {
                                   ),
                             textAlign: TextAlign.center,
                             style: text.labelSmall?.copyWith(
-                              color: AlalayTheme.onDarkSoft,
+                              color: context.colors.onDarkSoft,
                             ),
                           ),
                         ],
@@ -308,7 +306,7 @@ class _Alert extends StatelessWidget {
                         )
                       : _BigButton(
                           label: StringsFil.isara,
-                          icon: Icons.close,
+                          icon: AlalayGlyph.close,
                           onPressed: () => Navigator.of(context).maybePop(),
                         ),
                 ),
@@ -341,7 +339,7 @@ class _Answers extends StatelessWidget {
       children: [
         _BigButton(
           label: StringsFil.oo,
-          icon: Icons.check,
+          icon: AlalayGlyph.check,
           onPressed: () => onAnswer(ReminderAnswer.oo),
         ),
         gap,
@@ -360,7 +358,7 @@ class _Answers extends StatelessWidget {
         gap,
         _BigButton(
           label: listening ? StringsFil.nakikinig : StringsFil.speakQuestion,
-          icon: Icons.mic_none,
+          icon: AlalayGlyph.mic,
           outlined: true,
           onPressed: listening ? null : onListen,
         ),
@@ -380,7 +378,7 @@ class _BigButton extends StatelessWidget {
   });
 
   final String label;
-  final IconData? icon;
+  final AlalayGlyph? icon;
   final VoidCallback? onPressed;
   final bool outlined;
 
@@ -395,7 +393,7 @@ class _BigButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon),
+            AlalayIcon(icon!),
             const SizedBox(width: AlalayTheme.space8),
           ],
           Text(label),
@@ -413,10 +411,7 @@ class _BigButton extends StatelessWidget {
                 padding: pad,
                 foregroundColor: AlalayTheme.onPrimary,
                 backgroundColor: Colors.transparent,
-                side: const BorderSide(
-                  color: AlalayTheme.onDarkMuted,
-                  width: 1,
-                ),
+                side: BorderSide(color: context.colors.onDarkMuted, width: 1),
               ),
               onPressed: onPressed,
               child: content,
@@ -448,27 +443,21 @@ class _FrameState extends State<_Frame> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 1200),
   );
 
-  // The pulse runs only while the alert is active and the device allows
-  // motion; otherwise the controller is stopped, not just ignored.
-  void _syncPulse() {
-    final run = widget.active && !MediaQuery.disableAnimationsOf(context);
-    if (run && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (!run && _pulse.isAnimating) {
-      _pulse.stop();
-    }
-  }
-
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncPulse();
+  void initState() {
+    super.initState();
+    if (widget.active) _pulse.repeat(reverse: true);
   }
 
   @override
   void didUpdateWidget(_Frame old) {
     super.didUpdateWidget(old);
-    _syncPulse();
+    if (widget.active == old.active) return;
+    if (widget.active) {
+      _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
+    }
   }
 
   @override

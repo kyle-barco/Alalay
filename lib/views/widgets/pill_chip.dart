@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
-import 'motion/motion.dart';
-import 'motion/press_scale.dart';
 
 /// Selectable chip from the design refs (Library filters, MedEdit purposes,
 /// MemoryEdit "Uri"): white with a soft border; yellow with an ink border
@@ -26,36 +24,37 @@ class PillChip extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: PressScale(
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Center(
-              child: AnimatedContainer(
-                duration: Motion.duration(context),
-                curve: AlalayTheme.motionCurve,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AlalayTheme.space16,
-                  vertical: AlalayTheme.space8,
-                ),
-                decoration: ShapeDecoration(
-                  color: selected ? AlalayTheme.accent : AlalayTheme.surface,
-                  shape: StadiumBorder(
-                    side: BorderSide(
-                      color: selected
-                          ? AlalayTheme.ink
-                          : AlalayTheme.outlineSoft,
-                      width: selected ? AlalayTheme.borderThin : 1,
-                    ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AlalayTheme.space16,
+                vertical: AlalayTheme.space8,
+              ),
+              decoration: ShapeDecoration(
+                color: selected
+                    ? AlalayTheme.accent
+                    : Theme.of(context).brightness == Brightness.dark
+                    ? context.colors.card
+                    : context.colors.surface,
+                shape: StadiumBorder(
+                  side: BorderSide(
+                    color: selected
+                        ? context.colors.selectedEdge
+                        : context.colors.outlineSoft,
+                    width: selected ? AlalayTheme.borderThin : 1,
                   ),
                 ),
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
+              ),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? AlalayTheme.onAccent : context.colors.ink,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ),

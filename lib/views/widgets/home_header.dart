@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_icons.dart';
 import 'alalay_logo.dart';
 import 'page_header.dart';
 
-/// Dark gradient header of Home: logo, speaker disc, greeting, headline and
-/// a curved cream edge.
+/// Dark header of Home: logo, speaker disc, greeting, headline and the
+/// shared wave (Home-Light / Home-Dark).
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.greeting});
 
@@ -20,57 +21,44 @@ class HomeHeader extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: scaler),
-      child: ClipPath(
-        clipper: const WaveClipper(),
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AlalayTheme.headerHeight,
+      child: HeaderSurface(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AlalayTheme.gutterWide,
+            AlalayTheme.headerTop,
+            AlalayTheme.gutterWide,
+            AlalayTheme.homeHeaderBottom,
           ),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [
-                AlalayTheme.headerGradientStart,
-                AlalayTheme.headerGradientEnd,
-              ],
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AlalayTheme.gutterWide,
-                AlalayTheme.space20,
-                AlalayTheme.gutterWide,
-                AlalayTheme.headerCurve + AlalayTheme.space8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(
+                height: AlalayTheme.headerBar,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    AlalayLogo(size: AlalayTheme.homeLogo),
+                    _SpeakerDisc(),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [AlalayLogo(), _SpeakerDisc()],
-                  ),
-                  const SizedBox(height: AlalayTheme.space16),
-                  Text(
-                    greeting,
-                    style: text.bodyMedium?.copyWith(
-                      color: AlalayTheme.onDarkMuted,
-                    ),
-                  ),
-                  Text(
-                    StringsFil.homeHeadline,
-                    style: text.headlineMedium?.copyWith(
-                      color: AlalayTheme.onPrimary,
-                      fontWeight: FontWeight.w400,
-                      height: 1.15,
-                    ),
-                  ),
-                ],
+              const SizedBox(height: AlalayTheme.space16),
+              Text(
+                greeting,
+                style: text.bodyLarge?.copyWith(
+                  fontSize: AlalayTheme.greeting,
+                  color: context.colors.onDarkMuted,
+                ),
               ),
-            ),
+              const SizedBox(height: AlalayTheme.space4),
+              Text(
+                StringsFil.homeHeadline,
+                style: text.displaySmall?.copyWith(
+                  color: AlalayTheme.onPrimary,
+                  height: 1.2,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -83,22 +71,6 @@ class _SpeakerDisc extends StatelessWidget {
   const _SpeakerDisc();
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: AlalayTheme.discSm,
-      height: AlalayTheme.discSm,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: AlalayTheme.onPrimary.withValues(alpha: 0.4),
-          width: AlalayTheme.borderThin,
-        ),
-      ),
-      child: const Icon(
-        Icons.volume_up_outlined,
-        size: 22,
-        color: AlalayTheme.onPrimary,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const HeaderDisc(icon: AlalayGlyph.volume);
 }

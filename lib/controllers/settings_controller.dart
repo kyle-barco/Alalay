@@ -6,6 +6,7 @@ import '../models/app_settings.dart';
 import '../repositories/settings_repository.dart';
 import '../services/feedback_service.dart';
 import '../services/tts_service.dart';
+import '../utils/logger.dart';
 
 /// App-wide settings (text size, voice, vibration, language). Provided at
 /// the app root because every screen reads text size and voice speed.
@@ -26,6 +27,7 @@ class SettingsController extends ChangeNotifier {
   final TtsService _tts;
   final FeedbackService _feedback;
   AppSettings _settings;
+  bool _disposed = false;
 
   AppSettings get settings => _settings;
   double get textScale => _settings.textSize;
@@ -35,7 +37,7 @@ class SettingsController extends ChangeNotifier {
   Future<void> reload() async {
     _settings = await _repository.load();
     await _apply();
-    notifyListeners();
+    _notify();
   }
 
   /// Saves any change made with [AppSettings.copyWith].
@@ -44,7 +46,7 @@ class SettingsController extends ChangeNotifier {
     await _repository.save(next);
     _settings = next;
     await _apply();
-    notifyListeners();
+    _notify();
   }
 
   Future<void> setTextSize(double value) => update(
@@ -87,6 +89,28 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setPracticeTime(int hour, int minute) =>
       update((s) => s.copyWith(practiceHour: hour, practiceMinute: minute));
+
+  /// "Itsura ng app". Returns false (and keeps the old look) when the
+  /// setting cannot be saved.
+  Future<bool> setThemeMode(AppThemeMode mode) async {
+    try {
+      await update((s) => s.copyWith(themeMode: mode));
+      return true;
+    } on Object catch (e, st) {
+      AppLogger.error('Theme mode not saved', e, st);
+      return false;
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   Future<void> _apply() async {
     _feedback.enabled = _settings.vibrationEnabled;

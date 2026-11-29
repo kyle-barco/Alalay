@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_icons.dart';
 
 /// Shown instead of the Library or Pamilya on a shared phone until the
 /// fingerprint or the PIN is given (Lock in the design refs): four dots and
@@ -79,9 +80,9 @@ class _LockGateState extends State<LockGate> {
                   height: AlalayTheme.space16,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: i < _pin.length ? AlalayTheme.inkDark : null,
+                    color: i < _pin.length ? context.colors.inkDark : null,
                     border: Border.all(
-                      color: AlalayTheme.inkDark,
+                      color: context.colors.inkDark,
                       width: AlalayTheme.borderThin,
                     ),
                   ),
@@ -110,7 +111,7 @@ class _LockGateState extends State<LockGate> {
                 label: StringsFil.unlockFingerprint,
                 flat: true,
                 onTap: widget.onFingerprint,
-                child: const Icon(Icons.fingerprint, size: 36),
+                child: const AlalayIcon(AlalayGlyph.fingerprint, size: 36),
               )
             else
               const SizedBox.shrink(),
@@ -169,7 +170,7 @@ class _Key extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: flat ? Colors.transparent : AlalayTheme.card,
+        color: flat ? Colors.transparent : context.colors.card,
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'alalay_icons.dart';
 
-/// Charcoal header with a curved cream edge: round back button, small
-/// title, optional large heading and subtitle (PageHeader in the design refs).
+/// Charcoal header with a curved edge: round back button, small title,
+/// optional large heading and subtitle (PageHeader in the design refs).
 ///
 /// [leading] replaces the back button (Lai's avatar); [caption] is a small
 /// line under the title ("Nakahanda · Filipino").
+///
+/// Layout measured from the refs: 48 dp discs 18 dp from the top (inside a
+/// 64 dp tap slot), a 30 dp heading, a 15 dp subtitle and the shared wave.
 class PageHeader extends StatelessWidget {
   const PageHeader({
     super.key,
@@ -21,6 +25,7 @@ class PageHeader extends StatelessWidget {
     this.showBack = true,
     this.bottom,
     this.footer,
+    this.rowLeading,
   });
 
   final String title;
@@ -41,9 +46,18 @@ class PageHeader extends StatelessWidget {
   /// Shown under the subtitle, e.g. the Library search field.
   final Widget? footer;
 
+  /// Replaces the heading in the top row of a tab root (Profile's avatar and
+  /// name), so it sits left of the speaker disc like Home's logo.
+  final Widget? rowLeading;
+
+  /// The 64 dp tap slot is 8 dp wider than the 48 dp disc on each side.
+  static const double _slotInset =
+      (AlalayTheme.minButtonHeight - AlalayTheme.headerBar) / 2;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final c = context.colors;
     // Decoration around the title: capped so the content below stays on screen.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final canBack = showBack && Navigator.of(context).canPop();
@@ -51,148 +65,175 @@ class PageHeader extends StatelessWidget {
         leading ??
         (canBack
             ? HeaderDisc(
-                icon: Icons.chevron_left,
+                icon: AlalayGlyph.chevronLeft,
                 label: MaterialLocalizations.of(context).backButtonTooltip,
                 onTap: () => Navigator.of(context).maybePop(),
               )
             : null);
     const slot = AlalayTheme.minButtonHeight;
+    // Discs sit 24 dp from the edge, so their 64 dp slots start at 16 and
+    // text lines up with the disc edge.
+    const outer = AlalayTheme.gutterWide - _slotInset;
+    const textInset = _slotInset;
+    // Tab roots (Library, Mga Gamit, Profile): the heading sits in the top
+    // row, left of the speaker disc, like the logo on Home.
+    final tabRoot =
+        title.isEmpty &&
+        lead == null &&
+        (heading != null || rowLeading != null);
+    final hasBody =
+        heading != null || subtitle != null || footer != null || bottom != null;
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: scaler),
-      child: ClipPath(
-        clipper: const WaveClipper(),
-        child: Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [
-                AlalayTheme.headerGradientStart,
-                AlalayTheme.headerGradientEnd,
-              ],
-            ),
+      child: HeaderSurface(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            outer,
+            AlalayTheme.headerTop - _slotInset,
+            outer,
+            hasBody || tabRoot
+                ? AlalayTheme.headerBottom
+                : AlalayTheme.headerBottomRow,
           ),
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AlalayTheme.space8,
-                AlalayTheme.space4,
-                AlalayTheme.space8,
-                AlalayTheme.headerCurve + AlalayTheme.space8,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Tab roots (Library, Mga Gamit) have no title row at all.
-                  if (title.isEmpty && lead == null && trailing == null)
-                    const SizedBox(height: AlalayTheme.minButtonHeight)
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: slot),
-                      child: Row(
-                        children: [
-                          if (lead != null || centerTitle)
-                            SizedBox(width: slot, height: slot, child: lead),
-                          if (!centerTitle && lead == null)
-                            const SizedBox(width: AlalayTheme.space12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: centerTitle
-                                  ? CrossAxisAlignment.center
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title,
-                                  textAlign: centerTitle
-                                      ? TextAlign.center
-                                      : TextAlign.start,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.titleSmall?.copyWith(
-                                    color: AlalayTheme.onPrimary,
-                                  ),
-                                ),
-                                if (caption != null)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (captionDot) ...[
-                                        const _StatusDot(),
-                                        const SizedBox(
-                                          width: AlalayTheme.space4 + 2,
-                                        ),
-                                      ],
-                                      Flexible(
-                                        child: Text(
-                                          caption!,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: text.labelSmall?.copyWith(
-                                            color: AlalayTheme.onDarkMuted,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Tab roots (Library, Mga Gamit) have only the trailing disc.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: slot),
+                child: Row(
+                  children: [
+                    if (tabRoot)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            left: textInset,
+                            right: AlalayTheme.space8,
                           ),
-                          SizedBox(width: slot, height: slot, child: trailing),
-                        ],
-                      ),
-                    ),
-                  if (bottom != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AlalayTheme.space12,
-                      ),
-                      child: bottom,
-                    ),
-                  if (heading != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AlalayTheme.space12,
-                        AlalayTheme.space8,
-                        AlalayTheme.space12,
-                        0,
-                      ),
-                      child: Text(
-                        heading!,
-                        style: text.headlineMedium?.copyWith(
-                          color: AlalayTheme.onPrimary,
-                          fontWeight: FontWeight.w500,
+                          child:
+                              rowLeading ??
+                              Text(
+                                heading!,
+                                style: text.displaySmall?.copyWith(
+                                  color: AlalayTheme.onPrimary,
+                                  height: 1.2,
+                                ),
+                              ),
+                        ),
+                      )
+                    else ...[
+                      if (lead != null || centerTitle)
+                        SizedBox(width: slot, height: slot, child: lead),
+                      if (!centerTitle && lead == null)
+                        const SizedBox(width: textInset),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: centerTitle
+                              ? CrossAxisAlignment.center
+                              : CrossAxisAlignment.start,
+                          children: [
+                            if (title.isNotEmpty)
+                              Text(
+                                title,
+                                textAlign: centerTitle
+                                    ? TextAlign.center
+                                    : TextAlign.start,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    (centerTitle
+                                            ? text.titleMedium?.copyWith(
+                                                fontSize:
+                                                    AlalayTheme.headerTitle,
+                                              )
+                                            : text.titleLarge)
+                                        ?.copyWith(
+                                          color: AlalayTheme.onPrimary,
+                                        ),
+                              ),
+                            if (caption != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (captionDot) ...[
+                                    const _StatusDot(),
+                                    const SizedBox(
+                                      width: AlalayTheme.space4 + 2,
+                                    ),
+                                  ],
+                                  Flexible(
+                                    child: Text(
+                                      caption!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.bodySmall?.copyWith(
+                                        color: c.onDarkMuted,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AlalayTheme.space12,
-                        AlalayTheme.space4,
-                        AlalayTheme.space12,
-                        0,
+                    ],
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: slot,
+                        minHeight: slot,
                       ),
-                      child: Text(
-                        subtitle!,
-                        style: text.bodySmall?.copyWith(
-                          color: AlalayTheme.onDarkMuted,
-                        ),
-                      ),
+                      child: trailing,
                     ),
-                  if (footer != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AlalayTheme.space12,
-                        AlalayTheme.space12,
-                        AlalayTheme.space12,
-                        0,
-                      ),
-                      child: footer,
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              if (bottom != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: textInset),
+                  child: bottom,
+                ),
+              if (heading != null && !tabRoot)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    textInset,
+                    AlalayTheme.space12,
+                    textInset,
+                    0,
+                  ),
+                  child: Text(
+                    heading!,
+                    style: text.displaySmall?.copyWith(
+                      color: AlalayTheme.onPrimary,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              if (subtitle != null)
+                Padding(
+                  // Under a tab root's row the 64 dp tap slot already leaves
+                  // 8 dp below the discs.
+                  padding: EdgeInsets.fromLTRB(
+                    textInset,
+                    tabRoot ? 0 : AlalayTheme.space4,
+                    textInset,
+                    0,
+                  ),
+                  child: Text(
+                    subtitle!,
+                    style: text.bodyMedium?.copyWith(color: c.onDarkMuted),
+                  ),
+                ),
+              if (footer != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    textInset,
+                    title.isEmpty ? AlalayTheme.space12 : AlalayTheme.space16,
+                    textInset,
+                    0,
+                  ),
+                  child: footer,
+                ),
+            ],
           ),
         ),
       ),
@@ -200,13 +241,45 @@ class PageHeader extends StatelessWidget {
   }
 }
 
+/// The dark header fill with the shared bottom wave: a gradient in light,
+/// flat grey with a thin edge line in dark. Respects the status bar.
+class HeaderSurface extends StatelessWidget {
+  const HeaderSurface({super.key, required this.child, this.minHeight = 0});
+
+  final Widget child;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return CustomPaint(
+      foregroundPainter: _WaveEdgePainter(c.headerEdge),
+      child: ClipPath(
+        clipper: const WaveClipper(),
+        child: Container(
+          width: double.infinity,
+          constraints: BoxConstraints(minHeight: minHeight),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [c.headerGradientStart, c.headerGradientEnd],
+            ),
+          ),
+          child: SafeArea(bottom: false, child: child),
+        ),
+      ),
+    );
+  }
+}
+
 /// Round header button: outlined white on charcoal, or filled yellow when
-/// [filled]. The tap area is the full 64 dp slot; the disc is smaller.
+/// [filled]. The tap area is the full 64 dp slot; the disc is 48 dp.
 /// Without [onTap] it is decorative (Lai's avatar).
 class HeaderDisc extends StatelessWidget {
   const HeaderDisc({
     super.key,
-    this.icon = Icons.circle,
+    this.icon = AlalayGlyph.stop,
     this.child,
     this.label,
     this.onTap,
@@ -214,7 +287,7 @@ class HeaderDisc extends StatelessWidget {
     this.light = false,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
 
   /// Replaces [icon] (Lai's speech-bubble mark).
   final Widget? child;
@@ -227,10 +300,15 @@ class HeaderDisc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The disc and its icon grow with the text size (up to 1.3x, so the
+    // header still fits).
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: AlalayTheme.headerScaleMax);
     final disc = Center(
       child: Container(
-        width: AlalayTheme.headerBar,
-        height: AlalayTheme.headerBar,
+        width: scaler.scale(AlalayTheme.headerBar),
+        height: scaler.scale(AlalayTheme.headerBar),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: filled
@@ -242,15 +320,17 @@ class HeaderDisc extends StatelessWidget {
               ? null
               : Border.all(
                   color: AlalayTheme.onPrimary.withValues(alpha: 0.4),
-                  width: AlalayTheme.borderThin,
+                  width: 1,
                 ),
         ),
         child:
             child ??
-            Icon(
+            AlalayIcon(
               icon,
-              size: 24,
-              color: filled || light ? AlalayTheme.ink : AlalayTheme.onPrimary,
+              size: scaler.scale(AlalayTheme.headerGlyph),
+              color: filled || light
+                  ? AlalayTheme.onAccent
+                  : AlalayTheme.onPrimary,
             ),
       ),
     );
@@ -260,6 +340,72 @@ class HeaderDisc extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: InkResponse(onTap: onTap, child: disc),
+    );
+  }
+}
+
+/// Yellow icon disc and a heading, for the left of a tab root's top row
+/// (Library, Mga Gamit, Profile). The disc and icon grow with the text size.
+class HeaderIdentity extends StatelessWidget {
+  const HeaderIdentity({
+    super.key,
+    required this.label,
+    this.glyph,
+    this.initials,
+  }) : assert(glyph != null || initials != null);
+
+  final String label;
+  final AlalayGlyph? glyph;
+
+  /// Shown instead of [glyph] when the senior's name is known.
+  final String? initials;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: AlalayTheme.headerScaleMax);
+    final disc = scaler.scale(AlalayTheme.headerIdentity);
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: Container(
+            width: disc,
+            height: disc,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AlalayTheme.accent,
+              shape: BoxShape.circle,
+            ),
+            child: initials != null
+                ? Text(
+                    initials!,
+                    style: text.titleLarge?.copyWith(
+                      color: AlalayTheme.onAccent,
+                    ),
+                  )
+                : AlalayIcon(
+                    glyph!,
+                    size: scaler.scale(AlalayTheme.headerIdentityGlyph),
+                    color: AlalayTheme.onAccent,
+                  ),
+          ),
+        ),
+        const SizedBox(width: AlalayTheme.space12),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              label,
+              style: text.headlineMedium?.copyWith(
+                color: AlalayTheme.onPrimary,
+                fontWeight: FontWeight.w400,
+                height: 1.2,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -283,28 +429,61 @@ class _StatusDot extends StatelessWidget {
   );
 }
 
-/// Cuts a soft curve out of the bottom edge so the page shows through.
+/// Cuts the refs' bottom wave out of the header so the page shows through.
+///
+/// Copied from the SVG path shared by every header (291.54 units wide):
+/// from 15.9 dp above the bottom on the left, dipping to 31.8 dp, rising to
+/// 2 dp and ending 23.9 dp above the bottom on the right.
 class WaveClipper extends CustomClipper<Path> {
   const WaveClipper();
 
-  @override
-  Path getClip(Size size) {
-    const c = AlalayTheme.headerCurve;
-    final y = size.height - c;
-    return Path()
-      ..lineTo(0, y)
+  static Path wave(Size size, {bool closed = true}) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()..moveTo(0, h - 15.9);
+    path
       ..cubicTo(
-        size.width * 0.35,
-        y - c * 0.8,
-        size.width * 0.7,
-        y + c * 0.9,
-        size.width,
-        y - c * 0.2,
+        0.1795 * w,
+        h - 31.8,
+        0.3282 * w,
+        h - 31.8,
+        0.5077 * w,
+        h - 17.9,
       )
-      ..lineTo(size.width, 0)
-      ..close();
+      ..cubicTo(0.6872 * w, h - 4.0, 0.8410 * w, h - 2.0, w, h - 23.9);
+    if (closed) {
+      path
+        ..lineTo(w, 0)
+        ..lineTo(0, 0)
+        ..close();
+    }
+    return path;
   }
 
   @override
+  Path getClip(Size size) => wave(size);
+
+  @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _WaveEdgePainter extends CustomPainter {
+  const _WaveEdgePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (color.a == 0) return;
+    canvas.drawPath(
+      WaveClipper.wave(size, closed: false),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AlalayTheme.borderThin,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WaveEdgePainter old) => old.color != color;
 }
