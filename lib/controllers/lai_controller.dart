@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../config/app_config.dart';
+import '../config/prompts.dart';
 import '../models/memory.dart';
 import '../models/parsed_intent.dart';
 import '../models/reminder.dart';
@@ -7,6 +9,8 @@ import '../models/validation_exception.dart';
 import '../repositories/family_repository.dart';
 import '../repositories/memory_repository.dart';
 import '../repositories/reminder_repository.dart';
+import '../services/ai/ai_service.dart';
+import '../services/ai/null_ai_service.dart';
 import '../services/call_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
@@ -84,12 +88,14 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     required this._clock,
     required this.tts,
     required this.feedback,
+    this.ai = const NullAiService(),
   });
 
   @override
   final TtsService tts;
   @override
   final FeedbackService feedback;
+  final AiService ai;
   final MemoryRepository _memories;
   final ReminderRepository _reminders;
   final FamilyRepository _family;
@@ -221,7 +227,36 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
 
     final now = _clock.now();
-    final intent = _parser.parse(text, now: now);
+
+    // Prepare context turns for AI multi-turn follow-ups (CH-06)
+    final historyTurns = <String>[];
+    for (final m
+        in _messages.reversed
+            .take(AppConfig.chatContextTurns * 2)
+            .toList()
+            .reversed) {
+      if (m.isUser) {
+        historyTurns.add('Senior: ${m.text}');
+      } else {
+        historyTurns.add('Alalay: ${m.text}');
+      }
+    }
+
+    // Try AI intent extraction first if online AI is enabled
+    ParsedIntent? intent;
+    if (_settings.settings.onlineAi) {
+      try {
+        intent = await ai.extractIntent(
+          IntentRequest(transcript: text, now: now, history: historyTurns),
+        );
+      } catch (_) {
+        intent = null;
+      }
+    }
+
+    // Fall back to offline parser if AI returns null or times out (CH-12, CC-07)
+    intent ??= _parser.parse(text, now: now);
+
     _pending = null;
     safeNotify();
     switch (intent.intent) {
@@ -241,6 +276,15 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
+        if (_settings.settings.onlineAi) {
+          try {
+            final reply = await ai.phraseEverydayReply(text);
+            if (reply != null && reply.trim().isNotEmpty) {
+              await _lai(reply);
+              return;
+            }
+          } catch (_) {}
+        }
         return _lai(ReplyTemplates.needInternet);
       case IntentType.openScreen:
         final screen = intent.screen;
