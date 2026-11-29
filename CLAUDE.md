@@ -133,7 +133,7 @@ AlalayTheme.highlight        // 0xFFFFE066 (reading highlight)
 AlalayTheme.ink / .background / .surface / .outline
 ```
 
-Text styles come from `AlalayTheme.textTheme`. The app applies a global `textScaler` from `SettingsController.textScale` (default 1.3×, range 1.0–2.2×) — all layout must handle large text without overflow.
+Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, range 1.0–2.2×; Setup and Settings offer 1.0 / 1.4 / 2.0) — all layout must handle large text without overflow.
 
 **All UI strings live in `StringsFil` (`lib/utils/strings_fil.dart`).** Never hardcode Filipino labels inline.  
 **All TTS/spoken strings live in `ReplyTemplates` (`lib/utils/reply_templates.dart`).** Never hardcode spoken text inline.
@@ -144,7 +144,9 @@ Text styles come from `AlalayTheme.textTheme`. The app applies a global `textSca
 |---|---|
 | `BigActionButton` | Primary actions; full-width, 140px default height, 48px icon |
 | `ConfirmCard` | Inline yes/no confirmation (embedded in scroll) |
-| `PinnedConfirm` | Yes/no pinned above scroll — **`_AnswerButtons` currently commented out (confirm_card.dart:44); verify before use** |
+| `PinnedConfirm` | Yes/no pinned above scroll |
+| `StackedAnswers` | Oo / Hindi stacked full width inside the chat (Lai) |
+| `ListCard`, `ListRow`, `TagPill`, `PillChip`, `PillSegments` | Beige cards, flat rows with divider, status pills, filter chips, 3-way pickers |
 | `CaptionView` | Shows last spoken text with Ulitin/Mas mabagal buttons |
 | `HighlightedText` | OCR document display with per-word TTS highlighting |
 | `LockGate` | PIN + fingerprint unlock UI |
@@ -176,8 +178,11 @@ Named routes, no GoRouter. All routes defined in `AppRoutes` (`lib/routes/app_ro
 /           → MainShell     (5-tab IndexedStack)
 /basahin    → BasahinScreen
 /paalala    → PaalalaScreen (optional int reminder-id route argument; used by notification taps)
-/sanayin    → ComingSoonScreen (Sprint 2)
-/pamilya    → ComingSoonScreen (Sprint 2)
+/sanayin    → SanayinScreen
+/pamilya    → PamilyaScreen (saved contact + urgent-alert switch; no pairing yet)
+/settings   → SettingsScreen (opened from Profile)
+/kasaysayan → KasaysayanScreen (reminder history; opened from the Paalala list)
+/memory-edit → MemoryEditScreen (Memory argument; opened from a Library row)
 /researcher → ComingSoonScreen (Sprint 2)
 ```
 
@@ -187,7 +192,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v3 (10 tables). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v5 (10 tables; v5 adds `settings.senior_name`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`.
 
@@ -313,6 +318,8 @@ Before implementing a new feature:
 2. Check `app.dart` for how existing DI is wired; follow the same pattern.
 3. Check `AlalayTheme`, `StringsFil`, `ReplyTemplates` for existing tokens/strings before defining new ones.
 
+Visual check: `flutter test test/visual --dart-define=RENDER_OUT=<dir>` renders screens at 390×844 for comparison with `assets/design-reference/png/Light/` (opt-in; see `PLAN/ui-redesign/`).
+
 After implementing:
 1. Run `flutter analyze` and `flutter test`.
 2. Confirm no inline colors, hardcoded strings, or `DateTime.now()` calls.
@@ -337,7 +344,7 @@ Every feature is planned in `PLAN/` before it is built. **Read [PLAN/README.md](
 
 Do not implement these without a feature plan (see [PLAN/README.md](PLAN/README.md)):
 - `LaiScreen` (`/lai`) — stub, no controller; conversational AI, needs Firebase initialization
-- `/sanayin`, `/pamilya`, `/researcher` — routed to `ComingSoonScreen` (no dedicated screen classes yet). Researcher is meant to unlock via 7 taps on the version label in `ProfileController`.
+- `/researcher` — routed to `ComingSoonScreen` (no dedicated screen class yet). Pairing and sharing with a family app (the Fam*, PairCode and UrgentSeen/Sent refs) need a server and are not built. Researcher is meant to unlock via 7 taps on the version label in `ProfileController`.
 - `FeaturesScreen` (`/features`) is a launcher tab with buttons into Basahin/Paalala/Sanayin/Pamilya, not a stub.
 
 Paalala (reminders, `NotificationService`, notification-tap routing via `AppRoutes.navigatorKey`) is built; see `PLAN/paalala/AI_HANDOFF.md`.
@@ -360,5 +367,4 @@ Paalala (reminders, `NotificationService`, notification-tap routing via `AppRout
 
 ## Known issues
 
-- **`PinnedConfirm._AnswerButtons` commented out** (`lib/views/widgets/confirm_card.dart:44`): the pinned confirm widget renders a question with no answer buttons. Verify before using `PinnedConfirm` in any new screen.
 - **Firebase not wired**: packages installed but `Firebase.initializeApp()` is not called and config files are absent. Any Firebase API call will crash at runtime.

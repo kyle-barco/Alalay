@@ -85,7 +85,7 @@ void main() {
     await tester.pump();
     final button = tester.widget<ElevatedButton>(
       find.ancestor(
-        of: find.text(StringsFil.simulan),
+        of: find.text(StringsFil.ctaHome),
         matching: find.byType(ElevatedButton),
       ),
     );
@@ -93,7 +93,7 @@ void main() {
 
     c.setConsent(true);
     await tester.pump();
-    await tester.tap(find.text(StringsFil.simulan));
+    await tester.tap(find.text(StringsFil.ctaHome));
     await settle(tester);
     await tester.pumpAndSettle();
     expect(find.text(StringsFil.anoIto), findsOneWidget); // Home
@@ -108,7 +108,6 @@ void main() {
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);
-    await tester.runAsync(c.next); // consent
     await tester.runAsync(c.next); // phone
     await tester.pump();
     await tester.ensureVisible(
@@ -132,29 +131,28 @@ void main() {
     expect(c.canProceed, isTrue);
   });
 
-  testWidgets('the reading check shows five sizes and applies the choice '
+  testWidgets('the reading check shows three sizes and applies the choice '
       '(SU-02)', (tester) async {
     await pumpAlalay(tester, database: database, settings: const AppSettings());
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);
-    await tester.runAsync(c.next); // consent
     await tester.runAsync(c.next); // phone
     await tester.runAsync(c.next); // reading
     await tester.pump();
     expect(c.step, SetupStep.reading);
     expect(
       find.text(StringsFil.readingSample, skipOffstage: false),
-      findsNWidgets(5),
+      findsNWidgets(3),
     );
     final option = find.bySemanticsLabel(
-      RegExp(r'laki 1\.6x'),
+      RegExp(r'laki 2.0x'),
       skipOffstage: false,
     );
     await tester.ensureVisible(option);
     await tester.pumpAndSettle();
     await tester.tap(option);
     await settle(tester);
-    expect(c.settings.textSize, 1.6);
+    expect(c.settings.textSize, 2.0);
   });
 }

@@ -1,3 +1,9 @@
+import 'package:intl/intl.dart';
+
+import '../models/app_settings.dart';
+import '../models/memory.dart';
+import '../models/practice_item.dart';
+
 /// All Filipino UI text (labels, buttons, titles) in one place.
 ///
 /// Spoken replies live in `reply_templates.dart`.
@@ -17,9 +23,123 @@ abstract final class StringsFil {
   static const String libraryTitle = 'Library';
   static const String laiTitle = 'Lai';
   static const String featuresTitle = 'Mga Gamit';
-  static const String featuresSubtitle = 'Pilin ang gusto ninyong gawin.';
+  static const String featuresSubtitle = 'Piliin ang gusto ninyong gawin.';
+  static const String featuresFooter =
+      'Puwede ring sabihin: 201cLai, buksan ang Paalala.201d';
+  static const String basahinLine = 'Kamera o larawan';
+  static String remindersLeft(int n) =>
+      n == 0 ? 'Wala nang paalala ngayong araw' : '$n pa ngayong araw';
   static const String profileTitle = 'Profile';
   static const String basahinTitle = 'Basahin';
+  static const String medicineLabelTitle = 'Label ng gamot';
+  static const String scannedNow = 'Na-scan ngayon';
+  static const String larawan = 'Larawan';
+  static const String binabasa = 'Binabasa';
+  static const String binabasaPo = 'Binabasa po…';
+  static const String sandaliLang = 'Sandali lang po.';
+  static const String offlinePill = 'Sa phone lang binabasa · gumagana offline';
+  static const String dateFoundLabel = 'May nakita po akong petsa';
+  static const String dateFoundRow = 'May nakitang petsa';
+  static const String dateAsk = 'Gusto ninyo po bang paalalahanan ko kayo?';
+  static const String dateYes = 'Oo, paalalahanan ako';
+  static const String dateNo = 'Huwag na po';
+  // Pamilya
+  static const String pamilyaUrgent = 'Ipaalam sa kapamilya kapag may babala';
+  static const String pamilyaUrgentHint =
+      'Bubuksan ang dialer para tawagan siya. Hindi tumatawag ang app nang mag-isa.';
+  static const String pamilyaPhone = 'Numero ng kapamilya';
+  static const String pamilyaPairingSoon =
+      'Ang pagpapares at pagbabahagi ng mga paalala ay darating sa susunod na bersyon. Wala pang naipapadala sa kahit sino.';
+  static const String pamilyaNoContact = 'Wala pang kapamilya';
+  static const String pamilyaAddInSettings = 'Idagdag sa Settings';
+  // Paalala list and Kasaysayan (PaalalaList, LibHistory in the refs)
+  static const String reminderListHeading = 'Mga paalala';
+  static const String tabNgayon = 'Ngayon';
+  static const String tabGamot = 'Gamot';
+  static const String tabPetsa = 'Mga petsa';
+  static const String listToday = 'Ngayong araw';
+  static const String listMedicines = 'Mga gamot';
+  static const String listDates = 'Mga petsa';
+  static const String emptyToday = 'Walang paalala ngayong araw.';
+  static const String emptyDates = 'Wala pang paparating na petsa.';
+  static const String emptyMedicines = 'Wala pang gamot na naitala.';
+  static const String pillLater = 'Mamaya';
+  static const String pillNotYet = 'Hindi pa';
+  static const String pillMissed = 'Hindi nasagot';
+  static const String pillExpired = 'Lipas na';
+  static const String pillAnswered = 'Oo';
+  static const String addedBySenior = 'Kayo ang nagdagdag';
+  static const String addedByFamily = 'Idinagdag ng pamilya';
+  static const String kasaysayan = 'Kasaysayan';
+  static const String kasaysayanSubtitle =
+      'Mga sagot sa paalala at mga babalang naipadala.';
+  static const String tabPaalala = 'Paalala';
+  static const String tabBabala = 'Babala';
+  static const String tabNaScan = 'Na-scan';
+  static const String emptyHistory = 'Wala pang naitala.';
+  static const String emptyAlerts = 'Wala pang naipadalang babala.';
+  static const String emptyScans =
+      'Hindi itinatago ang mga na-scan na larawan. Ang itinala lang ninyo ay nasa Library.';
+  static const String missedNote =
+      'Ang Hindi nasagot ay paalalang walang sagot pagkatapos ng 3 beses.';
+
+  /// "Oo · 8:05".
+  static String answeredPill(DateTime at) =>
+      '$pillAnswered · ${clockLabel(at)}';
+
+  /// "Nob 22": the day of an older reminder.
+  static String shortDate(DateTime d) =>
+      '${_monthsShort[d.month - 1]} ${d.day}';
+  // Sanayin (PracticeStart, PracticeQ, PracticeDone in the refs)
+  static const String practiceHeading = 'Magsanay po tayo sandali?';
+  static const String practiceListTitle = 'Mga itatanong ngayon';
+  static const String practiceNext = 'Susunod na pagsasanay';
+  static const String backHome = 'Bumalik sa Home';
+  static const String practiceNoScore =
+      'Walang grado ang pagsasanay. Ang mga nakalimutan ay itatanong ulit '
+      'nang mas madalas.';
+  static const String practiceMissTitle = 'Ayos lang po.';
+  static const String practiceRightTitle = 'Tama po! Magaling.';
+
+  static String practiceIntro(int questions, int minutes) =>
+      '$questions maikling tanong · mga $minutes minuto';
+
+  static String questionOf(int n, int total) => 'Tanong $n sa $total';
+
+  static String practiceThanks(String name) =>
+      name.trim().isEmpty ? 'Salamat po!' : 'Salamat po, ${name.trim()}!';
+
+  /// Topic of an upcoming question: (title, hint).
+  static (String, String) practiceTopic(PracticeSource source) =>
+      switch (source) {
+        PracticeSource.medicine => (
+          'Tungkol sa gamot ninyo',
+          'Oras at ilang araw pa',
+        ),
+        PracticeSource.reminder => (
+          'Tungkol sa darating na petsa',
+          'Hal. balik sa doktor',
+        ),
+        PracticeSource.memory => (
+          'Tungkol sa itinala ninyo kay Lai',
+          'Hal. kung saan nakatago ang gamit',
+        ),
+      };
+  static const String sinasabiNangMalakas = 'Sinasabi nang malakas';
+
+  static String alertFootnote(int minutes) =>
+      'Puwede ring sabihin ang sagot. Uulit ito pagkalipas ng $minutes '
+      'minuto kung walang sagot.';
+
+  static String homeCheckNote(DateTime t) =>
+      'Ang “Oo” ay itatala bilang home check, ${clockLabel(t)}.';
+  static const String dateExplain =
+      'Ipapaalala ko sa gabi bago, at sa umaga mismo ng petsa.';
+  static const String textSmaller = 'Paliitin ang letra';
+  static const String textBigger = 'Palakihin ang letra';
+
+  /// "Na-scan ngayon, 9:40 AM".
+  static String scannedAt(DateTime t) => '$scannedNow, ${clockLabel(t)}';
   static const String paalalaTitle = 'Paalala';
   static const String sanayinTitle = 'Sanayin';
   static const String pamilyaTitle = 'Pamilya';
@@ -31,9 +151,9 @@ abstract final class StringsFil {
   static const String magsalita = 'Magsalita';
   static const String kausapinSiLai = 'Kausapin si Lai';
   static const String kausapinHint = kausapinSiLai;
-  static const String greetMorning = 'Magandang umaga po,';
-  static const String greetAfternoon = 'Magandang hapon po,';
-  static const String greetEvening = 'Magandang gabi po,';
+  static const String greetMorning = 'Magandang umaga';
+  static const String greetAfternoon = 'Magandang hapon';
+  static const String greetEvening = 'Magandang gabi';
   static const String homeHeadline = 'Ano po ang maitutulong ko?';
   static const String replayHint = 'Ulitin ang huling sinabi';
   static const String nextReminder = 'Susunod na paalala';
@@ -42,10 +162,40 @@ abstract final class StringsFil {
   static const String practiceDone = 'Tapos na po ang pagsasanay ngayon.';
   static const String practiceNotYet = 'Hindi pa po nagsasanay ngayon.';
   static const String medicinesToday = 'Mga gamot ngayon';
+  static String practiceQuestions(int n) => '$n tanong';
+  static String practiceMinutes(int m) => 'Mga $m minuto';
+
+  static const List<String> _monthsShort = [
+    'Ene',
+    'Peb',
+    'Mar',
+    'Abr',
+    'May',
+    'Hun',
+    'Hul',
+    'Ago',
+    'Set',
+    'Okt',
+    'Nob',
+    'Dis',
+  ];
+
+  /// "Mamayang 8:00 PM", "Bukas, 8:00 AM" or "Nob 30, 8:00 AM".
+  static String upcomingLabel(DateTime due, DateTime now) {
+    final t = DateFormat('h:mm a').format(due);
+    final days = DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    if (days <= 0) return 'Mamayang $t';
+    if (days == 1) return 'Bukas, $t';
+    return '${_monthsShort[due.month - 1]} ${due.day}, $t';
+  }
 
   // Features
-  static const String basahinHint = 'Basahin nang malakas ang papel o text';
-  static const String paalalaHint = 'Mga paalala sa gamot at petsa';
+  static const String basahinHint = 'Bill, gamot, abiso, o text';
+  static const String paalalaHint = 'Gamot, petsa, at home checks';
   static const String sanayinHint = 'Maikling pagsasanay sa pag-alala';
   static const String hindiKoMaalala = 'Hindi ko po maalala';
   static const String mamayaNaLang = 'Mamaya na lang';
@@ -112,12 +262,12 @@ abstract final class StringsFil {
   static const String noCamera = 'Walang camera. Gamitin ang Gallery.';
 
   // Profile and settings
-  static const String settingsText = 'Laki ng titik';
+  static const String settingsText = 'Laki ng letra';
   static const String paliitin = 'Paliitin';
   static const String palakihin = 'Palakihin';
   static const String settingsVoice = 'Boses';
-  static const String settingsVibration = 'Pag-vibrate';
-  static const String settingsAutoSave = 'I-save agad ang sinasabi ko';
+  static const String settingsVibration = 'Vibrate sa bawat sagot';
+  static const String settingsAutoSave = 'Itala agad ang sinasabi ko';
   static const String settingsAutoSaveHint =
       'Kapag naka-off, magtatanong muna si Lai bago mag-save.';
   static const String settingsOnlineAi = 'Gamitin ang online AI';
@@ -126,6 +276,50 @@ abstract final class StringsFil {
   static const String settingsPractice = 'Oras ng pagsasanay';
   static const String settingsFamilyPhone = 'Numero ng kapamilya';
   static const String settingsPrivacy = 'Kasunduan at Privacy';
+  static const String settingsTitle = 'Settings';
+  static const String settingsHeading = 'Mga setting';
+  static const String settingsAll = 'Lahat ng setting';
+  static const String settingsVoiceName = 'Boses ni Lai';
+  static const String settingsVoiceSpeed = 'Bilis ng boses';
+  static const String settingsVoiceTone = 'Tono ng boses';
+  static const String settingsLock = 'Lock ng Library';
+  static const String settingsTerms = 'Terms at Privacy';
+  static const String settingsTermsHint = 'Mababasa ang buong kasunduan';
+  static const String settingsVibrationHint =
+      'Iba-iba ang ugong ng gamot, petsa at home check.';
+  static const String familyNone = 'Wala pang kapamilya';
+  static const String lockValueNone = 'Walang lock';
+  static const String lockValueFingerprint = 'Fingerprint';
+  static const String lockValuePin = '4-digit na PIN';
+  static const List<String> textPresetNames = [
+    'Katamtaman',
+    'Malaki',
+    'Pinakamalaki',
+  ];
+  static const List<String> rateNames = ['Mabagal', 'Katamtaman', 'Mabilis'];
+  static const List<String> pitchNames = ['Mababa', 'Katamtaman', 'Mataas'];
+  static const List<String> toneSentence = [
+    'mababang tono',
+    'katamtamang tono',
+    'mataas na tono',
+  ];
+
+  /// "Naka-pares kay Ana" or "Wala pang kapamilya".
+  static String pairedWith(String? name) =>
+      name == null || name.isEmpty ? familyNone : 'Naka-pares kay $name';
+
+  static String lockLabel(LockMethod m) => switch (m) {
+    LockMethod.none => lockValueNone,
+    LockMethod.fingerprint => lockValueFingerprint,
+    LockMethod.pin => lockValuePin,
+  };
+
+  /// Two letters for the initials disc ("Rosa Mendoza" gives "RM").
+  static String initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    return parts.take(2).map((p) => p[0].toUpperCase()).join();
+  }
+
   static const String burahinLahat = 'Burahin lahat';
   static const String version = 'Bersyon';
   static const String saveLabel = 'I-save';
@@ -134,6 +328,79 @@ abstract final class StringsFil {
 
   // Setup
   static const String stepOf = 'Hakbang';
+  // Setup headings and buttons, worded as in the design refs.
+  static const String setupHeadPhone =
+      'Kayo lang po ba ang gumagamit ng phone?';
+  static const String setupHeadReading = 'Alin po ang pinakamalinaw?';
+  static const String setupHeadListening = 'Malinaw po ba ang boses?';
+  static const String setupHeadMedicines =
+      'Umiinom po ba kayo ng gamot araw-araw?';
+  static const String setupHeadPractice = 'Kailan po tayo magsasanay?';
+  static const String setupHeadFamily = 'Ipares sa kapamilya?';
+  static const String setupHeadReady = 'Ihanda natin ang phone';
+  static const String setupHeadTerms = 'Ang kasunduan';
+  static const String setupSubPractice = '2 o 3 maikling tanong araw-araw.';
+  static const String setupSubFamily =
+      'Opsyonal. Kayo ang pipili ng ibabahagi.';
+  static const String setupSubReady = '2 na lang po ang kailangan';
+  static const String setupTagline = 'Katuwang sa pagbasa at pag-alala';
+  static const String ctaNext = 'Susunod';
+  static const String ctaClear = 'Malinaw na po';
+  static const String ctaAgree = 'Sumasang-ayon po ako';
+  static const String ctaHome = 'Pumunta sa Home';
+  static const String consentCheck = 'Naintindihan ko at sumasang-ayon po ako.';
+  // Setup bodies (refs: SetupPhone, SetupListen, SetupMeds, SetupMedSched, ...)
+  static const String sharedPhoneHint = 'Ila-lock ang inyong mga alaala';
+  static const String lockFingerprintHint = 'Idikit lang ang daliri';
+  static const String yesTakeMeds = 'Oo, umiinom po ako';
+  static const String noMeds = 'Hindi po';
+  static const String forWhat = 'Para saan?';
+  static const String whatTime = 'Anong oras?';
+  static const String howLong = 'Hanggang kailan?';
+  static const String continuous = 'Tuloy-tuloy';
+  static const String withEndDay = 'May huling araw';
+  static const List<String> purposeChips = [
+    'Altapresyon',
+    'Diabetes',
+    'Vitamins',
+    'Ubo',
+    'Iba pa',
+  ];
+  static const List<String> slotNames = ['Umaga', 'Tanghali', 'Hapon', 'Gabi'];
+  static const String pakinggangBoses = 'Pakinggan ang boses';
+  static const String volumeLabel = 'Lakas';
+  static const String practiceMorning = 'Umaga';
+  static const String practiceAfternoon = 'Hapon';
+  static const String practiceEvening = 'Gabi';
+  static const String familyPhoneLabel = 'Mobile number ng kapamilya';
+  static const String termsLocal =
+      'Sa phone lang naka-save ang inyong mga alaala.';
+  static const String termsMasked =
+      'Tinatakpan ang pangalan at numero bago ipadala sa AI.';
+  static const String termsNotDoctor =
+      'Hindi ito doktor, at hindi emergency service.';
+  static const String termsQuiz = 'Saan naka-save ang inyong mga alaala?';
+  static const String quizPhone = 'Sa phone ko';
+  static const String quizInternet = 'Sa internet';
+  static const String quizRight =
+      'Tama po. Nasa phone lang ninyo ang mga alaala.';
+  static const String quizWrong =
+      'Hindi po. Nasa phone lang ninyo ang mga alaala; hindi ito iniimbak sa internet.';
+  static const String termsReadAll = 'Basahin ang buong kasunduan';
+  static const String doneBubble =
+      'Ako po si Lai. Pindutin lang ang Magsalita para kausapin ako.';
+  static const String doneTryLabel = 'Subukan ninyong sabihin';
+  static const String doneTryPhrase =
+      'Tandaan mo, nasa ibabaw ng ref ang salamin ko.';
+  static const String readyDone =
+      'Handa na ang boses, mikropono, camera at text';
+
+  /// "Handa na po, Lola Rosa!" (or without the name).
+  static String setupReadyFor(String name) =>
+      name.trim().isEmpty ? 'Handa na po!' : 'Handa na po, ${name.trim()}!';
+
+  /// "Hakbang 3 sa 8".
+  static String stepLabel(int n, int total) => '$stepOf $n sa $total';
   static const String setupLanguageTitle = 'Wika';
   static const String langFilipino = 'Filipino';
   static const String langEnglish = 'English';
@@ -154,15 +421,15 @@ abstract final class StringsFil {
   static const String consentFormNote =
       'Gamitin ang opisyal na consent form ng pag-aaral kasabay nito.';
   static const String setupPhoneTitle = 'Telepono';
-  static const String ownPhone = 'Akin lang ang teleponong ito';
-  static const String sharedPhone = 'May kasama akong gumagamit nito';
+  static const String ownPhone = 'Ako lang po';
+  static const String sharedPhone = 'May kahati po';
   static const String lockFingerprint = 'Fingerprint (may PIN din)';
   static const String lockPinOnly = 'PIN lang';
   static const String lockNote =
       'Ang Home, Lai at mga paalala ay hindi naka-lock, kaya hindi kayo '
       'mapipigilan ng nakalimutang PIN.';
   static const String setupReadingTitle = 'Pagbasa';
-  static const String readingSample = 'Magandang araw po';
+  static const String readingSample = 'Nobyembre 30';
   static const String setupListeningTitle = 'Pakikinig';
   static const String pakinggan = 'Pakinggan';
   static const String lakas = 'Lakas';
@@ -195,7 +462,7 @@ abstract final class StringsFil {
   static const String medicineDays = 'Ilang araw?';
   static const String medicineDaysHint = 'Hal. 7';
   static const String maintenance = 'Walang katapusan (maintenance)';
-  static const String addMedicine = 'Idagdag ang gamot';
+  static const String addMedicine = 'I-save';
   static const String noMedicinesYet = 'Wala pang gamot na nailagay.';
   static const String walaAkongGamot = 'Wala akong gamot';
   static const String removeTime = 'Alisin ang oras';
@@ -249,11 +516,68 @@ abstract final class StringsFil {
   // Redesign (assets/design-reference)
   static const String speakingAloud = 'Binabasa nang malakas';
   static const String laiStatus = 'Nakahanda · Filipino';
+  static const String laiGuardNote =
+      'Hindi ako nagbibigay ng diagnosis o payo sa gamot.';
+  static const String taposNa = 'Tapos na';
+  static const String naSaveSaPhone = 'Na-save sa phone';
+
+  /// Small time under a chat bubble ("11:05 AM").
+  static String clockLabel(DateTime t) => DateFormat('h:mm a').format(t);
+
+  /// Date pill at the top of the chat ("Ngayon, 8:15 AM").
+  static String todayAt(DateTime t) => 'Ngayon, ${clockLabel(t)}';
+
+  /// Saved-card subtitle ("Na-save sa phone · 8:15 AM").
+  static String savedAt(DateTime t) => '$naSaveSaPhone · ${clockLabel(t)}';
+
+  /// Title of the saved card under Lai's reply (LaiSaved).
+  static String savedCardTitle(MemoryCategory c) => switch (c) {
+    MemoryCategory.itemLocation => 'Lokasyon ng gamit',
+    MemoryCategory.homeCheck => 'Home check',
+    MemoryCategory.medicineLog => 'Gamot na nainom',
+    MemoryCategory.conversationNote => 'Sinabi sa usapan',
+    MemoryCategory.personalInfo => 'Personal na impormasyon',
+    MemoryCategory.document => 'Dokumento',
+  };
   static const String pressToSpeak = 'Pindutin para magsalita';
   static const String narinigKoPo = 'Narinig ko po:';
   static const String stopsWhenQuiet = 'Hihinto ako kapag tumahimik na kayo.';
   static const String phoneOnly = 'Sa phone lang binasa';
   static const String librarySubtitle = 'Sa phone lang ninyo naka-save.';
+  static const String searchHint = 'Hanapin ang itinala';
+  static const String noSearchMatch = 'Walang tugma sa hinanap ninyo.';
+  static const String memoryTitle = 'Alaala';
+  static const String fieldWhere = 'Nasaan';
+  static const String fieldType = 'Uri';
+  static const String burahinIto = 'Burahin ito';
+  static const String searchByVoice = 'Hanapin gamit ang boses';
+  static const String lockNow = 'I-lock ang Library';
+  static const String chipGamot = 'Gamot';
+  static const String itemsNotShared =
+      'Hindi kailanman ibinabahagi sa pamilya ang lokasyon ng gamit.';
+
+  /// "Ngayon", "Kahapon" or "Nob 21": the day heading in the Library.
+  static String dayLabel(DateTime d, DateTime now) {
+    final days = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(d.year, d.month, d.day)).inDays;
+    if (days <= 0) return 'Ngayon';
+    if (days == 1) return 'Kahapon';
+    return '${_monthsShort[d.month - 1]} ${d.day}';
+  }
+
+  /// Short chip label for a Library filter; null is "Lahat".
+  static String chipLabel(MemoryCategory? c) => switch (c) {
+    null => 'Lahat',
+    MemoryCategory.itemLocation => 'Gamit',
+    MemoryCategory.homeCheck => 'Bahay',
+    MemoryCategory.medicineLog => 'Gamot',
+    MemoryCategory.conversationNote => 'Usapan',
+    MemoryCategory.personalInfo => 'Personal',
+    MemoryCategory.document => 'Dokumento',
+  };
   static const String lockSubtitle =
       'Kayo lang ang makakakita ng inyong mga alaala.';
   static const String alertMedicine = 'PAALALA SA GAMOT';

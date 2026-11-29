@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../config/theme.dart';
+import '../../../controllers/profile_controller.dart';
+import '../../../controllers/setup_controller.dart';
+import '../../../controllers/shell_controller.dart';
+import '../../../routes/app_routes.dart';
+import '../../../utils/reply_templates.dart';
+import '../../../utils/strings_fil.dart';
+import '../../widgets/caption_view.dart';
+import '../../widgets/confirm_card.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/page_header.dart';
+import '../../widgets/pill_segments.dart';
+
+/// "Mga setting" (Settings-Light.png): text size, voice, switches, practice
+/// time, the family number, privacy and "Burahin lahat". Opened from Profile.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final TextEditingController _phone = TextEditingController();
+  String? _shownPhone;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPracticeTime(ProfileController c) async {
+    final s = c.settings;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: s.practiceHour, minute: s.practiceMinute),
+      initialEntryMode: TimePickerEntryMode.input,
+    );
+    if (picked != null) await c.setPracticeTime(picked.hour, picked.minute);
+  }
+
+  Future<void> _confirmErase(ProfileController c) async {
+    final navigator = Navigator.of(context);
+    final setup = context.read<SetupController>();
+    final shell = context.read<ShellController>();
+    if (await c.confirmErase()) {
+      setup.reset();
+      shell.select(AppTab.home);
+      navigator.pushNamedAndRemoveUntil(AppRoutes.setup, (_) => false);
+    }
+  }
+
+  void _onVersionTap(ProfileController c) {
+    if (c.tapVersion()) Navigator.of(context).pushNamed(AppRoutes.researcher);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.watch<ProfileController>();
+    final s = c.settings;
+    final text = Theme.of(context).textTheme;
+    final savedPhone = c.family.familyPhone ?? '';
+    if (_shownPhone != savedPhone) {
+      _shownPhone = savedPhone;
+      _phone.text = savedPhone;
+    }
+    final eraseQuestion = switch (c.eraseStep) {
+      EraseStep.none => null,
+      EraseStep.first => ReplyTemplates.eraseConfirm1,
+      EraseStep.second => ReplyTemplates.eraseConfirm2,
+    };
+    Widget label(String t) => Padding(
+      padding: const EdgeInsets.only(
+        top: AlalayTheme.space20,
+        bottom: AlalayTheme.space8,
+      ),
+      child: Text(t, style: text.titleSmall),
+    );
+    // "A" in three sizes: the picker shows what each size looks like.
+    final letterSizes = [
+      for (final f in const [0.9, 1.2, 1.6]) f,
+    ];
+    return Scaffold(
+      body: Column(
+        children: [
+          const PageHeader(
+            title: StringsFil.settingsTitle,
+            heading: StringsFil.settingsHeading,
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AlalayTheme.gutterWide,
+                0,
+                AlalayTheme.gutterWide,
+                AlalayTheme.gutter,
+              ),
+              children: [
+                CaptionView(
+                  text: c.caption,
+                  speaking: c.isSpeaking,
+                  onRepeat: c.repeatCaption,
+                  onSlower: c.repeatSlower,
+                ),
+                label(StringsFil.settingsText),
+                PillSegments(
+                  labels: StringsFil.textPresetNames,
+                  selected: c.textPreset,
+                  onSelected: c.setTextPreset,
+                  children: [
+                    for (final f in letterSizes)
+                      Text(
+                        'A',
+                        style: text.titleMedium?.copyWith(
+                          fontSize: 15 * f,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+                label(StringsFil.settingsVoiceSpeed),
+                PillSegments(
+                  labels: StringsFil.rateNames,
+                  selected: c.ratePreset,
+                  onSelected: c.setRatePreset,
+                ),
+                label(StringsFil.settingsVoiceTone),
+                PillSegments(
+                  labels: StringsFil.pitchNames,
+                  selected: c.pitchPreset,
+                  onSelected: c.setPitchPreset,
+                ),
+                const SizedBox(height: AlalayTheme.space8),
+                _SwitchRow(
+                  title: StringsFil.settingsVibration,
+                  hint: StringsFil.settingsVibrationHint,
+                  value: s.vibrationEnabled,
+                  onChanged: c.setVibration,
+                ),
+                _SwitchRow(
+                  title: StringsFil.settingsAutoSave,
+                  hint: StringsFil.settingsAutoSaveHint,
+                  value: s.autoSave,
+                  onChanged: c.setAutoSave,
+                ),
+                _SwitchRow(
+                  title: StringsFil.settingsOnlineAi,
+                  hint: StringsFil.settingsOnlineAiHint,
+                  value: s.onlineAi,
+                  onChanged: c.setOnlineAi,
+                ),
+                ListRow(
+                  icon: Icons.alarm,
+                  title: StringsFil.settingsPractice,
+                  subtitle: ReplyTemplates.clockPhrase(
+                    DateTime(2000, 1, 1, s.practiceHour, s.practiceMinute),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _pickPracticeTime(c),
+                ),
+                label(StringsFil.settingsFamilyPhone),
+                TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  style: text.bodyLarge,
+                  decoration: InputDecoration(
+                    hintText: StringsFil.familyPhoneHint,
+                    errorText: c.phoneError,
+                    errorMaxLines: 3,
+                  ),
+                ),
+                const SizedBox(height: AlalayTheme.space8),
+                ElevatedButton(
+                  onPressed: () => c.saveFamilyPhone(_phone.text),
+                  child: const Text(StringsFil.saveLabel),
+                ),
+                label(StringsFil.settingsPrivacy),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    StringsFil.setupConsentTitle,
+                    style: text.titleMedium,
+                  ),
+                  children: [
+                    Text(StringsFil.consentBody, style: text.bodyLarge),
+                  ],
+                ),
+                const SizedBox(height: AlalayTheme.space16),
+                if (eraseQuestion != null)
+                  ConfirmCard(
+                    question: eraseQuestion,
+                    onYes: () => _confirmErase(c),
+                    onNo: c.cancelErase,
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: AlalayTheme.dangerOutlined(),
+                    icon: const Icon(Icons.delete_forever),
+                    label: const Text(StringsFil.burahinLahat),
+                    onPressed: c.startErase,
+                  ),
+                const SizedBox(height: AlalayTheme.space24),
+                Semantics(
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => _onVersionTap(c),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AlalayTheme.space16),
+                      child: Text(
+                        '${StringsFil.appName} · ${StringsFil.version} '
+                        '${StringsFil.appVersion}',
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Title and hint on the left, the switch on the right, a hairline under.
+/// The whole row toggles, so the tap area is large.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.hint,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AlalayTheme.divider)),
+      ),
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(title, style: text.titleSmall),
+        subtitle: Text(
+          hint,
+          style: text.bodySmall?.copyWith(color: AlalayTheme.inkMuted),
+        ),
+        value: value,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import '../../../config/theme.dart';
 import '../../../controllers/setup_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
+import '../../widgets/alalay_logo.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/page_header.dart';
 import 'setup_steps.dart';
@@ -47,18 +48,34 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     }
   }
 
-  static String titleFor(SetupStep step) => switch (step) {
+  static String titleFor(SetupController c) => switch (c.step) {
     SetupStep.language => StringsFil.setupLanguageTitle,
-    SetupStep.consent => StringsFil.setupConsentTitle,
-    SetupStep.phone => StringsFil.setupPhoneTitle,
-    SetupStep.reading => StringsFil.setupReadingTitle,
-    SetupStep.listening => StringsFil.setupListeningTitle,
-    SetupStep.voiceCheck => StringsFil.setupVoiceTitle,
-    SetupStep.medicines => StringsFil.setupMedicinesTitle,
-    SetupStep.practice => StringsFil.setupPracticeTitle,
-    SetupStep.family => StringsFil.setupFamilyTitle,
-    SetupStep.permissions => StringsFil.setupPermissionsTitle,
-    SetupStep.done => StringsFil.setupDoneTitle,
+    SetupStep.consent => StringsFil.setupHeadTerms,
+    SetupStep.phone => StringsFil.setupHeadPhone,
+    SetupStep.reading => StringsFil.setupHeadReading,
+    SetupStep.listening => StringsFil.setupHeadListening,
+    SetupStep.voiceCheck => StringsFil.setupHeadReady,
+    SetupStep.medicines => StringsFil.setupHeadMedicines,
+    SetupStep.practice => StringsFil.setupHeadPractice,
+    SetupStep.family => StringsFil.setupHeadFamily,
+    SetupStep.permissions => StringsFil.setupHeadReady,
+    SetupStep.done => StringsFil.setupReadyFor(c.yourName),
+  };
+
+  static String? subtitleFor(SetupStep step) => switch (step) {
+    SetupStep.practice => StringsFil.setupSubPractice,
+    SetupStep.family => StringsFil.setupSubFamily,
+    SetupStep.voiceCheck || SetupStep.permissions => StringsFil.setupSubReady,
+    SetupStep.language => StringsFil.setupTagline,
+    _ => null,
+  };
+
+  /// The yellow button at the bottom says what happens next.
+  static String forwardLabelFor(SetupStep step) => switch (step) {
+    SetupStep.listening => StringsFil.ctaClear,
+    SetupStep.consent => StringsFil.ctaAgree,
+    SetupStep.done => StringsFil.ctaHome,
+    _ => StringsFil.ctaNext,
   };
 
   Future<void> _go(Future<void> Function() move) async {
@@ -78,7 +95,9 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final isDone = c.step == SetupStep.done;
-    final stepLabel = '${StringsFil.stepOf} ${c.stepNumber} ng ${c.stepCount}';
+    final stepLabel = c.isNumbered
+        ? StringsFil.stepLabel(c.stepNumber, c.stepCount)
+        : '';
     return PopScope(
       canPop: c.isFirstStep,
       onPopInvokedWithResult: (didPop, _) {
@@ -89,7 +108,8 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
           children: [
             PageHeader(
               title: stepLabel,
-              heading: titleFor(c.step),
+              heading: titleFor(c),
+              subtitle: subtitleFor(c.step),
               leading: c.isFirstStep
                   ? null
                   : HeaderDisc(
@@ -97,11 +117,18 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                       label: StringsFil.bumalik,
                       onTap: () => _go(c.back),
                     ),
-              bottom: _StepSegments(
-                current: c.stepNumber,
-                total: c.stepCount,
-                label: stepLabel,
-              ),
+              bottom: c.isNumbered
+                  ? _StepSegments(
+                      current: c.stepNumber,
+                      total: c.stepCount,
+                      label: stepLabel,
+                    )
+                  : (c.isFirstStep || isDone)
+                  ? const Padding(
+                      padding: EdgeInsets.only(top: AlalayTheme.space8),
+                      child: AlalayLogo(word: 'alala', size: 56),
+                    )
+                  : null,
             ),
             Expanded(
               // Not lazy: every option of a step is built, even off screen.
@@ -124,7 +151,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               ),
             ),
             _BottomBar(
-              forwardLabel: isDone ? StringsFil.simulan : StringsFil.ituloy,
+              forwardLabel: forwardLabelFor(c.step),
               forwardEnabled: isDone ? c.canFinish : !c.finishing,
               onForward: isDone ? () => _finish(c) : () => _go(c.next),
             ),

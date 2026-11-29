@@ -50,6 +50,7 @@ class AppSettings {
     this.autoSave = true,
     this.onlineAi = true,
     this.namesToMask = const [],
+    this.seniorName,
     this.sharedPhone = false,
     this.lockMethod = LockMethod.none,
     this.consentDate,
@@ -60,7 +61,7 @@ class AppSettings {
   });
 
   /// Text scale factor applied through the app's `textScaler`.
-  static const double defaultTextSize = 1.3;
+  static const double defaultTextSize = 1.0;
   static const double minTextSize = 1.0;
   static const double maxTextSize = 2.2;
 
@@ -78,7 +79,23 @@ class AppSettings {
 
   static const double defaultVolume = 1.0;
 
+  /// Three-step choices shown in Setup and Settings (small, medium, large).
+  /// Each value sits inside its range above.
+  static const List<double> textPresets = [1.0, 1.4, 2.0];
+  static const List<double> speechRatePresets = [0.3, 0.45, 0.6];
+  static const List<double> pitchPresets = [0.8, 1.0, 1.3];
+
+  /// Index of the preset closest to [value].
+  static int nearestPreset(List<double> presets, double value) {
+    var best = 0;
+    for (var i = 1; i < presets.length; i++) {
+      if ((presets[i] - value).abs() < (presets[best] - value).abs()) best = i;
+    }
+    return best;
+  }
+
   static const int maxNamesToMask = 20;
+  static const int maxSeniorName = 40;
 
   final AppLanguage language;
   final double textSize;
@@ -111,6 +128,10 @@ class AppSettings {
   /// Senior and family names entered in Setup; the masking service turns
   /// them into [PANGALAN] before any Gemini call.
   final List<String> namesToMask;
+
+  /// What Lai calls the senior ("Lola Rosa"); shown on Home and Profile.
+  /// Always masked as [PANGALAN] before any AI call.
+  final String? seniorName;
 
   /// Shared phones lock the Library and Pamilya.
   final bool sharedPhone;
@@ -167,6 +188,9 @@ class AppSettings {
     if (namesToMask.any((n) => n.contains(_nameSeparator))) {
       throw const ValidationException('names_to_mask', 'Invalid name');
     }
+    if ((seniorName?.length ?? 0) > maxSeniorName) {
+      throw const ValidationException('senior_name', 'Name too long');
+    }
     if (!sharedPhone && lockMethod != LockMethod.none) {
       throw const ValidationException('lock', 'Only shared phones lock');
     }
@@ -188,6 +212,7 @@ class AppSettings {
     bool? autoSave,
     bool? onlineAi,
     List<String>? namesToMask,
+    String? seniorName,
     bool? sharedPhone,
     LockMethod? lockMethod,
     DateTime? consentDate,
@@ -212,6 +237,7 @@ class AppSettings {
       autoSave: autoSave ?? this.autoSave,
       onlineAi: onlineAi ?? this.onlineAi,
       namesToMask: namesToMask ?? this.namesToMask,
+      seniorName: seniorName ?? this.seniorName,
       sharedPhone: sharedPhone ?? this.sharedPhone,
       lockMethod: lockMethod ?? this.lockMethod,
       consentDate: consentDate ?? this.consentDate,
@@ -256,6 +282,7 @@ class AppSettings {
         .map((n) => n.trim())
         .where((n) => n.isNotEmpty)
         .join(_nameSeparator),
+    'senior_name': DbCodec.emptyToNull(seniorName),
     'shared_phone': DbCodec.fromBool(sharedPhone),
     'lock': lockMethod.dbValue,
     'consent_date': DbCodec.fromDate(consentDate),
@@ -296,6 +323,7 @@ class AppSettings {
           .split(_nameSeparator)
           .where((n) => n.trim().isNotEmpty)
           .toList(),
+      seniorName: map['senior_name'] as String?,
       sharedPhone: flag('shared_phone'),
       lockMethod: LockMethod.fromDb(map['lock'] as String?),
       consentDate: DbCodec.toDate(map['consent_date']),

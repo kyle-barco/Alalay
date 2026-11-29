@@ -26,6 +26,9 @@ abstract final class ReplyTemplates {
   static const String stopped = 'Sige po, tumigil na ako.';
 
   // ---- Safety ----
+  static const String noFamilyPhoneYet =
+      'Wala pa po akong numero ng kapamilya. Idagdag po ito sa Settings.';
+
   static const String medicalRefusal =
       'Pasensya na po, hindi po ako makapagbibigay ng payo tungkol sa gamot. '
       'Mas mabuti pong tanungin ang inyong doktor o parmasyutiko.';

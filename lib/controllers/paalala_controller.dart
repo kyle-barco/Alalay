@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/memory.dart';
+import '../models/medicine.dart';
 import '../models/reminder.dart';
 import '../models/reminder_response.dart';
 import '../repositories/medicine_repository.dart';
@@ -19,6 +20,23 @@ import 'spoken_reply_mixin.dart';
 
 /// Where the Paalala alert screen is.
 enum PaalalaPhase { idle, asking, listening, saved, notPending }
+
+/// The tabs of the reminder list.
+enum PaalalaTab { today, medicines, dates }
+
+/// How a reminder stands, for the status pill.
+enum ReminderOutcome { answered, upcoming, waiting, missed, expired }
+
+/// One reminder with what happened to it.
+class ReminderEntry {
+  const ReminderEntry(this.reminder, this.outcome, {this.answeredAt});
+
+  final Reminder reminder;
+  final ReminderOutcome outcome;
+
+  /// When the senior said "Oo", if they did.
+  final DateTime? answeredAt;
+}
 
 /// Paalala: keeps every pending reminder scheduled as system alarms, and
 /// runs the alert flow (question, "Oo" / "Hindi pa" / "Mamaya na", PA-01 to
@@ -56,6 +74,70 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> _syncChain = Future<void>.value();
 
   Reminder? get current => _current;
+
+  PaalalaTab _tab = PaalalaTab.today;
+  List<ReminderEntry> _todayEntries = const [];
+  List<Medicine> _medicineList = const [];
+  List<ReminderEntry> _dateEntries = const [];
+  List<ReminderEntry> _historyEntries = const [];
+
+  PaalalaTab get tab => _tab;
+  List<ReminderEntry> get todayEntries => _todayEntries;
+  List<Medicine> get medicineList => _medicineList;
+  List<ReminderEntry> get dateEntries => _dateEntries;
+  List<ReminderEntry> get historyEntries => _historyEntries;
+  DateTime get now => _clock.now();
+
+  void setTab(PaalalaTab t) {
+    _tab = t;
+    safeNotify();
+  }
+
+  /// Loads the reminder list: today, the medicines and the coming dates.
+  Future<void> loadList() async {
+    try {
+      final n = _clock.now();
+      _todayEntries = await _entries(await _reminders.forDay(n), n);
+      _medicineList = await _medicines.listActive(acceptedOnly: true);
+      _dateEntries = await _entries(await _reminders.upcomingDates(n), n);
+    } catch (e, s) {
+      AppLogger.error('Paalala list failed', e, s);
+    }
+    safeNotify();
+  }
+
+  /// Loads Kasaysayan: answered, missed and expired reminders.
+  Future<void> loadHistory() async {
+    try {
+      final n = _clock.now();
+      _historyEntries = await _entries(await _reminders.history(), n);
+    } catch (e, s) {
+      AppLogger.error('Paalala history failed', e, s);
+    }
+    safeNotify();
+  }
+
+  Future<List<ReminderEntry>> _entries(List<Reminder> list, DateTime n) async {
+    final out = <ReminderEntry>[];
+    for (final r in list) {
+      DateTime? answeredAt;
+      for (final resp in await _reminders.responsesFor(r.id!)) {
+        if (resp.answer == ReminderAnswer.oo) answeredAt = resp.answeredAt;
+      }
+      final outcome = switch (r.status) {
+        ReminderStatus.confirmed => ReminderOutcome.answered,
+        ReminderStatus.missed => ReminderOutcome.missed,
+        ReminderStatus.expired => ReminderOutcome.expired,
+        ReminderStatus.pending =>
+          r.dueAt.isAfter(n)
+              ? ReminderOutcome.upcoming
+              : ReminderOutcome.waiting,
+      };
+      out.add(ReminderEntry(r, outcome, answeredAt: answeredAt));
+    }
+    return out;
+  }
+
   PaalalaPhase get phase => _phase;
 
   /// True when Android does not allow exact alarms, so reminders may be late.

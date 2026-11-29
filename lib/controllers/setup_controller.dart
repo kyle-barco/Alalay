@@ -23,15 +23,15 @@ import 'spoken_reply_mixin.dart';
 /// their own; a family member may be present but is not required.
 enum SetupStep {
   language,
-  consent,
   phone,
   reading,
   listening,
-  voiceCheck,
   medicines,
   practice,
   family,
+  voiceCheck,
   permissions,
+  consent,
   done,
 }
 
@@ -98,7 +98,7 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   final Clock _clock;
 
   /// Text sizes offered by the reading check, largest first.
-  static const List<double> readingOptions = [2.2, 1.9, 1.6, 1.3, 1.0];
+  static const List<double> readingOptions = [1.0, 1.4, 2.0];
 
   static const double volumeStep = 0.2;
   static const double rateStep = 0.05;
@@ -135,8 +135,25 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
 
   // ---- State read by the view ----
   SetupStep get step => _step;
-  int get stepNumber => _step.index + 1;
-  int get stepCount => SetupStep.values.length;
+
+  /// The number shown as "Hakbang n sa 8". The voice check and the
+  /// permissions are two screens of step 7 ("Ihanda natin ang phone"); the
+  /// welcome and the last screen carry no number.
+  static const Map<SetupStep, int> _numbers = {
+    SetupStep.phone: 1,
+    SetupStep.reading: 2,
+    SetupStep.listening: 3,
+    SetupStep.medicines: 4,
+    SetupStep.practice: 5,
+    SetupStep.family: 6,
+    SetupStep.voiceCheck: 7,
+    SetupStep.permissions: 7,
+    SetupStep.consent: 8,
+  };
+
+  int get stepNumber => _numbers[_step] ?? 0;
+  int get stepCount => 8;
+  bool get isNumbered => stepNumber > 0;
   bool get isFirstStep => _step == SetupStep.values.first;
   AppSettings get settings => _settings.settings;
   bool get consentAccepted => _consentAccepted;
@@ -380,6 +397,25 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
       _adjust((s) => _settings.setPitch(s.pitch + pitchStep));
   Future<void> lowerPitch() =>
       _adjust((s) => _settings.setPitch(s.pitch - pitchStep));
+
+  /// The volume slider (0 to 1); the sample plays when it is let go.
+  Future<void> setVolumeValue(double v) async {
+    await _settings.setVolume(v);
+    safeNotify();
+  }
+
+  int get ratePreset => AppSettings.nearestPreset(
+    AppSettings.speechRatePresets,
+    _settings.settings.speechRate,
+  );
+  int get pitchPreset => AppSettings.nearestPreset(
+    AppSettings.pitchPresets,
+    _settings.settings.pitch,
+  );
+  Future<void> chooseRatePreset(int i) =>
+      _adjust((_) => _settings.setSpeechRate(AppSettings.speechRatePresets[i]));
+  Future<void> choosePitchPreset(int i) =>
+      _adjust((_) => _settings.setPitch(AppSettings.pitchPresets[i]));
 
   Future<void> _adjust(Future<void> Function(AppSettings s) change) async {
     await change(_settings.settings);
@@ -652,6 +688,7 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
         (s) => s.copyWith(
           practiceHour: _practiceHour,
           practiceMinute: _practiceMinute,
+          seniorName: _yourName.isEmpty ? s.seniorName : _yourName,
           namesToMask: {
             ...s.namesToMask,
             if (_yourName.isNotEmpty) _yourName,

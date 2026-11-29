@@ -16,9 +16,11 @@ class PageHeader extends StatelessWidget {
     this.trailing,
     this.leading,
     this.caption,
+    this.captionDot = false,
     this.centerTitle = true,
     this.showBack = true,
     this.bottom,
+    this.footer,
   });
 
   final String title;
@@ -27,11 +29,17 @@ class PageHeader extends StatelessWidget {
   final Widget? trailing;
   final Widget? leading;
   final String? caption;
+
+  /// Green status dot before [caption] ("Nakahanda · Filipino").
+  final bool captionDot;
   final bool centerTitle;
   final bool showBack;
 
   /// Shown under the title row, e.g. the Setup progress segments.
   final Widget? bottom;
+
+  /// Shown under the subtitle, e.g. the Library search field.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +87,7 @@ class PageHeader extends StatelessWidget {
                 children: [
                   // Tab roots (Library, Mga Gamit) have no title row at all.
                   if (title.isEmpty && lead == null && trailing == null)
-                    const SizedBox(height: AlalayTheme.space16)
+                    const SizedBox(height: AlalayTheme.minButtonHeight)
                   else
                     ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: slot),
@@ -106,11 +114,26 @@ class PageHeader extends StatelessWidget {
                                   ),
                                 ),
                                 if (caption != null)
-                                  Text(
-                                    caption!,
-                                    style: text.labelSmall?.copyWith(
-                                      color: AlalayTheme.onDarkMuted,
-                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (captionDot) ...[
+                                        const _StatusDot(),
+                                        const SizedBox(
+                                          width: AlalayTheme.space4 + 2,
+                                        ),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          caption!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: text.labelSmall?.copyWith(
+                                            color: AlalayTheme.onDarkMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                               ],
                             ),
@@ -157,6 +180,16 @@ class PageHeader extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (footer != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AlalayTheme.space12,
+                        AlalayTheme.space12,
+                        AlalayTheme.space12,
+                        0,
+                      ),
+                      child: footer,
+                    ),
                 ],
               ),
             ),
@@ -173,16 +206,24 @@ class PageHeader extends StatelessWidget {
 class HeaderDisc extends StatelessWidget {
   const HeaderDisc({
     super.key,
-    required this.icon,
+    this.icon = Icons.circle,
+    this.child,
     this.label,
     this.onTap,
     this.filled = false,
+    this.light = false,
   });
 
   final IconData icon;
+
+  /// Replaces [icon] (Lai's speech-bubble mark).
+  final Widget? child;
   final String? label;
   final VoidCallback? onTap;
   final bool filled;
+
+  /// White disc with a dark icon, for the close button on dark screens.
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
@@ -192,19 +233,25 @@ class HeaderDisc extends StatelessWidget {
         height: AlalayTheme.headerBar,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? AlalayTheme.accent : null,
-          border: filled
+          color: filled
+              ? AlalayTheme.accent
+              : light
+              ? AlalayTheme.onPrimary
+              : null,
+          border: filled || light
               ? null
               : Border.all(
                   color: AlalayTheme.onPrimary.withValues(alpha: 0.4),
                   width: AlalayTheme.borderThin,
                 ),
         ),
-        child: Icon(
-          icon,
-          size: 24,
-          color: filled ? AlalayTheme.ink : AlalayTheme.onPrimary,
-        ),
+        child:
+            child ??
+            Icon(
+              icon,
+              size: 24,
+              color: filled || light ? AlalayTheme.ink : AlalayTheme.onPrimary,
+            ),
       ),
     );
     if (onTap == null) return ExcludeSemantics(child: disc);
@@ -215,6 +262,25 @@ class HeaderDisc extends StatelessWidget {
       child: InkResponse(onTap: onTap, child: disc),
     );
   }
+}
+
+/// Small green "online" dot beside a header caption.
+class _StatusDot extends StatelessWidget {
+  const _StatusDot();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: SizedBox(
+      width: 7,
+      height: 7,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AlalayTheme.statusGreen,
+          shape: BoxShape.circle,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Cuts a soft curve out of the bottom edge so the page shows through.

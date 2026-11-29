@@ -92,6 +92,17 @@ void main() {
       );
     });
 
+    test('senior name: up to 40 characters, round-trips through toMap', () {
+      final s = AppSettings(seniorName: 'Lola Rosa');
+      expect(s.validate, returnsNormally);
+      expect(AppSettings.fromMap(s.toMap()).seniorName, 'Lola Rosa');
+      expect(const AppSettings().toMap()['senior_name'], isNull);
+      expectInvalid(
+        AppSettings(seniorName: List.filled(41, 'a').join()),
+        'senior_name',
+      );
+    });
+
     test('only a shared phone may use a lock', () {
       expectInvalid(const AppSettings(lockMethod: LockMethod.pin), 'lock');
       expect(

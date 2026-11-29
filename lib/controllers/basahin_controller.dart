@@ -24,6 +24,7 @@ import '../services/speech_service.dart';
 import '../services/tts_service.dart';
 import '../utils/logger.dart';
 import '../utils/reply_templates.dart';
+import '../utils/strings_fil.dart';
 import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
@@ -127,6 +128,29 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   DetectedDate? get dateOffer => _dateOffers.isEmpty ? null : _dateOffers.first;
   Memory? get lastSaved => _lastSaved;
   Memory? get pendingSave => _pendingSave;
+
+  /// When the photo was read ("Na-scan ngayon, 9:40 AM" in the header).
+  DateTime? get capturedAt => _document?.capturedAt;
+
+  /// The document's own heading ("Bill sa kuryente"): its first line,
+  /// tidied; a fixed name for a medicine label.
+  String get documentTitle {
+    if (_isMedicineLabel) return StringsFil.medicineLabelTitle;
+    final doc = _document;
+    final first = doc == null || doc.isEmpty ? '' : doc.lines.first.text.trim();
+    if (first.isEmpty) return StringsFil.basahinTitle;
+    final lower = first.toLowerCase();
+    final tidy = lower[0].toUpperCase() + lower.substring(1);
+    return tidy.length > 28 ? '${tidy.substring(0, 27)}\u2026' : tidy;
+  }
+
+  /// A+ and A-: one step of the app-wide text size.
+  static const double textStep = 0.2;
+  Future<void> biggerText() =>
+      _settings.setTextSize(_settings.settings.textSize + textStep);
+  Future<void> smallerText() =>
+      _settings.setTextSize(_settings.settings.textSize - textStep);
+
   bool get listening => _listening;
   String get heard => _heard;
   bool get urgent => _urgent;

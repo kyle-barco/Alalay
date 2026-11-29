@@ -85,6 +85,30 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
     await say(ReplyTemplates.listeningSample);
   }
 
+  // ---- Three-step presets (Settings) ----
+
+  int get textPreset =>
+      AppSettings.nearestPreset(AppSettings.textPresets, settings.textSize);
+  int get ratePreset => AppSettings.nearestPreset(
+    AppSettings.speechRatePresets,
+    settings.speechRate,
+  );
+  int get pitchPreset =>
+      AppSettings.nearestPreset(AppSettings.pitchPresets, settings.pitch);
+
+  Future<void> setTextPreset(int i) =>
+      _settings.setTextSize(AppSettings.textPresets[i]);
+
+  Future<void> setRatePreset(int i) async {
+    await _settings.setSpeechRate(AppSettings.speechRatePresets[i]);
+    await say(ReplyTemplates.listeningSample);
+  }
+
+  Future<void> setPitchPreset(int i) async {
+    await _settings.setPitch(AppSettings.pitchPresets[i]);
+    await say(ReplyTemplates.listeningSample);
+  }
+
   Future<void> setVibration(bool on) => _settings.setVibration(on);
   Future<void> setAutoSave(bool on) => _settings.setAutoSave(on);
   Future<void> setOnlineAi(bool on) => _settings.setOnlineAi(on);
@@ -122,6 +146,37 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
     safeNotify();
     await say(ReplyTemplates.saved, pattern: FeedbackPattern.success);
     return true;
+  }
+
+  /// "Tawagan ang pamilya" and the urgent alert need a saved number; this
+  /// turns the urgent alert on or off (FamilyLink.urgentAlertEnabled).
+  Future<void> setUrgentAlert(bool on) async {
+    final phone = _link.familyPhone ?? '';
+    if (on && phone.isEmpty) {
+      await say(
+        ReplyTemplates.noFamilyPhoneYet,
+        pattern: FeedbackPattern.error,
+      );
+      return;
+    }
+    try {
+      _link = await _family.save(
+        FamilyLink(
+          memberName: _link.memberName,
+          pairingId: _link.pairingId,
+          familyPhone: _link.familyPhone,
+          seniorConsentDate: _link.seniorConsentDate,
+          familyConsentDate: _link.familyConsentDate,
+          sharedItems: _link.sharedItems,
+          urgentAlertEnabled: on,
+          familyMayAddMedicine: _link.familyMayAddMedicine,
+        ),
+      );
+    } on ValidationException {
+      await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+      return;
+    }
+    safeNotify();
   }
 
   // ---- Burahin lahat (two confirmations) ----

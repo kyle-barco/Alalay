@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/basahin_controller.dart';
+import '../../../models/detected_date.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/highlighted_text.dart';
+import '../../widgets/list_card.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
 
@@ -26,6 +28,11 @@ class _BasahinScreenState extends State<BasahinScreen> {
   late final BasahinController _c = context.read<BasahinController>();
   final TextEditingController _question = TextEditingController();
   bool _sheetOpen = false;
+  bool _dateSheetOpen = false;
+
+  /// The offer whose sheet the senior already closed; it is not reopened by
+  /// itself (the "May nakitang petsa" row opens it again).
+  DetectedDate? _dismissedOffer;
 
   @override
   void initState() {
@@ -44,9 +51,11 @@ class _BasahinScreenState extends State<BasahinScreen> {
     super.dispose();
   }
 
-  /// Shows the call buttons as soon as urgent words are detected.
+  /// Shows the call buttons as soon as urgent words are detected, and the
+  /// date sheet once the reading is done.
   void _onChange() {
-    if (_c.urgent && !_sheetOpen && mounted) {
+    if (!mounted) return;
+    if (_c.urgent && !_sheetOpen) {
       _sheetOpen = true;
       UrgentAlertSheet.show(
         context,
@@ -57,7 +66,31 @@ class _BasahinScreenState extends State<BasahinScreen> {
         _sheetOpen = false;
         _c.dismissUrgent();
       });
+      return;
     }
+    final offer = _c.dateOffer;
+    if (offer != null &&
+        offer != _dismissedOffer &&
+        !_dateSheetOpen &&
+        !_sheetOpen &&
+        !_c.reading &&
+        _c.pendingSave == null &&
+        _c.phase == BasahinPhase.showing) {
+      _openDateSheet(offer);
+    }
+  }
+
+  Future<void> _openDateSheet(DetectedDate offer) async {
+    _dateSheetOpen = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _DateSheet(offer: offer, c: _c),
+    );
+    _dateSheetOpen = false;
+    // Still pending after closing: leave it to the row.
+    if (_c.dateOffer == offer) _dismissedOffer = offer;
   }
 
   Future<void> _askTyped() async {
@@ -77,13 +110,14 @@ class _BasahinScreenState extends State<BasahinScreen> {
         c: c,
         question: _question,
         onAskTyped: _askTyped,
+        onOpenOffer: (o) => _openDateSheet(o),
       ),
     };
   }
 }
 
 /// Camera screen (Scan in the refs): dark, the preview inside yellow corner
-/// brackets, the spoken hint as a caption, and a round yellow shutter.
+/// brackets, the spoken hint as a dark pill, and a round yellow shutter.
 class _Aiming extends StatelessWidget {
   const _Aiming({required this.c});
 
@@ -100,7 +134,7 @@ class _Aiming extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _DarkTopBar(
-              title: StringsFil.basahinTitle,
+              title: StringsFil.anoIto,
               trailing: HeaderDisc(
                 icon: c.torchOn ? Icons.flash_off : Icons.flash_on,
                 label:
@@ -115,11 +149,11 @@ class _Aiming extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, box) => ListView(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AlalayTheme.gutter,
+                    horizontal: AlalayTheme.gutterWide,
                   ),
                   children: [
                     SizedBox(
-                      height: box.maxHeight * 0.6,
+                      height: box.maxHeight * 0.65,
                       child: _Brackets(
                         child: c.cameraReady && camera != null
                             ? ClipRRect(
@@ -149,6 +183,8 @@ class _Aiming extends StatelessWidget {
                       speaking: c.isSpeaking,
                       onRepeat: c.repeatCaption,
                       onSlower: c.repeatSlower,
+                      onDark: true,
+                      compact: true,
                     ),
                     const SizedBox(height: AlalayTheme.space16),
                   ],
@@ -163,7 +199,7 @@ class _Aiming extends StatelessWidget {
   }
 }
 
-/// Flat dark top row: close disc, centred title, optional action disc.
+/// Flat dark top row: white close disc, centred title, optional action disc.
 class _DarkTopBar extends StatelessWidget {
   const _DarkTopBar({required this.title, this.trailing});
 
@@ -182,6 +218,7 @@ class _DarkTopBar extends StatelessWidget {
             height: slot,
             child: HeaderDisc(
               icon: Icons.close,
+              light: true,
               label: StringsFil.isara,
               onTap: () => Navigator.of(context).maybePop(),
             ),
@@ -255,7 +292,7 @@ class _BracketPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Bottom of the camera screen: gallery on the left, the shutter centred.
+/// Bottom of the camera screen: "Larawan" on the left, the shutter centred.
 class _ShutterBar extends StatelessWidget {
   const _ShutterBar({required this.c});
 
@@ -286,7 +323,7 @@ class _ShutterBar extends StatelessWidget {
                   children: [
                     const HeaderDisc(icon: Icons.photo_outlined),
                     Text(
-                      StringsFil.gallery,
+                      StringsFil.larawan,
                       textAlign: TextAlign.center,
                       style: label,
                     ),
@@ -332,119 +369,166 @@ class _ShutterBar extends StatelessWidget {
   }
 }
 
-/// OCR in progress (Reading in the refs): dark, a yellow spinner and
-/// "Binabasa..." in large white text.
+/// OCR in progress (Reading in the refs): dark, a yellow spinner,
+/// "Binabasa po..." and the offline note.
 class _Recognizing extends StatelessWidget {
   const _Recognizing();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AlalayTheme.inkDark,
-    body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      backgroundColor: AlalayTheme.inkDark,
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(
-              width: AlalayTheme.iconDisc,
-              height: AlalayTheme.iconDisc,
-              child: CircularProgressIndicator(
-                strokeWidth: AlalayTheme.borderStrong * 2,
-              ),
-            ),
-            const SizedBox(height: AlalayTheme.space24),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                StringsFil.reading,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: AlalayTheme.onPrimary,
-                  fontWeight: FontWeight.w500,
+            const _DarkTopBar(title: StringsFil.binabasa),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(
+                      width: AlalayTheme.iconDisc,
+                      height: AlalayTheme.iconDisc,
+                      child: CircularProgressIndicator(
+                        strokeWidth: AlalayTheme.borderStrong * 2,
+                      ),
+                    ),
+                    const SizedBox(height: AlalayTheme.space24),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        StringsFil.binabasaPo,
+                        style: text.headlineSmall?.copyWith(
+                          color: AlalayTheme.onPrimary,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AlalayTheme.space4),
+                    Text(
+                      StringsFil.sandaliLang,
+                      style: text.bodyMedium?.copyWith(
+                        color: AlalayTheme.onDarkSoft,
+                      ),
+                    ),
+                    const SizedBox(height: AlalayTheme.space20),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AlalayTheme.space16,
+                        vertical: AlalayTheme.space12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AlalayTheme.cardDark,
+                        borderRadius: BorderRadius.circular(
+                          AlalayTheme.radiusPill,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off,
+                            size: 18,
+                            color: AlalayTheme.onDarkSoft,
+                          ),
+                          const SizedBox(width: AlalayTheme.space8),
+                          Flexible(
+                            child: Text(
+                              StringsFil.offlinePill,
+                              style: text.labelSmall?.copyWith(
+                                color: AlalayTheme.onDarkSoft,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: AlalayTheme.space12),
-            Row(
-              children: [
-                const Icon(
-                  Icons.wifi_off,
-                  size: 20,
-                  color: AlalayTheme.onDarkMuted,
-                ),
-                const SizedBox(width: AlalayTheme.space8),
-                Flexible(
-                  child: Text(
-                    StringsFil.phoneOnly,
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: AlalayTheme.onDarkMuted),
-                  ),
-                ),
-              ],
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The text read aloud (BasahinRead in the refs): wavy header, the document
-/// with the reading highlight, Ulitin / Mas mabagal / Tigil tiles, and
-/// Magtanong / I-save ito pinned at the bottom.
+/// The text read aloud (BasahinRead in the refs): wavy header with the
+/// document name and scan time, A- / A+, the document with the reading
+/// highlight, Ulitin / Mas mabagal / Tigil, the date row, and Magtanong /
+/// I-save ito pinned at the bottom.
 class _Showing extends StatelessWidget {
   const _Showing({
     required this.c,
     required this.question,
     required this.onAskTyped,
+    required this.onOpenOffer,
   });
 
   final BasahinController c;
   final TextEditingController question;
   final VoidCallback onAskTyped;
+  final ValueChanged<DetectedDate> onOpenOffer;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final offer = c.dateOffer;
     final pendingSave = c.pendingSave;
+    final at = c.capturedAt;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PageHeader(
-            title: StringsFil.basahinTitle,
+            title: c.documentTitle,
+            caption: at == null ? null : StringsFil.scannedAt(at),
             trailing: HeaderDisc(
               icon: Icons.photo_camera_outlined,
               label: StringsFil.scanAgain,
               onTap: c.scanAgain,
             ),
           ),
-          // Questions that need "Oo" stay pinned in view while the text
-          // scrolls with the reading.
+          // A save question needs "Oo" and stays pinned in view while the
+          // text scrolls with the reading.
           if (pendingSave != null)
             PinnedConfirm(
               question: ReplyTemplates.confirmSave(pendingSave),
               onYes: c.confirmSave,
               onNo: c.rejectSave,
-            )
-          else if (offer != null && !c.reading)
-            PinnedConfirm(
-              question: ReplyTemplates.dateOffer(offer),
-              onYes: c.acceptDateOffer,
-              onNo: c.declineDateOffer,
             ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(AlalayTheme.gutter),
+              padding: const EdgeInsets.all(AlalayTheme.gutterWide),
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.wifi_off, size: 20),
+                    const Icon(Icons.wifi_off, size: 16),
                     const SizedBox(width: AlalayTheme.space8),
-                    Flexible(
-                      child: Text(StringsFil.phoneOnly, style: text.labelSmall),
+                    Expanded(
+                      child: Text(
+                        StringsFil.phoneOnly,
+                        style: text.labelSmall?.copyWith(
+                          color: AlalayTheme.inkMuted,
+                        ),
+                      ),
+                    ),
+                    _SizeButton(
+                      label: 'A−',
+                      semantic: StringsFil.textSmaller,
+                      onTap: c.smallerText,
+                    ),
+                    const SizedBox(width: AlalayTheme.space8),
+                    _SizeButton(
+                      label: 'A+',
+                      semantic: StringsFil.textBigger,
+                      onTap: c.biggerText,
                     ),
                   ],
                 ),
@@ -455,9 +539,38 @@ class _Showing extends StatelessWidget {
                   wordStart: c.wordStart,
                   wordEnd: c.wordEnd,
                 ),
-                const SizedBox(height: AlalayTheme.space20),
+                const SizedBox(height: AlalayTheme.space16),
+                if (c.reading)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.graphic_eq, size: 18),
+                        const SizedBox(width: AlalayTheme.space8),
+                        Text(
+                          StringsFil.speakingAloud,
+                          style: text.labelSmall?.copyWith(
+                            color: AlalayTheme.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 _ReadControls(c: c),
                 const SizedBox(height: AlalayTheme.space16),
+                if (offer != null && !c.reading)
+                  ListCard(
+                    icon: Icons.event_outlined,
+                    title: StringsFil.dateFoundRow,
+                    headline:
+                        '${ReplyTemplates.monthDay(offer.date)} – '
+                        '${ReplyTemplates.dateLabel(offer.label)}',
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: AlalayTheme.inkSubtle,
+                    ),
+                    onTap: () => onOpenOffer(offer),
+                  ),
                 CaptionView(
                   text: c.caption,
                   speaking: c.isSpeaking && !c.reading,
@@ -485,17 +598,46 @@ class _Showing extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: AlalayTheme.space12),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text(StringsFil.scanAgain),
-                  onPressed: c.scanAgain,
-                ),
               ],
             ),
           ),
           _ShowingFooter(c: c, pendingSave: pendingSave != null),
         ],
+      ),
+    );
+  }
+}
+
+/// Round "A-" / "A+" button next to the document (BasahinRead).
+class _SizeButton extends StatelessWidget {
+  const _SizeButton({
+    required this.label,
+    required this.semantic,
+    required this.onTap,
+  });
+
+  final String label;
+  final String semantic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semantic,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AlalayTheme.outlineSoft),
+          ),
+          child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+        ),
       ),
     );
   }
@@ -512,7 +654,7 @@ class _ReadControls extends StatelessWidget {
     return Row(
       children: [
         _ControlTile(
-          icon: Icons.replay,
+          icon: Icons.sync,
           label: StringsFil.ulitin,
           onPressed: c.reading ? null : c.ulitin,
         ),
@@ -563,7 +705,7 @@ class _ControlTile extends StatelessWidget {
       horizontal: AlalayTheme.space4,
       vertical: AlalayTheme.space8,
     );
-    const size = Size(0, AlalayTheme.minButtonHeight * 1.2);
+    const size = Size(0, AlalayTheme.minButtonHeight);
     return Expanded(
       child: primary
           ? ElevatedButton(
@@ -580,10 +722,6 @@ class _ControlTile extends StatelessWidget {
                 shape: shape,
                 padding: pad,
                 minimumSize: size,
-                side: const BorderSide(
-                  color: AlalayTheme.outlineSoft,
-                  width: AlalayTheme.borderThin,
-                ),
               ),
               onPressed: onPressed,
               child: content,
@@ -603,6 +741,7 @@ class _ShowingFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget fit(String s) =>
         FittedBox(fit: BoxFit.scaleDown, child: Text(s, maxLines: 1));
+    const pad = EdgeInsets.symmetric(horizontal: AlalayTheme.space12);
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AlalayTheme.background,
@@ -616,11 +755,7 @@ class _ShowingFooter extends StatelessWidget {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AlalayTheme.space12,
-                    ),
-                  ),
+                  style: ElevatedButton.styleFrom(padding: pad),
                   icon: Icon(c.listening ? Icons.hearing : Icons.mic_none),
                   label: fit(
                     c.listening ? StringsFil.nakikinig : StringsFil.magtanong,
@@ -632,21 +767,13 @@ class _ShowingFooter extends StatelessWidget {
               Expanded(
                 child: c.lastSaved != null
                     ? OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AlalayTheme.space12,
-                          ),
-                        ),
+                        style: OutlinedButton.styleFrom(padding: pad),
                         icon: const Icon(Icons.undo),
                         label: fit(StringsFil.mali),
                         onPressed: c.undoSave,
                       )
                     : OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AlalayTheme.space12,
-                          ),
-                        ),
+                        style: OutlinedButton.styleFrom(padding: pad),
                         icon: const Icon(Icons.add),
                         label: fit(StringsFil.iSaveIto),
                         onPressed: pendingSave ? null : c.saveDocument,
@@ -654,6 +781,96 @@ class _ShowingFooter extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The reminder offer as a bottom sheet (DateFound-Light.png): the date, what
+/// it is, the question, and "Oo, paalalahanan ako" / "Huwag na po". Nothing
+/// is created until "Oo".
+class _DateSheet extends StatelessWidget {
+  const _DateSheet({required this.offer, required this.c});
+
+  final DetectedDate offer;
+  final BasahinController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final date = offer.date;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AlalayTheme.gutterWide,
+          0,
+          AlalayTheme.gutterWide,
+          AlalayTheme.space16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: AlalayTheme.discSm,
+                  height: AlalayTheme.discSm,
+                  decoration: const BoxDecoration(
+                    color: AlalayTheme.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.event_outlined),
+                ),
+                const SizedBox(width: AlalayTheme.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        StringsFil.dateFoundLabel,
+                        style: text.bodySmall?.copyWith(
+                          color: AlalayTheme.inkMuted,
+                        ),
+                      ),
+                      Text(
+                        '${ReplyTemplates.monthDay(date)}, ${date.year}',
+                        style: text.titleLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AlalayTheme.space12),
+            Text(ReplyTemplates.dateLabel(offer.label), style: text.bodyLarge),
+            const SizedBox(height: AlalayTheme.space16),
+            Text(StringsFil.dateAsk, style: text.titleLarge),
+            const SizedBox(height: AlalayTheme.space4),
+            Text(
+              StringsFil.dateExplain,
+              style: text.bodySmall?.copyWith(color: AlalayTheme.inkMuted),
+            ),
+            const SizedBox(height: AlalayTheme.space20),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.notifications_none),
+              label: const Text(StringsFil.dateYes),
+              onPressed: () {
+                Navigator.of(context).pop();
+                c.acceptDateOffer();
+              },
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                c.declineDateOffer();
+              },
+              child: const Text(
+                StringsFil.dateNo,
+                style: TextStyle(decoration: TextDecoration.underline),
+              ),
+            ),
+          ],
         ),
       ),
     );

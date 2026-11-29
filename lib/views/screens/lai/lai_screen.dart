@@ -4,19 +4,20 @@ import 'package:provider/provider.dart';
 import '../../../config/theme.dart';
 import '../../../controllers/lai_controller.dart';
 import '../../../controllers/shell_controller.dart';
+import '../../../models/memory.dart';
 import '../../../models/parsed_intent.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
+import '../../widgets/lai_icon.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
 
-/// The Lai tab (Lai, LaiAsk, LaiListen in the design refs): what the senior
-/// said as a yellow bubble, Lai's reply as a beige one with Ulitin and Mas
-/// mabagal, an Oo/Hindi question before anything is saved, and a pinned
-/// "Pindutin para magsalita" button.
+/// The Lai tab (Lai, LaiAsk, LaiGuard, LaiSaved, LaiListen in the design
+/// refs): the chat so far, an Oo/Hindi question before anything is saved,
+/// and a pinned "Pindutin para magsalita" button.
 class LaiScreen extends StatefulWidget {
   const LaiScreen({super.key});
 
@@ -79,162 +80,295 @@ class _LaiScreenState extends State<LaiScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LaiController>();
-    final question = c.pendingQuestion;
-    if (c.listening) return _Listening(heard: c.heard);
-    // The Oo/Hindi question and the mic button are pinned at the bottom, so
-    // neither scrolls out of view at large text sizes.
+    if (c.listening) return _Listening(c: c);
     return Scaffold(
       body: Column(
         children: [
           const PageHeader(
             title: StringsFil.laiTitle,
             caption: StringsFil.laiStatus,
+            captionDot: true,
             centerTitle: false,
-            leading: HeaderDisc(icon: Icons.graphic_eq, filled: true),
+            leading: HeaderDisc(
+              filled: true,
+              child: LaiIcon(size: 22, color: AlalayTheme.ink),
+            ),
+            trailing: HeaderDisc(icon: Icons.volume_up_outlined),
           ),
           Expanded(
-            // Reversed like a chat: anchored at the bottom so Lai's newest
-            // reply stays in view; children are listed newest first.
+            // Reversed like a chat: anchored at the bottom so the newest
+            // entry stays in view; children are listed newest first.
             child: ListView(
               reverse: true,
               padding: const EdgeInsets.all(AlalayTheme.gutter),
-              children: [
-                if (c.caption.isNotEmpty)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const LaiAvatar(),
-                      const SizedBox(width: AlalayTheme.space8),
-                      Expanded(
-                        child: CaptionView(
-                          text: c.caption,
-                          speaking: c.isSpeaking,
-                          onRepeat: c.repeatCaption,
-                          onSlower: c.repeatSlower,
-                        ),
-                      ),
-                    ],
-                  ),
-                if (c.heard.isNotEmpty) ...[
-                  const SizedBox(height: AlalayTheme.space16),
-                  UserBubble(text: c.heard),
-                ],
-              ],
+              children: _entries(c).reversed.toList(),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AlalayTheme.gutter,
-              0,
+              AlalayTheme.space8,
               AlalayTheme.gutter,
               // Clears the raised Lai button of the tab bar below.
               AlalayTheme.space16 + AlalayTheme.laiRaise,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (question != null) ...[
-                  ConfirmCard(
-                    question: question,
-                    onYes: c.confirm,
-                    onNo: c.cancel,
-                  ),
-                  const SizedBox(height: AlalayTheme.space12),
-                ],
-                ElevatedButton.icon(
-                  onPressed: c.listen,
-                  icon: const Icon(Icons.mic_none),
-                  label: const Text(StringsFil.pressToSpeak),
-                ),
-              ],
+            child: ElevatedButton.icon(
+              onPressed: c.listen,
+              icon: const Icon(Icons.mic_none),
+              label: const Text(StringsFil.pressToSpeak),
             ),
           ),
         ],
       ),
     );
   }
+
+  /// The chat, oldest first: date pill, bubbles and what hangs under the
+  /// newest Lai reply.
+  List<Widget> _entries(LaiController c) {
+    final messages = c.messages;
+    const gap = SizedBox(height: AlalayTheme.space16);
+    final out = <Widget>[];
+    if (messages.isNotEmpty) {
+      out.add(DatePill(label: StringsFil.todayAt(messages.first.at)));
+    }
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      final latest = i == messages.length - 1;
+      out.add(gap);
+      if (m.isUser) {
+        out.add(UserBubble(text: m.text, time: StringsFil.clockLabel(m.at)));
+      } else {
+        out.add(
+          LaiBubble(text: m.text, below: latest ? _below(c, m) : const []),
+        );
+      }
+    }
+    if (c.pendingQuestion != null) {
+      out
+        ..add(gap)
+        ..add(StackedAnswers(onYes: c.confirm, onNo: c.cancel));
+    }
+    return out;
+  }
+
+  /// Extras under the newest Lai reply: Ulitin and Mas mabagal, plus the
+  /// guard note or the saved card.
+  List<Widget> _below(LaiController c, LaiMessage m) {
+    if (m.kind == LaiMessageKind.ask) return const [];
+    final saved = m.saved;
+    return [
+      if (m.kind == LaiMessageKind.saved && saved != null)
+        SavedCard(
+          icon: _iconFor(saved.category),
+          title: StringsFil.savedCardTitle(saved.category),
+          subtitle: StringsFil.savedAt(m.at),
+        ),
+      Wrap(
+        spacing: AlalayTheme.space8,
+        runSpacing: AlalayTheme.space8,
+        children: [
+          PillButton(
+            icon: Icons.sync,
+            label: StringsFil.ulitin,
+            onPressed: c.repeatCaption,
+          ),
+          PillButton(
+            icon: Icons.speed,
+            label: StringsFil.masMabagal,
+            onPressed: c.repeatSlower,
+          ),
+          if (m.kind == LaiMessageKind.saved)
+            PillButton(
+              icon: Icons.undo,
+              label: StringsFil.mali,
+              onPressed: c.undoLastSave,
+            ),
+        ],
+      ),
+      if (m.kind == LaiMessageKind.guard)
+        const NoteBox(
+          icon: Icons.verified_user_outlined,
+          text: StringsFil.laiGuardNote,
+        ),
+    ];
+  }
+
+  IconData _iconFor(MemoryCategory c) => switch (c) {
+    MemoryCategory.itemLocation => Icons.visibility_outlined,
+    MemoryCategory.homeCheck => Icons.door_front_door_outlined,
+    MemoryCategory.medicineLog => Icons.medication_outlined,
+    MemoryCategory.conversationNote => Icons.chat_bubble_outline,
+    MemoryCategory.personalInfo => Icons.person_outline,
+    MemoryCategory.document => Icons.description_outlined,
+  };
 }
 
 /// Full dark screen while the microphone is open (LaiListen in the refs):
-/// a big yellow mic in a ring, "Nakikinig po..." and the words so far.
+/// a yellow mic in rings, "Nakikinig po...", the words so far, "Tapos na"
+/// and "Kanselahin".
 class _Listening extends StatelessWidget {
-  const _Listening({required this.heard});
+  const _Listening({required this.c});
 
-  final String heard;
+  final LaiController c;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const mic = AlalayTheme.iconDisc * 1.75;
+    final heard = c.heard;
+    const mic = AlalayTheme.listenMic;
     return Scaffold(
       backgroundColor: AlalayTheme.inkDark,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AlalayTheme.gutterWide),
-            child: Column(
-              children: [
-                ExcludeSemantics(
-                  child: Container(
-                    padding: const EdgeInsets.all(AlalayTheme.space24),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AlalayTheme.accent.withValues(alpha: 0.35),
-                        width: AlalayTheme.borderThin,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AlalayTheme.space8,
+                vertical: AlalayTheme.space4,
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: AlalayTheme.minButtonHeight,
+                    height: AlalayTheme.minButtonHeight,
+                    child: HeaderDisc(
+                      icon: Icons.close,
+                      light: true,
+                      label: StringsFil.kanselahin,
+                      onTap: c.cancelListening,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      StringsFil.laiTitle,
+                      textAlign: TextAlign.center,
+                      style: text.titleSmall?.copyWith(
+                        color: AlalayTheme.onPrimary,
                       ),
                     ),
-                    child: Container(
-                      width: mic,
-                      height: mic,
-                      decoration: const BoxDecoration(
-                        color: AlalayTheme.accent,
-                        shape: BoxShape.circle,
+                  ),
+                  const SizedBox(width: AlalayTheme.minButtonHeight),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+                  child: Column(
+                    children: [
+                      ExcludeSemantics(
+                        child: SizedBox(
+                          width: mic * 2.4,
+                          height: mic * 2.4,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              for (final (scale, alpha) in const [
+                                (2.4, 0.12),
+                                (1.9, 0.22),
+                                (1.45, 0.38),
+                              ])
+                                Container(
+                                  width: mic * scale,
+                                  height: mic * scale,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AlalayTheme.accent.withValues(
+                                        alpha: alpha,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              Container(
+                                width: mic,
+                                height: mic,
+                                decoration: const BoxDecoration(
+                                  color: AlalayTheme.accent,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.mic_none,
+                                  size: 36,
+                                  color: AlalayTheme.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      child: const Icon(
-                        Icons.mic_none,
-                        size: 48,
-                        color: AlalayTheme.ink,
+                      const SizedBox(height: AlalayTheme.space24),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          StringsFil.nakikinig,
+                          textAlign: TextAlign.center,
+                          style: text.headlineSmall?.copyWith(
+                            color: AlalayTheme.onPrimary,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (heard.isNotEmpty) ...[
+                        const SizedBox(height: AlalayTheme.space16),
+                        Text(
+                          StringsFil.narinigKoPo,
+                          style: text.labelSmall?.copyWith(
+                            color: AlalayTheme.onDarkSoft,
+                          ),
+                        ),
+                        const SizedBox(height: AlalayTheme.space4),
+                        Text(
+                          '“$heard”',
+                          textAlign: TextAlign.center,
+                          style: text.titleLarge?.copyWith(
+                            color: AlalayTheme.accent,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: AlalayTheme.space16),
+                      Text(
+                        StringsFil.stopsWhenQuiet,
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall?.copyWith(
+                          color: AlalayTheme.onDarkSoft,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AlalayTheme.space24 * 2),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    StringsFil.nakikinig,
-                    textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                      color: AlalayTheme.onPrimary,
-                    ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AlalayTheme.gutter,
+                0,
+                AlalayTheme.gutter,
+                AlalayTheme.space8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ElevatedButton(
+                    onPressed: c.stopListening,
+                    child: const Text(StringsFil.taposNa),
                   ),
-                ),
-                if (heard.isNotEmpty) ...[
-                  const SizedBox(height: AlalayTheme.space16),
-                  Text(
-                    StringsFil.narinigKoPo,
-                    style: text.labelSmall?.copyWith(
-                      color: AlalayTheme.onDarkMuted,
+                  TextButton(
+                    onPressed: c.cancelListening,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AlalayTheme.onPrimary,
                     ),
-                  ),
-                  Text(
-                    '“$heard”',
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge?.copyWith(color: AlalayTheme.accent),
+                    child: const Text(
+                      StringsFil.kanselahin,
+                      style: TextStyle(decoration: TextDecoration.underline),
+                    ),
                   ),
                 ],
-                const SizedBox(height: AlalayTheme.space16),
-                Text(
-                  StringsFil.stopsWhenQuiet,
-                  textAlign: TextAlign.center,
-                  style: text.bodySmall?.copyWith(
-                    color: AlalayTheme.onDarkMuted,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

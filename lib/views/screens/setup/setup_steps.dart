@@ -8,8 +8,12 @@ import '../../../models/app_settings.dart';
 import '../../../models/medicine.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
+import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/option_tile.dart';
+import '../../widgets/pill_chip.dart';
+import '../../widgets/pill_segments.dart';
 
 /// The body of the current Setup step.
 class SetupStepBody extends StatelessWidget {
@@ -43,12 +47,14 @@ class _ChoiceCard extends StatelessWidget {
     required this.onTap,
     required this.child,
     required this.semanticLabel,
+    this.subtitle,
   });
 
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
   final String semanticLabel;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +63,12 @@ class _ChoiceCard extends StatelessWidget {
       selected: selected,
       label: semanticLabel,
       excludeSemantics: true,
-      child: OptionTile(selected: selected, onTap: onTap, child: child),
+      child: OptionTile(
+        selected: selected,
+        onTap: onTap,
+        subtitle: subtitle,
+        child: child,
+      ),
     );
   }
 }
@@ -70,52 +81,116 @@ class _LanguageStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final current = c.settings.language;
-    final style = Theme.of(context).textTheme.headlineSmall;
+    const langs = [
+      (AppLanguage.filipino, StringsFil.langFilipino),
+      (AppLanguage.english, StringsFil.langEnglish),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (lang, label) in const [
-          (AppLanguage.filipino, StringsFil.langFilipino),
-          (AppLanguage.english, StringsFil.langEnglish),
-        ]) ...[
-          _ChoiceCard(
-            selected: current == lang,
-            semanticLabel: label,
-            onTap: () => c.chooseLanguage(lang),
-            child: Text(label, style: style),
-          ),
+        PillSegments(
+          labels: [for (final l in langs) l.$2],
+          selected: langs.indexWhere((l) => l.$1 == current),
+          onSelected: (i) => c.chooseLanguage(langs[i].$1),
+        ),
+        if (current == AppLanguage.english) ...[
           const SizedBox(height: 12),
-        ],
-        if (current == AppLanguage.english)
           Text(
             StringsFil.englishNote,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
+        ],
       ],
     );
   }
 }
 
 // ---------------------------------------------------------------- SU-06
-class _ConsentStep extends StatelessWidget {
+class _ConsentStep extends StatefulWidget {
   const _ConsentStep();
+
+  @override
+  State<_ConsentStep> createState() => _ConsentStepState();
+}
+
+class _ConsentStepState extends State<_ConsentStep> {
+  /// null until the senior answers the little quiz. It teaches; it does not
+  /// block (only the checkbox does, SU-06).
+  bool? _quizRight;
 
   @override
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final text = Theme.of(context).textTheme;
+    Widget bullet(String s) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.check, size: 18),
+          const SizedBox(width: 12),
+          Expanded(child: Text(s, style: text.bodyMedium)),
+        ],
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(StringsFil.consentBody, style: text.bodyLarge),
+        bullet(StringsFil.termsLocal),
+        bullet(StringsFil.termsMasked),
+        bullet(StringsFil.termsNotDoctor),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AlalayTheme.card,
+            borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(StringsFil.termsQuiz, style: text.titleSmall),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  PillChip(
+                    label: StringsFil.quizPhone,
+                    selected: _quizRight == true,
+                    onTap: () => setState(() => _quizRight = true),
+                  ),
+                  PillChip(
+                    label: StringsFil.quizInternet,
+                    selected: _quizRight == false,
+                    onTap: () => setState(() => _quizRight = false),
+                  ),
+                ],
+              ),
+              if (_quizRight != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _quizRight! ? StringsFil.quizRight : StringsFil.quizWrong,
+                  style: text.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
-        Text(StringsFil.consentFormNote, style: text.bodySmall),
-        const SizedBox(height: 20),
-        _ChoiceCard(
-          selected: c.consentAccepted,
-          semanticLabel: StringsFil.consentAgree,
-          onTap: () => c.setConsent(!c.consentAccepted),
-          child: Text(StringsFil.consentAgree, style: text.titleLarge),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(StringsFil.termsReadAll, style: text.titleSmall),
+          children: [
+            Text(StringsFil.consentBody, style: text.bodyMedium),
+            const SizedBox(height: 8),
+            Text(StringsFil.consentFormNote, style: text.bodySmall),
+          ],
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: c.consentAccepted,
+          onChanged: (v) => c.setConsent(v ?? false),
+          title: Text(StringsFil.consentCheck, style: text.bodyMedium),
         ),
       ],
     );
@@ -159,14 +234,15 @@ class _PhoneStepState extends State<_PhoneStep> {
           selected: !c.sharedPhone,
           semanticLabel: StringsFil.ownPhone,
           onTap: () => c.setSharedPhone(false),
-          child: Text(StringsFil.ownPhone, style: text.titleLarge),
+          child: Text(StringsFil.ownPhone, style: text.titleMedium),
         ),
         const SizedBox(height: 12),
         _ChoiceCard(
           selected: c.sharedPhone,
           semanticLabel: StringsFil.sharedPhone,
           onTap: () => c.setSharedPhone(true),
-          child: Text(StringsFil.sharedPhone, style: text.titleLarge),
+          subtitle: StringsFil.sharedPhoneHint,
+          child: Text(StringsFil.sharedPhone, style: text.titleMedium),
         ),
         if (c.sharedPhone) ...[
           const SizedBox(height: 20),
@@ -175,6 +251,7 @@ class _PhoneStepState extends State<_PhoneStep> {
               selected: c.lockMethod == LockMethod.fingerprint,
               semanticLabel: StringsFil.lockFingerprint,
               onTap: () => c.chooseLock(LockMethod.fingerprint),
+              subtitle: StringsFil.lockFingerprintHint,
               child: Text(StringsFil.lockFingerprint, style: text.titleMedium),
             ),
             const SizedBox(height: 12),
@@ -244,13 +321,19 @@ class _ReadingStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final size in SetupController.readingOptions) ...[
-            _ChoiceCard(
+            Semantics(
+              button: true,
               selected: chosen == size,
-              semanticLabel: '${StringsFil.readingSample}, laki ${size}x',
-              onTap: () => c.chooseTextSize(size),
-              child: Text(
-                StringsFil.readingSample,
-                style: base.copyWith(fontSize: base.fontSize! * size),
+              label: '${StringsFil.readingSample}, laki ${size}x',
+              excludeSemantics: true,
+              child: OptionTile(
+                outlined: true,
+                selected: chosen == size,
+                onTap: () => c.chooseTextSize(size),
+                child: Text(
+                  StringsFil.readingSample,
+                  style: base.copyWith(fontSize: base.fontSize! * size),
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -269,105 +352,78 @@ class _ListeningStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final s = c.settings;
-    String percent(double v, double min, double max) =>
-        '${(((v - min) / (max - min)) * 100).round()}%';
+    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ElevatedButton.icon(
-          icon: const Icon(Icons.volume_up, color: AlalayTheme.onPrimary),
-          label: const Text(StringsFil.pakinggan),
-          onPressed: c.playSample,
+        Semantics(
+          button: true,
+          label: StringsFil.pakinggan,
+          excludeSemantics: true,
+          child: Material(
+            color: AlalayTheme.card,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: c.playSample,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        color: AlalayTheme.accent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.play_arrow),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        StringsFil.pakinggangBoses,
+                        style: text.titleSmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 20),
-        _Adjuster(
-          label: StringsFil.lakas,
-          value: percent(s.volume, 0, 1),
-          lessLabel: StringsFil.hinaan,
-          moreLabel: StringsFil.lakasan,
-          onLess: c.softer,
-          onMore: c.louder,
-        ),
-        _Adjuster(
-          label: StringsFil.bilis,
-          value: percent(
-            s.speechRate,
-            AppSettings.minSpeechRate,
-            AppSettings.maxSpeechRate,
-          ),
-          lessLabel: StringsFil.bagalan,
-          moreLabel: StringsFil.bilisan,
-          onLess: c.slower,
-          onMore: c.faster,
-        ),
-        _Adjuster(
-          label: StringsFil.tono,
-          value: percent(s.pitch, AppSettings.minPitch, AppSettings.maxPitch),
-          lessLabel: StringsFil.babaan,
-          moreLabel: StringsFil.taasan,
-          onLess: c.lowerPitch,
-          onMore: c.higherPitch,
-        ),
-      ],
-    );
-  }
-}
-
-class _Adjuster extends StatelessWidget {
-  const _Adjuster({
-    required this.label,
-    required this.value,
-    required this.lessLabel,
-    required this.moreLabel,
-    required this.onLess,
-    required this.onMore,
-  });
-
-  final String label;
-  final String value;
-  final String lessLabel;
-  final String moreLabel;
-  final VoidCallback onLess;
-  final VoidCallback onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        Text(StringsFil.volumeLabel, style: text.titleSmall),
+        Row(
           children: [
-            Text(
-              '$label: $value',
-              style: Theme.of(context).textTheme.titleLarge,
+            const Icon(Icons.volume_down, size: 20),
+            Expanded(
+              child: Slider(
+                value: s.volume.clamp(0.0, 1.0),
+                onChanged: c.setVolumeValue,
+                onChangeEnd: (_) => c.playSample(),
+              ),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, AlalayTheme.minButtonHeight),
-                  ),
-                  icon: const Icon(Icons.remove),
-                  label: Text(lessLabel),
-                  onPressed: onLess,
-                ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, AlalayTheme.minButtonHeight),
-                  ),
-                  icon: const Icon(Icons.add),
-                  label: Text(moreLabel),
-                  onPressed: onMore,
-                ),
-              ],
-            ),
+            const Icon(Icons.volume_up, size: 20),
           ],
         ),
-      ),
+        const SizedBox(height: 12),
+        Text(StringsFil.bilis, style: text.titleSmall),
+        const SizedBox(height: 8),
+        PillSegments(
+          labels: StringsFil.rateNames,
+          selected: c.ratePreset,
+          onSelected: c.chooseRatePreset,
+        ),
+        const SizedBox(height: 20),
+        Text(StringsFil.tono, style: text.titleSmall),
+        const SizedBox(height: 8),
+        PillSegments(
+          labels: StringsFil.pitchNames,
+          selected: c.pitchPreset,
+          onSelected: c.choosePitchPreset,
+        ),
+      ],
     );
   }
 }
@@ -465,10 +521,15 @@ class _MedicinesStep extends StatefulWidget {
 }
 
 class _MedicinesStepState extends State<_MedicinesStep> {
+  /// The four usual times of day (SetupMedSched).
+  static const List<(int, int)> _slots = [(8, 0), (12, 0), (14, 0), (20, 0)];
+
   final TextEditingController _name = TextEditingController();
   final TextEditingController _days = TextEditingController();
   final List<DailyTime> _times = [];
-  bool _maintenance = false;
+  bool _maintenance = true;
+  bool _taking = false;
+  int? _purpose;
 
   @override
   void dispose() {
@@ -476,6 +537,10 @@ class _MedicinesStepState extends State<_MedicinesStep> {
     _days.dispose();
     super.dispose();
   }
+
+  void _toggle(DailyTime t) => setState(() {
+    _times.contains(t) ? _times.remove(t) : _times.add(t);
+  });
 
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
@@ -486,6 +551,16 @@ class _MedicinesStepState extends State<_MedicinesStep> {
     if (picked == null) return;
     final time = DailyTime(picked.hour, picked.minute);
     if (!_times.contains(time)) setState(() => _times.add(time));
+  }
+
+  void _choosePurpose(int i) {
+    setState(() {
+      _purpose = i;
+      // "Iba pa" leaves the name for the senior to type.
+      _name.text = i == StringsFil.purposeChips.length - 1
+          ? ''
+          : 'Gamot sa ${StringsFil.purposeChips[i].toLowerCase()}';
+    });
   }
 
   Future<void> _add(SetupController c) async {
@@ -500,7 +575,8 @@ class _MedicinesStepState extends State<_MedicinesStep> {
         _name.clear();
         _days.clear();
         _times.clear();
-        _maintenance = false;
+        _maintenance = true;
+        _purpose = null;
       });
     }
   }
@@ -510,9 +586,34 @@ class _MedicinesStepState extends State<_MedicinesStep> {
     final c = context.watch<SetupController>();
     final text = Theme.of(context).textTheme;
     final pending = c.pendingMedicine;
+    final showForm = _taking || c.schedules.isNotEmpty || pending != null;
+    if (!showForm) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ChoiceCard(
+            selected: false,
+            semanticLabel: StringsFil.yesTakeMeds,
+            onTap: () => setState(() => _taking = true),
+            child: Text(StringsFil.yesTakeMeds, style: text.titleMedium),
+          ),
+          const SizedBox(height: 12),
+          _ChoiceCard(
+            selected: false,
+            semanticLabel: StringsFil.walaAkongGamot,
+            onTap: c.skipMedicines,
+            child: Text(StringsFil.noMeds, style: text.titleMedium),
+          ),
+        ],
+      );
+    }
     final suggestion = _times.isEmpty
         ? null
         : SetupController.suggestName(_times);
+    final custom = [
+      for (final t in _times)
+        if (!_slots.contains((t.hour, t.minute))) t,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -524,46 +625,34 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           ),
           const SizedBox(height: 20),
         ],
-        if (c.schedules.isEmpty)
-          Text(StringsFil.noMedicinesYet, style: text.bodyLarge)
-        else
-          for (final m in c.schedules)
-            Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(12),
-                title: Text(m.name, style: text.titleLarge),
-                subtitle: Text(
-                  '${m.times.map((t) => _clock(t.hour, t.minute)).join(', ')}\n'
-                  '${m.durationDays == null ? StringsFil.maintenance : '${m.durationDays} ${StringsFil.daysSuffix}'}',
-                  style: text.bodyLarge,
-                ),
-                trailing: IconButton(
-                  tooltip: StringsFil.removeMedicine,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => c.removeMedicine(m),
-                ),
-              ),
+        for (final m in c.schedules)
+          ListRow(
+            icon: Icons.medication_outlined,
+            title: m.name,
+            subtitle:
+                '${m.times.map((t) => _clock(t.hour, t.minute)).join(', ')} · '
+                '${m.durationDays == null ? StringsFil.maintenance : '${m.durationDays} ${StringsFil.daysSuffix}'}',
+            trailing: IconButton(
+              tooltip: StringsFil.removeMedicine,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => c.removeMedicine(m),
             ),
-        const SizedBox(height: 20),
+          ),
+        const SizedBox(height: 12),
+        Text(StringsFil.forWhat, style: text.titleSmall),
+        const SizedBox(height: 4),
         Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: [
-            for (final t in _times)
-              InputChip(
-                label: Text(_clock(t.hour, t.minute), style: text.bodyLarge),
-                deleteButtonTooltipMessage: StringsFil.removeTime,
-                onDeleted: () => setState(() => _times.remove(t)),
+            for (final (i, label) in StringsFil.purposeChips.indexed)
+              PillChip(
+                label: label,
+                selected: _purpose == i,
+                onTap: () => _choosePurpose(i),
               ),
           ],
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.schedule),
-          label: const Text(StringsFil.addTime),
-          onPressed: _pickTime,
-        ),
-        const SizedBox(height: 16),
         TextField(
           controller: _name,
           style: text.bodyLarge,
@@ -578,11 +667,54 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           ),
         ),
         const SizedBox(height: 16),
-        _ChoiceCard(
-          selected: _maintenance,
-          semanticLabel: StringsFil.maintenance,
-          onTap: () => setState(() => _maintenance = !_maintenance),
-          child: Text(StringsFil.maintenance, style: text.titleMedium),
+        Text(StringsFil.whatTime, style: text.titleSmall),
+        const SizedBox(height: 8),
+        for (var row = 0; row < _slots.length; row += 2) ...[
+          Row(
+            children: [
+              for (var i = row; i < row + 2; i++) ...[
+                if (i > row) const SizedBox(width: 8),
+                Expanded(
+                  child: _SlotTile(
+                    name: StringsFil.slotNames[i],
+                    time: StringsFil.clockLabel(
+                      DateTime(2000, 1, 1, _slots[i].$1, _slots[i].$2),
+                    ),
+                    selected: _times.contains(
+                      DailyTime(_slots[i].$1, _slots[i].$2),
+                    ),
+                    onTap: () => _toggle(DailyTime(_slots[i].$1, _slots[i].$2)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in custom)
+              InputChip(
+                label: Text(_clock(t.hour, t.minute), style: text.bodyLarge),
+                deleteButtonTooltipMessage: StringsFil.removeTime,
+                onDeleted: () => setState(() => _times.remove(t)),
+              ),
+          ],
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.schedule),
+          label: const Text(StringsFil.addTime),
+          onPressed: _pickTime,
+        ),
+        const SizedBox(height: 8),
+        Text(StringsFil.howLong, style: text.titleSmall),
+        const SizedBox(height: 8),
+        PillSegments(
+          labels: const [StringsFil.continuous, StringsFil.withEndDay],
+          selected: _maintenance ? 0 : 1,
+          onSelected: (i) => setState(() => _maintenance = i == 0),
         ),
         if (!_maintenance) ...[
           const SizedBox(height: 12),
@@ -605,19 +737,73 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           ),
           const SizedBox(height: 12),
         ],
-        ElevatedButton.icon(
-          icon: const Icon(Icons.add, color: AlalayTheme.onPrimary),
-          label: const Text(StringsFil.addMedicine),
+        ElevatedButton(
           onPressed: pending == null ? () => _add(c) : null,
+          child: const Text(StringsFil.addMedicine),
         ),
-        if (c.schedules.isEmpty && pending == null) ...[
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: c.skipMedicines,
-            child: const Text(StringsFil.walaAkongGamot),
-          ),
-        ],
       ],
+    );
+  }
+}
+
+/// One of the four time-of-day tiles: a square check, the name and the time.
+class _SlotTile extends StatelessWidget {
+  const _SlotTile({
+    required this.name,
+    required this.time,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final String time;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final radius = BorderRadius.circular(AlalayTheme.radiusCard);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$name, $time',
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? AlalayTheme.accent : AlalayTheme.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? AlalayTheme.ink : AlalayTheme.card,
+            width: 2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? Icons.check_box : Icons.check_box_outline_blank,
+                  color: selected ? AlalayTheme.ink : AlalayTheme.outlineSoft,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: text.titleSmall),
+                      Text(time, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -639,17 +825,36 @@ class _PracticeStep extends StatelessWidget {
       if (picked != null) c.setPracticeTime(picked.hour, picked.minute);
     }
 
+    const options = [
+      (StringsFil.practiceMorning, 9, 0),
+      (StringsFil.practiceAfternoon, 15, 0),
+      (StringsFil.practiceEvening, 19, 0),
+    ];
+    final custom = !options.any(
+      (o) => o.$2 == c.practiceHour && o.$3 == c.practiceMinute,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(StringsFil.practiceTime, style: text.titleMedium),
-        const SizedBox(height: 8),
-        Text(
-          _clock(c.practiceHour, c.practiceMinute),
-          style: text.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
+        for (final (name, h, m) in options) ...[
+          _ChoiceCard(
+            selected: c.practiceHour == h && c.practiceMinute == m,
+            semanticLabel: '$name ${_clock(h, m)}',
+            onTap: () => c.setPracticeTime(h, m),
+            child: Text(
+              '$name · ${StringsFil.clockLabel(DateTime(2000, 1, 1, h, m))}',
+              style: text.titleMedium,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (custom)
+          Text(
+            _clock(c.practiceHour, c.practiceMinute),
+            textAlign: TextAlign.center,
+            style: text.titleMedium,
+          ),
+        TextButton.icon(
           icon: const Icon(Icons.schedule),
           label: const Text(StringsFil.changeTime),
           onPressed: pick,
@@ -700,7 +905,7 @@ class _FamilyStepState extends State<_FamilyStep> {
           style: text.headlineSmall,
           onChanged: c.setFamilyPhone,
           decoration: InputDecoration(
-            labelText: StringsFil.familyPhone,
+            labelText: StringsFil.familyPhoneLabel,
             hintText: StringsFil.familyPhoneHint,
             errorText: c.phoneError,
             errorMaxLines: 3,
@@ -808,34 +1013,29 @@ class _DoneStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
     final text = Theme.of(context).textTheme;
-    Widget line(String label, String value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Text('$label: $value', style: text.bodyLarge),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!c.consentAccepted)
-          const _StatusRow(label: StringsFil.consentMissing, value: false)
-        else
-          const _StatusRow(label: StringsFil.setupConsentTitle, value: true),
-        line(
-          StringsFil.summaryPhone,
-          c.sharedPhone ? StringsFil.sharedPhone : StringsFil.ownPhone,
-        ),
-        line(
-          StringsFil.summaryMedicines,
-          c.schedules.isEmpty
-              ? StringsFil.wala
-              : c.schedules.map((m) => m.name).join(', '),
-        ),
-        line(
-          StringsFil.summaryPractice,
-          _clock(c.practiceHour, c.practiceMinute),
-        ),
-        line(
-          StringsFil.summaryFamily,
-          c.familyPhone.isEmpty ? StringsFil.wala : c.familyPhone,
+        if (!c.consentAccepted) ...[
+          const _StatusRow(label: StringsFil.consentMissing, value: false),
+          const SizedBox(height: 12),
+        ],
+        const LaiBubble(text: StringsFil.doneBubble),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AlalayTheme.card,
+            borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(StringsFil.doneTryLabel, style: text.bodySmall),
+              const SizedBox(height: 4),
+              Text('“${StringsFil.doneTryPhrase}”', style: text.titleMedium),
+            ],
+          ),
         ),
       ],
     );

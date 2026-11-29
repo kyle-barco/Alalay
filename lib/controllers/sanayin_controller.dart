@@ -60,10 +60,40 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
   String _savedAnswer = '';
   bool _isRetest = false;
   SanayinPhase _phase = SanayinPhase.idle;
+  int _total = 0;
+  int _asked = 0;
+  bool? _lastCorrect;
   String? _scheduledFor;
 
   SanayinPhase get phase => _phase;
   PracticeItem? get current => _current;
+
+  /// "Tanong 2 sa 3": the question being asked, and how many there are.
+  /// A missed one asked again at the end keeps the last number.
+  int get questionNumber => _asked.clamp(0, _total);
+  int get questionTotal => _total;
+
+  /// Whether the answer just given was right; null before the first answer.
+  bool? get lastCorrect => _lastCorrect;
+
+  /// What the questions still to come are about, for the invitation card.
+  List<PracticeSource> get queuedSources => [for (final i in _queue) i.source];
+
+  /// Rough session length ("mga 2 minuto").
+  int get estimatedMinutes => (_total * 2 / 3).ceil();
+
+  /// When the next invitation comes: tomorrow at the practice time.
+  DateTime get nextPracticeAt {
+    final n = _clock.now();
+    final s = _settings.settings;
+    return DateTime(
+      n.year,
+      n.month,
+      n.day + 1,
+      s.practiceHour,
+      s.practiceMinute,
+    );
+  }
 
   // ---- The daily invitation ----
 
@@ -112,6 +142,9 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
         ..clear()
         ..addAll(await _practice.dueItems(now));
       _retest.clear();
+      _total = _queue.length;
+      _asked = 0;
+      _lastCorrect = null;
       _current = null;
       if (_queue.isEmpty) {
         _phase = SanayinPhase.done;
@@ -228,6 +261,7 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
         continue;
       }
       _current = _isRetest ? picked : fresh;
+      if (!_isRetest) _asked++;
       _savedAnswer = _builder.answerOf(memory);
       _phase = SanayinPhase.asking;
       safeNotify();
@@ -244,6 +278,7 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
     final now = _clock.now();
     final correct = result == PracticeResult.correct;
     _phase = SanayinPhase.feedback;
+    _lastCorrect = correct;
     safeNotify();
     try {
       PracticeItem? updated;

@@ -1,3 +1,5 @@
+import '../../widgets/lai_icon.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -115,20 +117,14 @@ class _TabBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
-  static const List<(IconData, IconData, String)> _tabs = [
-    (Icons.home_outlined, Icons.home, StringsFil.tabHome),
-    (
-      Icons.collections_bookmark_outlined,
-      Icons.collections_bookmark,
-      StringsFil.tabLibrary,
-    ),
-    (
-      Icons.record_voice_over_outlined,
-      Icons.record_voice_over,
-      StringsFil.tabLai,
-    ),
-    (Icons.apps_outlined, Icons.apps, StringsFil.tabFeatures),
-    (Icons.person_outline, Icons.person, StringsFil.tabProfile),
+  // Outline icons only: the selected tab is marked by the bold label and
+  // the yellow bar, as in TabBar-Light.png.
+  static const List<(IconData, String)> _tabs = [
+    (Icons.home_outlined, StringsFil.tabHome),
+    (Icons.menu_book_outlined, StringsFil.tabLibrary),
+    (Icons.chat_bubble_outline, StringsFil.tabLai),
+    (Icons.grid_view_outlined, StringsFil.tabFeatures),
+    (Icons.person_outline, StringsFil.tabProfile),
   ];
 
   @override
@@ -152,7 +148,7 @@ class _TabBar extends StatelessWidget {
                 bottom: 0,
                 height: AlalayTheme.tabBarHeight,
                 child: Material(
-                  color: AlalayTheme.surface,
+                  color: AlalayTheme.background,
                   elevation: AlalayTheme.elevationRaised,
                   shadowColor: AlalayTheme.shadow,
                   shape: const RoundedRectangleBorder(
@@ -167,8 +163,8 @@ class _TabBar extends StatelessWidget {
                         Expanded(
                           child: _TabButton(
                             key: ValueKey('tab-${AppTab.values[i].name}'),
-                            icon: i == index ? _tabs[i].$2 : _tabs[i].$1,
-                            label: _tabs[i].$3,
+                            icon: _tabs[i].$1,
+                            label: _tabs[i].$2,
                             selected: i == index,
                             isLai: i == laiIndex,
                             onTap: () => onSelect(i),
@@ -195,13 +191,7 @@ class _TabBar extends StatelessWidget {
                           width: AlalayTheme.laiRing,
                         ),
                       ),
-                      child: Icon(
-                        index == laiIndex
-                            ? _tabs[laiIndex].$2
-                            : _tabs[laiIndex].$1,
-                        color: AlalayTheme.ink,
-                        size: 32,
-                      ),
+                      child: const LaiIcon(size: 30, color: AlalayTheme.ink),
                     ),
                   ),
                 ),
@@ -248,7 +238,7 @@ class _TabButton extends StatelessWidget {
               // The Lai icon is the raised button drawn by the bar.
               if (!isLai)
                 Flexible(
-                  child: FittedBox(child: Icon(icon, color: color, size: 32)),
+                  child: FittedBox(child: Icon(icon, color: color, size: 26)),
                 ),
               const SizedBox(height: AlalayTheme.space4),
               FittedBox(
@@ -257,9 +247,9 @@ class _TabButton extends StatelessWidget {
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 13,
                     color: color,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
               ),

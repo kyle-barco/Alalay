@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_logo.dart';
 import 'page_header.dart';
 
-/// Dark gradient header of Home: greeting, headline and a curved cream edge.
+/// Dark gradient header of Home: logo, speaker disc, greeting, headline and
+/// a curved cream edge.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.greeting});
 
@@ -39,7 +41,7 @@ class HomeHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AlalayTheme.gutterWide,
-                AlalayTheme.space12,
+                AlalayTheme.space20,
                 AlalayTheme.gutterWide,
                 AlalayTheme.headerCurve + AlalayTheme.space8,
               ),
@@ -48,9 +50,10 @@ class HomeHeader extends StatelessWidget {
                 children: [
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [_Logo(), _SpeakerDisc()],
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [AlalayLogo(), _SpeakerDisc()],
                   ),
-                  const SizedBox(height: AlalayTheme.space12),
+                  const SizedBox(height: AlalayTheme.space16),
                   Text(
                     greeting,
                     style: text.bodyMedium?.copyWith(
@@ -61,6 +64,8 @@ class HomeHeader extends StatelessWidget {
                     StringsFil.homeHeadline,
                     style: text.headlineMedium?.copyWith(
                       color: AlalayTheme.onPrimary,
+                      fontWeight: FontWeight.w400,
+                      height: 1.15,
                     ),
                   ),
                 ],
@@ -73,28 +78,6 @@ class HomeHeader extends StatelessWidget {
   }
 }
 
-/// App mark: a dark-on-yellow disc. Decorative.
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: AlalayTheme.iconDisc * 0.75,
-      height: AlalayTheme.iconDisc * 0.75,
-      decoration: const BoxDecoration(
-        color: AlalayTheme.onPrimary,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(
-        Icons.favorite_outline,
-        size: 24,
-        color: AlalayTheme.ink,
-      ),
-    ),
-  );
-}
-
 /// Outlined disc with a speaker glyph. Decorative: it shows that Lai speaks.
 class _SpeakerDisc extends StatelessWidget {
   const _SpeakerDisc();
@@ -102,8 +85,8 @@ class _SpeakerDisc extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Container(
-      width: AlalayTheme.iconDisc * 0.7,
-      height: AlalayTheme.iconDisc * 0.7,
+      width: AlalayTheme.discSm,
+      height: AlalayTheme.discSm,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
@@ -113,7 +96,7 @@ class _SpeakerDisc extends StatelessWidget {
       ),
       child: const Icon(
         Icons.volume_up_outlined,
-        size: 24,
+        size: 22,
         color: AlalayTheme.onPrimary,
       ),
     ),

@@ -1,0 +1,186 @@
+@Tags(['visual'])
+library;
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/services/database/app_database.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:alalay/controllers/lai_controller.dart';
+import 'package:alalay/views/screens/lai/lai_screen.dart';
+import 'package:alalay/models/memory.dart';
+import 'package:alalay/repositories/memory_repository.dart';
+import 'package:alalay/services/nlp/synonyms.dart';
+import 'package:alalay/services/nlp/text_matcher.dart';
+import 'package:alalay/controllers/setup_controller.dart';
+import 'package:alalay/views/screens/setup/setup_screen.dart';
+import 'package:provider/provider.dart';
+
+import '../helpers/pump_app.dart';
+import '../helpers/test_database.dart';
+
+/// Renders screens at 390x844 to PNG so they can be compared with
+/// assets/design-reference/png/Light. Run:
+///   flutter test test/visual --dart-define=RENDER_OUT=DIR
+const _out = String.fromEnvironment('RENDER_OUT');
+const _size = Size(390, 844);
+
+Future<void> _loadFonts() async {
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ?? 'C:/Users/uyang/flutter';
+  Future<ByteData> bytes(String p) async =>
+      ByteData.sublistView(await File(p).readAsBytes());
+  final poppins = FontLoader('Poppins');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    poppins.addFont(bytes('assets/fonts/Poppins-$w.ttf'));
+  }
+  await poppins.load();
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(
+      bytes(
+        '$flutterRoot/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+      ),
+    );
+  await icons.load();
+}
+
+Future<void> shot(WidgetTester tester, String name) async {
+  await tester.pump();
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).first,
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final f = File('$_out/$name.png')..createSync(recursive: true);
+    f.writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  if (!const bool.hasEnvironment('RENDER_OUT')) {
+    test(
+      'visual renders',
+      () {},
+      skip: 'pass --dart-define=RENDER_OUT=DIR to render the screens',
+    );
+    return;
+  }
+  late AppDatabase database;
+  setUpAll(_loadFonts);
+  setUp(() async => database = await openTestDatabase());
+  tearDown(() => database.close());
+
+  testWidgets('tabs', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(setupDone: true),
+      size: _size,
+    );
+    await shot(tester, 'Home');
+    for (final t in ['library', 'lai', 'features', 'profile']) {
+      await tester.tap(find.byKey(ValueKey('tab-$t')));
+      await settle(tester);
+      await shot(tester, t);
+    }
+  });
+  testWidgets('lai chat', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(setupDone: true),
+      size: _size,
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-lai')));
+    await settle(tester);
+    final c = tester.element(find.byType(LaiScreen)).read<LaiController>();
+    await tester.runAsync(
+      () => c.handle('Ilang tableta ng gamot ang iinumin ko?'),
+    );
+    await settle(tester);
+    await shot(tester, 'LaiGuard');
+    await tester.runAsync(
+      () => c.handle('Tandaan mo, nasa mesa ang salamin ko'),
+    );
+    await settle(tester);
+    await shot(tester, 'LaiAsk');
+    await tester.runAsync(c.confirm);
+    await settle(tester);
+    await shot(tester, 'LaiSaved');
+  });
+  testWidgets('library seeded', (tester) async {
+    await tester.runAsync(() async {
+      const matcher = TextMatcher();
+      final repo = MemoryRepository(database, Synonyms(matcher), matcher);
+      final now = DateTime(2026, 11, 23, 10);
+      Future<void> save(
+        MemoryCategory c,
+        String item, {
+        String? place,
+        String? content,
+        DateTime? at,
+      }) => repo.save(
+        Memory(
+          category: c,
+          item: item,
+          place: place,
+          content: content,
+          createdAt: at ?? now,
+          source: MemorySource.lai,
+        ),
+      );
+      await save(
+        MemoryCategory.itemLocation,
+        'salamin',
+        place: 'Nasa ibabaw ng ref',
+        at: DateTime(2026, 11, 23, 8, 15),
+      );
+      await save(
+        MemoryCategory.homeCheck,
+        'pinto',
+        content: 'Naka-lock',
+        at: now.subtract(const Duration(days: 1)),
+      );
+      await save(
+        MemoryCategory.conversationNote,
+        'Sabi ng doktor',
+        content: 'Bumalik sa Disyembre 5',
+        at: now.subtract(const Duration(days: 1)),
+      );
+    });
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(setupDone: true),
+      size: _size,
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-library')));
+    await settle(tester);
+    await shot(tester, 'LibrarySeeded');
+  });
+  testWidgets('setup steps', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(),
+      size: _size,
+    );
+    await settle(tester);
+    final c = tester.element(find.byType(SetupScreen)).read<SetupController>();
+    c.setConsent(true);
+    var i = 0;
+    while (c.step != SetupStep.done) {
+      await tester.pump();
+      await shot(tester, 'Setup${i++}_${c.step.name}');
+      await tester.runAsync(c.next);
+      await settle(tester, rounds: 3);
+    }
+    await shot(tester, 'Setup${i}_done');
+  });
+}

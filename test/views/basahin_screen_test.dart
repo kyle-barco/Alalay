@@ -60,9 +60,11 @@ void main() {
     );
     expect(find.text('MERALCO'), findsOneWidget);
     expect(devices.tts.spoken, contains('P 1,250.00'));
-    // The reminder offer appears with large Oo / Hindi buttons.
-    expect(find.text(StringsFil.oo), findsOneWidget);
-    await tester.tap(find.text(StringsFil.oo));
+    // The reminder offer opens as a bottom sheet with its own Oo button.
+    await tester.pumpAndSettle(); // the sheet slides in
+    expect(find.text(StringsFil.dateAsk), findsOneWidget);
+    expect(find.text(StringsFil.dateYes), findsOneWidget);
+    await tester.tap(find.text(StringsFil.dateYes));
     await settle(tester);
     final pending = await tester.runAsync(
       () => ReminderRepository(
@@ -92,16 +94,24 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('basahin-capture')));
     await settle(tester);
     expect(tester.takeException(), isNull);
-    // The date offer is pinned above the text at the largest size too.
-    expect(find.text(StringsFil.oo), findsOneWidget);
-    await tester.dragUntilVisible(
-      find.text(StringsFil.scanAgain),
-      find.byType(ListView).last,
-      const Offset(0, -300),
-    );
+    // The date sheet fits at the largest size too, and closing it leaves the
+    // "May nakitang petsa" row to reopen it.
     await tester.pumpAndSettle();
+    expect(find.text(StringsFil.dateYes), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(find.text(StringsFil.scanAgain), findsOneWidget);
+    // Declining moves to the next offer, if the page has another date.
+    for (
+      var i = 0;
+      i < 12 && find.text(StringsFil.dateNo).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.ensureVisible(find.text(StringsFil.dateNo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(StringsFil.dateNo));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text(StringsFil.dateYes), findsNothing);
   });
 
   testWidgets('urgent words while asking show the call buttons', (
