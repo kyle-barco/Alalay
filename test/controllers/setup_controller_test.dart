@@ -85,8 +85,8 @@ void main() {
     expect(feedback.played, contains(FeedbackPattern.reply));
 
     await setup.next();
-    expect(setup.step, SetupStep.consent);
-    expect(tts.last, ReplyTemplates.setupConsent);
+    expect(setup.step, SetupStep.phone);
+    expect(tts.last, ReplyTemplates.setupPhone);
   });
 
   test('Ulitin and Mas mabagal replay the caption', () async {
@@ -109,7 +109,10 @@ void main() {
 
   test('cannot pass consent or finish without accepting', () async {
     await setup.start();
-    await setup.next(); // -> consent
+    // Consent is the last numbered step (Terms, step 8 of 8).
+    while (setup.step != SetupStep.consent) {
+      await setup.next();
+    }
     await setup.next(); // blocked
     expect(setup.step, SetupStep.consent);
     expect(tts.last, ReplyTemplates.setupConsentRequired);
@@ -165,6 +168,19 @@ void main() {
     await setup.chooseTextSize(1.9);
     expect(settings.textScale, 1.9);
     expect((await settingsRepo.load()).textSize, 1.9);
+  });
+
+  test('listening presets and the volume slider save and replay', () async {
+    await setup.chooseRatePreset(0);
+    await setup.choosePitchPreset(2);
+    await setup.setVolumeValue(0.5);
+    final saved = await settingsRepo.load();
+    expect(saved.speechRate, AppSettings.speechRatePresets[0]);
+    expect(saved.pitch, AppSettings.pitchPresets[2]);
+    expect(saved.volume, 0.5);
+    expect(setup.ratePreset, 0);
+    expect(setup.pitchPreset, 2);
+    expect(tts.spoken, isNotEmpty, reason: 'the sample plays after a preset');
   });
 
   test('listening check adjusts, saves and replays the sample', () async {
@@ -318,7 +334,7 @@ void main() {
   test('family number is optional but must be valid if given', () async {
     await goTo(SetupStep.family);
     await setup.next(); // empty is fine
-    expect(setup.step, SetupStep.permissions);
+    expect(setup.step, SetupStep.voiceCheck);
     await setup.back();
 
     setup.setFamilyPhone('abc');
@@ -330,7 +346,7 @@ void main() {
     setup.setFamilyName('Ate Liza');
     setup.setYourName('Rosa Santos');
     await setup.next();
-    expect(setup.step, SetupStep.permissions);
+    expect(setup.step, SetupStep.voiceCheck);
     expect(await setup.finish(), isTrue);
     final link = await family.load();
     expect(link.familyPhone, '0917 123 4567');

@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 4;
+  static const int version = 5;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -96,6 +96,10 @@ abstract final class Schema {
           'ALTER TABLE $practiceLogs ADD COLUMN box INTEGER NOT NULL '
           'DEFAULT 1',
         );
+      }
+      if (oldVersion < 5) {
+        // Home, Profile and Sanayin greet the senior by name. Keeps all data.
+        await db.execute('ALTER TABLE $settings ADD COLUMN senior_name TEXT');
       }
     }
   }
@@ -234,6 +238,7 @@ abstract final class Schema {
         auto_save INTEGER NOT NULL DEFAULT 1,
         online_ai INTEGER NOT NULL DEFAULT 1,
         names_to_mask TEXT NOT NULL DEFAULT '',
+        senior_name TEXT,
         shared_phone INTEGER NOT NULL DEFAULT 0,
         lock TEXT NOT NULL DEFAULT 'none' CHECK (lock IN ('none',
           'fingerprint', 'pin')),

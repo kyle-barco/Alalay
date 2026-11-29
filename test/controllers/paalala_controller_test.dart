@@ -365,4 +365,86 @@ void main() {
       expect(ReminderAnswer.fromSpoken(''), isNull);
     });
   });
+  group('reminder list and history (Paalala, Kasaysayan)', () {
+    test('today lists every reminder of the day with its outcome', () async {
+      final doses = await medicines.add(
+        Medicine.forDays(
+          name: 'Gamot sa ubo',
+          times: [DailyTime(11, 0), DailyTime(20, 0)],
+          start: clock.now(),
+          days: 1,
+        ),
+      );
+      final pending = await reminders.pendingForMedicine(doses.id!);
+      expect(pending, hasLength(2));
+      // Say "Oo" to the 11:00 dose a little after it is due.
+      clock.set(DateTime(2026, 11, 23, 11, 5));
+      await c.open(pending.first.id!);
+      await c.answer(ReminderAnswer.oo);
+      await c.loadList();
+      final today = c.todayEntries;
+      expect(today.map((e) => e.outcome), [
+        ReminderOutcome.answered,
+        ReminderOutcome.upcoming,
+      ]);
+      expect(today.first.answeredAt, DateTime(2026, 11, 23, 11, 5));
+      expect(c.medicineList.single.name, 'Gamot sa ubo');
+    });
+
+    test('dates list holds only coming non-medicine reminders', () async {
+      await reminders.insert(
+        Reminder(
+          type: ReminderType.appointment,
+          title: 'Check-up',
+          dueAt: DateTime(2026, 11, 30, 9),
+        ),
+      );
+      await firstMedicine();
+      await c.loadList();
+      expect(c.dateEntries.map((e) => e.reminder.title), ['Check-up']);
+      expect(c.dateEntries.single.outcome, ReminderOutcome.upcoming);
+    });
+
+    test('history has answered and missed reminders, newest first', () async {
+      final r1 = await reminders.insert(
+        Reminder(
+          type: ReminderType.appointment,
+          title: 'Una',
+          dueAt: DateTime(2026, 11, 23, 11),
+        ),
+      );
+      final r2 = await reminders.insert(
+        Reminder(
+          type: ReminderType.appointment,
+          title: 'Pangalawa',
+          dueAt: DateTime(2026, 11, 23, 12),
+        ),
+      );
+      await reminders.recordAnswer(
+        updated: r1.confirm(),
+        response: ReminderResponse(
+          reminderId: r1.id!,
+          answer: ReminderAnswer.oo,
+          answeredAt: DateTime(2026, 11, 23, 11, 2),
+        ),
+      );
+      await reminders.recordAnswer(
+        updated: r2.markMissed(),
+        response: ReminderResponse(
+          reminderId: r2.id!,
+          answer: ReminderAnswer.none,
+          answeredAt: DateTime(2026, 11, 23, 12, 40),
+        ),
+      );
+      await c.loadHistory();
+      expect(c.historyEntries.map((e) => e.reminder.title), [
+        'Pangalawa',
+        'Una',
+      ]);
+      expect(c.historyEntries.map((e) => e.outcome), [
+        ReminderOutcome.missed,
+        ReminderOutcome.answered,
+      ]);
+    });
+  });
 }

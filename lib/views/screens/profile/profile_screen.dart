@@ -3,91 +3,76 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/profile_controller.dart';
-import '../../../controllers/setup_controller.dart';
-import '../../../controllers/shell_controller.dart';
 import '../../../routes/app_routes.dart';
-import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
-import '../../widgets/confirm_card.dart';
-import '../../widgets/icon_disc.dart';
+import '../../widgets/list_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
 
-/// Profile: comfort settings at any time, the online-AI and auto-save
-/// switches, the family number, the privacy text and "Burahin lahat".
-/// Seven taps on the version label open the hidden researcher screen.
-class ProfileScreen extends StatefulWidget {
+/// Profile (Profile-Light.png): who this is, the family link and a short
+/// list of settings. The controls themselves live on the Settings screen.
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  final TextEditingController _phone = TextEditingController();
-  String? _shownPhone;
-
-  @override
-  void dispose() {
-    _phone.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickPracticeTime(ProfileController c) async {
-    final s = c.settings;
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: s.practiceHour, minute: s.practiceMinute),
-      initialEntryMode: TimePickerEntryMode.input,
-    );
-    if (picked != null) await c.setPracticeTime(picked.hour, picked.minute);
-  }
-
-  Future<void> _confirmErase(ProfileController c) async {
-    final navigator = Navigator.of(context);
-    final setup = context.read<SetupController>();
-    final shell = context.read<ShellController>();
-    if (await c.confirmErase()) {
-      setup.reset();
-      shell.select(AppTab.home);
-      navigator.pushNamedAndRemoveUntil(AppRoutes.setup, (_) => false);
-    }
-  }
-
-  void _onVersionTap(ProfileController c) {
-    if (c.tapVersion()) Navigator.of(context).pushNamed(AppRoutes.researcher);
-  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.watch<ProfileController>();
     final s = c.settings;
     final text = Theme.of(context).textTheme;
-    final savedPhone = c.family.familyPhone ?? '';
-    if (_shownPhone != savedPhone) {
-      _shownPhone = savedPhone;
-      _phone.text = savedPhone;
-    }
-    final eraseQuestion = switch (c.eraseStep) {
-      EraseStep.none => null,
-      EraseStep.first => ReplyTemplates.eraseConfirm1,
-      EraseStep.second => ReplyTemplates.eraseConfirm2,
-    };
-
+    final name = (s.seniorName ?? '').trim();
+    void openSettings() => Navigator.of(context).pushNamed(AppRoutes.settings);
+    const chevron = Icon(Icons.chevron_right, color: AlalayTheme.inkSubtle);
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(
+          PageHeader(
             title: '',
-            heading: StringsFil.profileTitle,
             showBack: false,
+            trailing: const HeaderDisc(icon: Icons.volume_up_outlined),
+            footer: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: AlalayTheme.avatarLg,
+                    height: AlalayTheme.avatarLg,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AlalayTheme.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: name.isEmpty
+                        ? const Icon(Icons.person_outline, size: 30)
+                        : Text(
+                            StringsFil.initials(name),
+                            style: text.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: AlalayTheme.space16),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      name.isEmpty ? StringsFil.profileTitle : name,
+                      style: text.headlineSmall?.copyWith(
+                        color: AlalayTheme.onPrimary,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                AlalayTheme.gutter,
+                AlalayTheme.gutterWide,
                 AlalayTheme.space8,
-                AlalayTheme.gutter,
+                AlalayTheme.gutterWide,
                 AlalayTheme.gutter + AlalayTheme.laiRaise,
               ),
               children: [
@@ -97,160 +82,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onRepeat: c.repeatCaption,
                   onSlower: c.repeatSlower,
                 ),
-                if (c.caption.isNotEmpty) const SizedBox(height: 16),
-                _Section(
+                ListCard(
+                  icon: Icons.people_outline,
+                  headline: StringsFil.pamilyaTitle,
+                  sub: StringsFil.pairedWith(c.family.memberName),
+                  trailing: chevron,
+                  onTap: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.pamilya),
+                ),
+                ListRow(
                   icon: Icons.text_fields,
                   title: StringsFil.settingsText,
-                  child: _PlusMinus(
-                    value: '${(s.textSize * 100).round()}%',
-                    lessLabel: StringsFil.paliitin,
-                    moreLabel: StringsFil.palakihin,
-                    lessIcon: Icons.text_decrease,
-                    moreIcon: Icons.text_increase,
-                    onLess: c.smallerText,
-                    onMore: c.biggerText,
-                  ),
+                  subtitle: StringsFil.textPresetNames[c.textPreset],
+                  trailing: chevron,
+                  onTap: openSettings,
                 ),
-                _Section(
-                  icon: Icons.record_voice_over,
-                  title: '${StringsFil.settingsVoice}: ${StringsFil.bilis}',
-                  child: _PlusMinus(
-                    value: '${(s.speechRate * 100).round()}',
-                    lessLabel: StringsFil.bagalan,
-                    moreLabel: StringsFil.bilisan,
-                    onLess: c.slowerVoice,
-                    onMore: c.fasterVoice,
-                  ),
+                ListRow(
+                  icon: Icons.volume_up_outlined,
+                  title: StringsFil.settingsVoiceName,
+                  subtitle:
+                      '${StringsFil.rateNames[c.ratePreset]} · '
+                      '${StringsFil.toneSentence[c.pitchPreset]}',
+                  trailing: chevron,
+                  onTap: openSettings,
                 ),
-                _Section(
-                  icon: Icons.graphic_eq,
-                  title: '${StringsFil.settingsVoice}: ${StringsFil.tono}',
-                  child: _PlusMinus(
-                    value: '${(s.pitch * 100).round()}',
-                    lessLabel: StringsFil.babaan,
-                    moreLabel: StringsFil.taasan,
-                    onLess: c.lowerPitch,
-                    onMore: c.higherPitch,
-                  ),
-                ),
-                _SwitchCard(
-                  icon: Icons.vibration,
-                  title: StringsFil.settingsVibration,
-                  value: s.vibrationEnabled,
-                  onChanged: c.setVibration,
-                ),
-                _SwitchCard(
-                  icon: Icons.save_outlined,
-                  title: StringsFil.settingsAutoSave,
-                  hint: StringsFil.settingsAutoSaveHint,
-                  value: s.autoSave,
-                  onChanged: c.setAutoSave,
-                ),
-                _SwitchCard(
-                  icon: Icons.cloud_outlined,
-                  title: StringsFil.settingsOnlineAi,
-                  hint: StringsFil.settingsOnlineAiHint,
-                  value: s.onlineAi,
-                  onChanged: c.setOnlineAi,
-                ),
-                _Section(
-                  icon: Icons.alarm,
-                  title: StringsFil.settingsPractice,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        ReplyTemplates.clockPhrase(
-                          DateTime(
-                            2000,
-                            1,
-                            1,
-                            s.practiceHour,
-                            s.practiceMinute,
-                          ),
-                        ),
-                        style: text.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.schedule),
-                        label: const Text(StringsFil.changeTime),
-                        onPressed: () => _pickPracticeTime(c),
-                      ),
-                    ],
-                  ),
-                ),
-                _Section(
-                  icon: Icons.phone,
-                  title: StringsFil.settingsFamilyPhone,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        style: text.headlineSmall,
-                        decoration: InputDecoration(
-                          hintText: StringsFil.familyPhoneHint,
-                          errorText: c.phoneError,
-                          errorMaxLines: 3,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(
-                        onPressed: () => c.saveFamilyPhone(_phone.text),
-                        child: const Text(StringsFil.saveLabel),
-                      ),
-                    ],
-                  ),
-                ),
-                _Section(
+                ListRow(
                   icon: Icons.lock_outline,
-                  title: StringsFil.settingsPrivacy,
-                  child: ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: Text(
-                      StringsFil.setupConsentTitle,
-                      style: text.titleMedium,
-                    ),
-                    children: [
-                      Text(StringsFil.consentBody, style: text.bodyLarge),
-                    ],
-                  ),
+                  title: StringsFil.settingsLock,
+                  subtitle: StringsFil.lockLabel(s.lockMethod),
+                  trailing: chevron,
+                  onTap: openSettings,
                 ),
-                const SizedBox(height: 8),
-                if (eraseQuestion != null)
-                  ConfirmCard(
-                    question: eraseQuestion,
-                    onYes: () => _confirmErase(c),
-                    onNo: c.cancelErase,
-                  )
-                else
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AlalayTheme.danger,
-                      side: const BorderSide(
-                        color: AlalayTheme.danger,
-                        width: AlalayTheme.borderThin,
-                      ),
-                    ),
-                    icon: const Icon(Icons.delete_forever),
-                    label: const Text(StringsFil.burahinLahat),
-                    onPressed: c.startErase,
-                  ),
-                const SizedBox(height: 24),
-                Semantics(
-                  excludeSemantics: true,
-                  child: InkWell(
-                    onTap: () => _onVersionTap(c),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AlalayTheme.space16),
-                      child: Text(
-                        '${StringsFil.appName} · ${StringsFil.version} '
-                        '${StringsFil.appVersion}',
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall,
-                      ),
+                ListRow(
+                  icon: Icons.shield_outlined,
+                  title: StringsFil.settingsTerms,
+                  subtitle: StringsFil.settingsTermsHint,
+                  trailing: chevron,
+                  divider: false,
+                  onTap: openSettings,
+                ),
+                const SizedBox(height: AlalayTheme.space16),
+                Center(
+                  child: TextButton(
+                    onPressed: openSettings,
+                    child: const Text(
+                      StringsFil.settingsAll,
+                      style: TextStyle(decoration: TextDecoration.underline),
                     ),
                   ),
                 ),
@@ -258,124 +135,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.icon,
-    required this.title,
-    required this.child,
-  });
-
-  final IconData icon;
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: AlalayTheme.space12),
-    child: Padding(
-      padding: const EdgeInsets.all(AlalayTheme.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              IconDisc(icon: icon, soft: true, size: AlalayTheme.headerBar),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    ),
-  );
-}
-
-class _PlusMinus extends StatelessWidget {
-  const _PlusMinus({
-    required this.value,
-    required this.lessLabel,
-    required this.moreLabel,
-    required this.onLess,
-    required this.onMore,
-    this.lessIcon = Icons.remove,
-    this.moreIcon = Icons.add,
-  });
-
-  final String value;
-  final String lessLabel;
-  final String moreLabel;
-  final IconData lessIcon;
-  final IconData moreIcon;
-  final VoidCallback onLess;
-  final VoidCallback onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            PillButton(icon: lessIcon, label: lessLabel, onPressed: onLess),
-            PillButton(icon: moreIcon, label: moreLabel, onPressed: onMore),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _SwitchCard extends StatelessWidget {
-  const _SwitchCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.onChanged,
-    this.hint,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? hint;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: AlalayTheme.space12),
-      child: SwitchListTile(
-        contentPadding: const EdgeInsets.all(AlalayTheme.space12),
-        secondary: IconDisc(
-          icon: icon,
-          soft: true,
-          size: AlalayTheme.headerBar,
-        ),
-        title: Text(title, style: text.titleMedium),
-        // The state is written out, so it never depends on colour.
-        subtitle: Text(
-          [value ? StringsFil.naka : StringsFil.hindiNaka, ?hint].join('\n'),
-          style: text.bodySmall,
-        ),
-        value: value,
-        onChanged: onChanged,
       ),
     );
   }

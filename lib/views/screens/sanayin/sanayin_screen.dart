@@ -3,14 +3,19 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/sanayin_controller.dart';
+import '../../../controllers/settings_controller.dart';
+import '../../../models/practice_item.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
+import '../../widgets/list_card.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
 
 /// Sanayin (SA-01 to SA-08): the invitation, then up to three recall
 /// questions with a spoken and captioned copy. Shows no score.
-/// Layout follows PracticeStart, PracticeQ and PracticeDone in the refs.
+/// Layout follows PracticeStart, PracticeQ, PracticeRight/Miss and
+/// PracticeDone in the refs.
 class SanayinScreen extends StatefulWidget {
   const SanayinScreen({super.key});
 
@@ -44,10 +49,16 @@ class _SanayinScreenState extends State<SanayinScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<SanayinController>();
+    final name = context.select<SettingsController, String?>(
+      (s) => s.settings.seniorName,
+    );
     final phase = c.phase;
     final asking =
         phase == SanayinPhase.asking || phase == SanayinPhase.listening;
     final invited = phase == SanayinPhase.invited;
+    final feedback = phase == SanayinPhase.feedback;
+    final done = phase == SanayinPhase.done;
+    final text = Theme.of(context).textTheme;
     final caption = CaptionView(
       text: c.caption,
       speaking: c.isSpeaking,
@@ -55,20 +66,35 @@ class _SanayinScreenState extends State<SanayinScreen> {
       onSlower: c.repeatSlower,
     );
     const gap = SizedBox(height: AlalayTheme.space12);
+    final inSession = asking || feedback;
     return Scaffold(
       body: Column(
         children: [
           PageHeader(
             title: StringsFil.sanayinTitle,
-            subtitle: invited ? StringsFil.sanayinSubtitle : null,
+            heading: invited ? StringsFil.practiceHeading : null,
+            subtitle: invited && c.questionTotal > 0
+                ? StringsFil.practiceIntro(c.questionTotal, c.estimatedMinutes)
+                : null,
+            caption: inSession
+                ? StringsFil.questionOf(c.questionNumber, c.questionTotal)
+                : done
+                ? StringsFil.taposNa
+                : null,
+            bottom: inSession || done
+                ? _Dots(
+                    total: c.questionTotal,
+                    current: done ? c.questionTotal : c.questionNumber,
+                  )
+                : null,
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AlalayTheme.gutter),
+              padding: const EdgeInsets.all(AlalayTheme.gutterWide),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (invited || asking)
+                  if (invited) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -76,13 +102,25 @@ class _SanayinScreenState extends State<SanayinScreen> {
                         const SizedBox(width: AlalayTheme.space8),
                         Expanded(child: caption),
                       ],
-                    )
-                  else ...[
-                    _ResultDisc(done: phase == SanayinPhase.done),
+                    ),
                     const SizedBox(height: AlalayTheme.space20),
-                    caption,
-                  ],
-                  if (asking) ...[
+                    Text(StringsFil.practiceListTitle, style: text.titleSmall),
+                    for (final (i, source) in c.queuedSources.indexed)
+                      ListRow(
+                        icon: _iconFor(source),
+                        title: StringsFil.practiceTopic(source).$1,
+                        subtitle: StringsFil.practiceTopic(source).$2,
+                        divider: i < c.queuedSources.length - 1,
+                      ),
+                  ] else if (asking) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const LaiAvatar(),
+                        const SizedBox(width: AlalayTheme.space8),
+                        Expanded(child: caption),
+                      ],
+                    ),
                     const SizedBox(height: AlalayTheme.space20),
                     OutlinedButton.icon(
                       onPressed: phase == SanayinPhase.listening
@@ -110,6 +148,49 @@ class _SanayinScreenState extends State<SanayinScreen> {
                       icon: const Icon(Icons.send),
                       label: const Text(StringsFil.sendAnswer),
                     ),
+                  ] else ...[
+                    _ResultDisc(
+                      kind: done
+                          ? _Result.done
+                          : c.lastCorrect == false
+                          ? _Result.miss
+                          : _Result.right,
+                    ),
+                    const SizedBox(height: AlalayTheme.space16),
+                    if (done)
+                      Text(
+                        StringsFil.practiceThanks(name ?? ''),
+                        textAlign: TextAlign.center,
+                        style: text.headlineSmall,
+                      )
+                    else
+                      Text(
+                        c.lastCorrect == false
+                            ? StringsFil.practiceMissTitle
+                            : StringsFil.practiceRightTitle,
+                        textAlign: TextAlign.center,
+                        style: text.headlineSmall,
+                      ),
+                    const SizedBox(height: AlalayTheme.space12),
+                    caption,
+                    if (done && c.questionTotal > 0) ...[
+                      const SizedBox(height: AlalayTheme.space20),
+                      ListCard(
+                        icon: Icons.schedule,
+                        title: StringsFil.practiceNext,
+                        headline: StringsFil.upcomingLabel(
+                          c.nextPracticeAt,
+                          c.nextPracticeAt.subtract(const Duration(days: 1)),
+                        ),
+                      ),
+                      Text(
+                        StringsFil.practiceNoScore,
+                        textAlign: TextAlign.center,
+                        style: text.bodySmall?.copyWith(
+                          color: AlalayTheme.inkMuted,
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -119,28 +200,25 @@ class _SanayinScreenState extends State<SanayinScreen> {
             children: [
               if (invited) ...[
                 _Cta(
-                  label: StringsFil.oo,
+                  label: StringsFil.simulan,
                   icon: Icons.play_arrow,
                   onPressed: c.accept,
                 ),
                 gap,
                 _Cta(
                   label: StringsFil.mamayaNaLang,
-                  icon: Icons.schedule,
                   outlined: true,
                   onPressed: c.later,
                 ),
               ] else if (asking)
                 _Cta(
                   label: StringsFil.hindiKoMaalala,
-                  icon: Icons.help_outline,
                   outlined: true,
                   onPressed: c.dontRemember,
                 )
-              else if (phase == SanayinPhase.done)
+              else if (done)
                 _Cta(
-                  label: StringsFil.isara,
-                  icon: Icons.home_outlined,
+                  label: StringsFil.backHome,
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
             ],
@@ -149,13 +227,60 @@ class _SanayinScreenState extends State<SanayinScreen> {
       ),
     );
   }
+
+  IconData _iconFor(PracticeSource source) => switch (source) {
+    PracticeSource.medicine => Icons.medication_outlined,
+    PracticeSource.reminder => Icons.calendar_today_outlined,
+    PracticeSource.memory => Icons.description_outlined,
+  };
 }
 
-/// Big yellow disc above the feedback: a heart when done, a check otherwise.
-class _ResultDisc extends StatelessWidget {
-  const _ResultDisc({required this.done});
+/// "Tanong 2 sa 3" as dots: yellow for the question being asked, white for
+/// the ones done, dim for the rest (PracticeQ in the refs).
+class _Dots extends StatelessWidget {
+  const _Dots({required this.total, required this.current});
 
-  final bool done;
+  final int total;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    if (total <= 0) return const SizedBox.shrink();
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: AlalayTheme.space8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 1; i <= total; i++)
+              Container(
+                width: i == current ? 24 : 8,
+                height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: i == current
+                      ? AlalayTheme.accent
+                      : AlalayTheme.onPrimary.withValues(
+                          alpha: i < current ? 0.9 : 0.35,
+                        ),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _Result { right, miss, done }
+
+/// Disc above the feedback: a yellow check when right, a soft heart when
+/// missed ("Ayos lang po."), a yellow heart when the session is done.
+class _ResultDisc extends StatelessWidget {
+  const _ResultDisc({required this.kind});
+
+  final _Result kind;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -163,12 +288,12 @@ class _ResultDisc extends StatelessWidget {
       child: Container(
         width: AlalayTheme.iconDisc * 1.4,
         height: AlalayTheme.iconDisc * 1.4,
-        decoration: const BoxDecoration(
-          color: AlalayTheme.accent,
+        decoration: BoxDecoration(
+          color: kind == _Result.miss ? AlalayTheme.card : AlalayTheme.accent,
           shape: BoxShape.circle,
         ),
         child: Icon(
-          done ? Icons.favorite_border : Icons.check,
+          kind == _Result.right ? Icons.check : Icons.favorite_border,
           size: 44,
           color: AlalayTheme.ink,
         ),
@@ -206,35 +331,35 @@ class _BottomActions extends StatelessWidget {
   }
 }
 
-/// Full-width pill: yellow, or outlined on white when [outlined].
+/// Full-width pill: yellow, or outlined with a soft border when [outlined].
 class _Cta extends StatelessWidget {
   const _Cta({
     required this.label,
-    required this.icon,
     required this.onPressed,
+    this.icon,
     this.outlined = false,
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback onPressed;
   final bool outlined;
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      style: outlined
-          ? ElevatedButton.styleFrom(
-              backgroundColor: AlalayTheme.surface,
-              side: const BorderSide(
-                color: AlalayTheme.ink,
-                width: AlalayTheme.borderThin,
-              ),
-            )
-          : null,
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1),
     );
+    if (outlined) {
+      return OutlinedButton(onPressed: onPressed, child: text);
+    }
+    return icon == null
+        ? ElevatedButton(onPressed: onPressed, child: text)
+        : ElevatedButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon),
+            label: text,
+          );
   }
 }

@@ -192,4 +192,55 @@ void main() {
     await c.listen();
     expect(c.caption, ReplyTemplates.pakiulit);
   });
+
+  test(
+    'the chat keeps what was said and what Lai answered, oldest first',
+    () async {
+      await c.handle('Nasaan ang susi ko?');
+      expect(c.messages.map((m) => m.kind), [
+        LaiMessageKind.user,
+        LaiMessageKind.reply,
+      ]);
+      expect(c.messages.first.text, 'Nasaan ang susi ko?');
+      expect(c.messages.last.text, ReplyTemplates.notFound);
+    },
+  );
+
+  test('a medical question is answered as a guard message', () async {
+    await c.handle('Ilang tableta ng gamot ang iinumin ko?');
+    expect(c.messages.last.kind, LaiMessageKind.guard);
+  });
+
+  test(
+    'a confirmed save becomes a saved message carrying the memory',
+    () async {
+      await c.handle('Tandaan mo, nasa mesa ang salamin ko');
+      expect(c.messages.last.kind, LaiMessageKind.ask);
+      await c.confirm();
+      expect(c.messages.last.kind, LaiMessageKind.saved);
+      expect(c.messages.last.saved?.item, contains('salamin'));
+      expect(c.lastMemory, isNotNull);
+    },
+  );
+
+  test('"Mali" asks before deleting the last save, then deletes it', () async {
+    await saveGlasses();
+    await c.undoLastSave();
+    expect(c.pendingQuestion, isNotNull);
+    expect(await memories.listActive(), hasLength(1), reason: 'not yet');
+    await c.confirm();
+    expect(await memories.listActive(), isEmpty);
+  });
+
+  test('"Mali" with nothing saved says nothing was found', () async {
+    await c.undoLastSave();
+    expect(c.caption, ReplyTemplates.notFound);
+  });
+
+  test('the chat keeps at most 50 entries', () async {
+    for (var i = 0; i < 30; i++) {
+      await c.handle('Nasaan ang susi ko?');
+    }
+    expect(c.messages, hasLength(50));
+  });
 }

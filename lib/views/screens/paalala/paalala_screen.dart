@@ -3,12 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/paalala_controller.dart';
+import '../../../models/medicine.dart';
 import '../../../models/reminder.dart';
+import '../../../routes/app_routes.dart';
 import '../../../models/reminder_response.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
-import '../../widgets/icon_disc.dart';
+import '../../widgets/list_card.dart';
+import '../../widgets/list_row.dart';
+import '../../widgets/pill_segments.dart';
+import '../../widgets/reminder_rows.dart';
 import '../../widgets/page_header.dart';
 
 /// The reminder alert (PA-02, PA-03, PA-04): the question in large text, a
@@ -49,7 +54,12 @@ class _PaalalaScreenState extends State<PaalalaScreen> {
       if (!mounted) return;
       final c = context.read<PaalalaController>();
       final id = widget.reminderId;
-      id == null ? c.loadUpcoming() : c.open(id);
+      if (id == null) {
+        c.loadList();
+        c.loadUpcoming();
+      } else {
+        c.open(id);
+      }
     });
   }
 
@@ -64,7 +74,8 @@ class _PaalalaScreenState extends State<PaalalaScreen> {
   }
 }
 
-/// Opened from the menu: the next reminder on a light page.
+/// Opened from the menu: the reminder list (PaalalaList-Light.png) with
+/// Ngayon, Gamot and Mga petsa, and a link to Kasaysayan.
 class _Upcoming extends StatelessWidget {
   const _Upcoming({required this.c});
 
@@ -73,82 +84,117 @@ class _Upcoming extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final current = c.current;
+    final tab = c.tab;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PageHeader(
+          PageHeader(
             title: StringsFil.paalalaTitle,
-            heading: StringsFil.nextReminder,
+            heading: StringsFil.reminderListHeading,
+            subtitle: ReplyTemplates.dayName(c.now),
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(AlalayTheme.gutter),
+              padding: const EdgeInsets.fromLTRB(
+                AlalayTheme.gutterWide,
+                AlalayTheme.space8,
+                AlalayTheme.gutterWide,
+                AlalayTheme.gutter,
+              ),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AlalayTheme.space16),
-                    child: Row(
-                      children: [
-                        IconDisc(
-                          icon: current == null
-                              ? Icons.notifications_none
-                              : PaalalaScreen.alertIcon(current.type),
-                          soft: true,
-                          size: AlalayTheme.headerBar,
-                        ),
-                        const SizedBox(width: AlalayTheme.space12),
-                        Expanded(
-                          child: Text(
-                            current == null
-                                ? StringsFil.noReminder
-                                : '${current.title}\n'
-                                      '${ReplyTemplates.dayName(current.dueAt)}, '
-                                      '${ReplyTemplates.clockPhrase(current.dueAt)}',
-                            style: text.titleMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                PillSegments(
+                  labels: const [
+                    StringsFil.tabNgayon,
+                    StringsFil.tabGamot,
+                    StringsFil.tabPetsa,
+                  ],
+                  selected: tab.index,
+                  onSelected: (i) => c.setTab(PaalalaTab.values[i]),
                 ),
-                const SizedBox(height: AlalayTheme.space16),
+                const SizedBox(height: AlalayTheme.space12),
                 CaptionView(
                   text: c.caption,
                   speaking: c.isSpeaking,
                   onRepeat: c.repeatCaption,
                   onSlower: c.repeatSlower,
                 ),
+                ..._tabBody(context, text),
+                const SizedBox(height: AlalayTheme.space16),
+                Center(
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(AppRoutes.kasaysayan),
+                    child: const Text(
+                      StringsFil.kasaysayan,
+                      style: TextStyle(decoration: TextDecoration.underline),
+                    ),
+                  ),
+                ),
               ],
-            ),
-          ),
-          _Footer(
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.close),
-              label: const Text(StringsFil.isara),
-              onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _Footer extends StatelessWidget {
-  const _Footer({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.all(AlalayTheme.space16),
-      child: child,
-    ),
-  );
+  List<Widget> _tabBody(BuildContext context, TextTheme text) {
+    Widget empty(String s) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space24),
+      child: Text(s, textAlign: TextAlign.center, style: text.bodyLarge),
+    );
+    switch (c.tab) {
+      case PaalalaTab.today:
+        final list = c.todayEntries;
+        return [
+          Padding(
+            padding: const EdgeInsets.only(bottom: AlalayTheme.space4),
+            child: Text(StringsFil.listToday, style: text.titleSmall),
+          ),
+          if (list.isEmpty)
+            empty(StringsFil.emptyToday)
+          else
+            for (final (i, e) in list.indexed)
+              ReminderRow(entry: e, divider: i < list.length - 1),
+        ];
+      case PaalalaTab.medicines:
+        final list = c.medicineList;
+        if (list.isEmpty) return [empty(StringsFil.emptyMedicines)];
+        return [
+          for (final m in list)
+            ListCard(
+              icon: Icons.medication_outlined,
+              headline: m.name,
+              sub:
+                  '${m.times.map((t) => StringsFil.clockLabel(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}'
+                  ' \u00B7 ${m.endDate == null ? StringsFil.maintenance : '${StringsFil.hanggang} ${ReplyTemplates.monthDay(m.endDate!)}'}',
+              trailing: TagPill(
+                label: m.addedBy == MedicineAddedBy.senior
+                    ? StringsFil.addedBySenior
+                    : StringsFil.addedByFamily,
+              ),
+            ),
+        ];
+      case PaalalaTab.dates:
+        final list = c.dateEntries;
+        return [
+          Padding(
+            padding: const EdgeInsets.only(bottom: AlalayTheme.space4),
+            child: Text(StringsFil.listDates, style: text.titleSmall),
+          ),
+          if (list.isEmpty)
+            empty(StringsFil.emptyDates)
+          else
+            for (final (i, e) in list.indexed)
+              ReminderRow(
+                entry: e,
+                subtitle: StringsFil.upcomingLabel(e.reminder.dueAt, c.now),
+                divider: i < list.length - 1,
+              ),
+        ];
+    }
+  }
 }
 
 /// The alert itself (AlertMed, AlertDate, AlertHome in the refs): dark
@@ -191,9 +237,9 @@ class _Alert extends StatelessWidget {
                         ),
                         const SizedBox(height: AlalayTheme.space4),
                         Text(
-                          ReplyTemplates.clockPhrase(reminder.dueAt),
+                          StringsFil.clockLabel(reminder.dueAt),
                           textAlign: TextAlign.center,
-                          style: text.headlineMedium?.copyWith(
+                          style: text.displaySmall?.copyWith(
                             color: AlalayTheme.onPrimary,
                             fontWeight: FontWeight.w400,
                           ),
@@ -203,9 +249,13 @@ class _Alert extends StatelessWidget {
                           child: Container(
                             width: disc,
                             height: disc,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: AlalayTheme.accent,
                               shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AlalayTheme.cardDark,
+                                width: AlalayTheme.space8,
+                              ),
                             ),
                             child: Icon(
                               PaalalaScreen.alertIcon(reminder.type),
@@ -222,6 +272,20 @@ class _Alert extends StatelessWidget {
                           onSlower: c.repeatSlower,
                           onDark: true,
                         ),
+                        if (asking) ...[
+                          const SizedBox(height: AlalayTheme.space12),
+                          Text(
+                            reminder.type == ReminderType.homeCheck
+                                ? StringsFil.homeCheckNote(reminder.dueAt)
+                                : StringsFil.alertFootnote(
+                                    Reminder.repeatInterval.inMinutes,
+                                  ),
+                            textAlign: TextAlign.center,
+                            style: text.labelSmall?.copyWith(
+                              color: AlalayTheme.onDarkSoft,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -278,27 +342,17 @@ class _Answers extends StatelessWidget {
           onPressed: () => onAnswer(ReminderAnswer.oo),
         ),
         gap,
-        // Each label has an icon, so meaning never rests on colour alone.
-        Row(
-          children: [
-            Expanded(
-              child: _BigButton(
-                label: StringsFil.hindiPa,
-                icon: Icons.close,
-                outlined: true,
-                onPressed: () => onAnswer(ReminderAnswer.hindiPa),
-              ),
-            ),
-            const SizedBox(width: AlalayTheme.space12),
-            Expanded(
-              child: _BigButton(
-                label: StringsFil.mamayaNa,
-                icon: Icons.schedule,
-                outlined: true,
-                onPressed: () => onAnswer(ReminderAnswer.mamayaNa),
-              ),
-            ),
-          ],
+        // The words carry the meaning, so these two need no icon.
+        _BigButton(
+          label: StringsFil.hindiPa,
+          outlined: true,
+          onPressed: () => onAnswer(ReminderAnswer.hindiPa),
+        ),
+        gap,
+        _BigButton(
+          label: StringsFil.mamayaNa,
+          outlined: true,
+          onPressed: () => onAnswer(ReminderAnswer.mamayaNa),
         ),
         gap,
         _BigButton(
@@ -317,13 +371,13 @@ class _Answers extends StatelessWidget {
 class _BigButton extends StatelessWidget {
   const _BigButton({
     required this.label,
-    required this.icon,
+    this.icon,
     required this.onPressed,
     this.outlined = false,
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final VoidCallback? onPressed;
   final bool outlined;
 
@@ -337,8 +391,10 @@ class _BigButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon),
-          const SizedBox(width: AlalayTheme.space8),
+          if (icon != null) ...[
+            Icon(icon),
+            const SizedBox(width: AlalayTheme.space8),
+          ],
           Text(label),
         ],
       ),
@@ -356,7 +412,7 @@ class _BigButton extends StatelessWidget {
                 backgroundColor: Colors.transparent,
                 side: const BorderSide(
                   color: AlalayTheme.onDarkMuted,
-                  width: AlalayTheme.borderThin,
+                  width: 1,
                 ),
               ),
               onPressed: onPressed,

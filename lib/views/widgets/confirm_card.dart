@@ -145,3 +145,32 @@ class _AnswerButtons extends StatelessWidget {
     );
   }
 }
+
+/// "Oo" and "Hindi" stacked full width, inside the chat column (LaiAsk).
+/// Each label keeps its check or cross icon, so meaning never rests on colour.
+class StackedAnswers extends StatelessWidget {
+  const StackedAnswers({super.key, required this.onYes, required this.onNo});
+
+  final VoidCallback onYes;
+  final VoidCallback onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ElevatedButton.icon(
+          onPressed: onYes,
+          icon: const Icon(Icons.check),
+          label: const Text(StringsFil.oo),
+        ),
+        const SizedBox(height: AlalayTheme.space12),
+        OutlinedButton.icon(
+          onPressed: onNo,
+          icon: const Icon(Icons.close),
+          label: const Text(StringsFil.hindi),
+        ),
+      ],
+    );
+  }
+}

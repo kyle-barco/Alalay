@@ -17,6 +17,7 @@ class CaptionView extends StatelessWidget {
     required this.onSlower,
     this.speaking = false,
     this.onDark = false,
+    this.compact = false,
   });
 
   final String text;
@@ -25,12 +26,44 @@ class CaptionView extends StatelessWidget {
   final VoidCallback onSlower;
   final bool onDark;
 
+  /// With [onDark]: a small dark pill with a speaker glyph and yellow text,
+  /// like the camera hint in Scan-Light.png.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     if (text.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context).textTheme;
     final ink = onDark ? AlalayTheme.onPrimary : AlalayTheme.ink;
-    final body = onDark
+    final body = onDark && compact
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AlalayTheme.space16,
+              vertical: AlalayTheme.space12,
+            ),
+            decoration: BoxDecoration(
+              color: AlalayTheme.cardDark,
+              borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.volume_up_outlined,
+                  size: 20,
+                  color: AlalayTheme.accent,
+                ),
+                const SizedBox(width: AlalayTheme.space8),
+                Flexible(
+                  child: Text(
+                    text,
+                    style: theme.bodyLarge?.copyWith(color: AlalayTheme.accent),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : onDark
         ? Text(
             text,
             textAlign: TextAlign.center,
@@ -73,7 +106,7 @@ class CaptionView extends StatelessWidget {
             runSpacing: AlalayTheme.space8,
             children: [
               PillButton(
-                icon: Icons.replay,
+                icon: Icons.sync,
                 label: StringsFil.ulitin,
                 onPressed: onRepeat,
                 onDark: onDark,
@@ -121,7 +154,9 @@ class _SpeakingChip extends StatelessWidget {
           const SizedBox(width: AlalayTheme.space8),
           Flexible(
             child: Text(
-              StringsFil.speakingAloud,
+              onDark
+                  ? StringsFil.sinasabiNangMalakas
+                  : StringsFil.speakingAloud,
               style: Theme.of(context).textTheme.labelSmall
                   ?.copyWith(color: ink),
             ),
@@ -133,7 +168,8 @@ class _SpeakingChip extends StatelessWidget {
 }
 
 /// Small outlined pill with an icon ("Ulitin", "Mas mabagal", "I-edit").
-/// Still [AlalayTheme.minButtonHeight] tall so it is easy to hit.
+/// Drawn [AlalayTheme.pillHeight] tall as in the refs; Material pads the tap
+/// area to 48 dp.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -156,18 +192,18 @@ class PillButton extends StatelessWidget {
       excludeSemantics: true,
       child: OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, AlalayTheme.minButtonHeight),
+          minimumSize: const Size(0, AlalayTheme.pillHeight),
           padding: const EdgeInsets.symmetric(horizontal: AlalayTheme.space16),
           foregroundColor: onDark ? AlalayTheme.onPrimary : null,
           backgroundColor: onDark ? Colors.transparent : null,
           side: BorderSide(
             color: onDark ? AlalayTheme.onDarkMuted : AlalayTheme.outlineSoft,
-            width: AlalayTheme.borderThin,
+            width: 1,
           ),
           textStyle: Theme.of(context).textTheme.labelMedium,
         ),
         onPressed: onPressed,
-        icon: Icon(icon, size: 22),
+        icon: Icon(icon, size: 18),
         label: Text(label),
       ),
     );

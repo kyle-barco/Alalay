@@ -85,6 +85,51 @@ class ReminderRepository {
     return list.isEmpty ? null : list.first;
   }
 
+  /// Every reminder due on [day], any status, earliest first ("Ngayong araw").
+  Future<List<Reminder>> forDay(DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+    final rows = await _db.query(
+      Schema.reminders,
+      where: 'due_at >= ? AND due_at < ?',
+      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+      orderBy: 'due_at ASC, id ASC',
+    );
+    return rows.map(Reminder.fromMap).toList();
+  }
+
+  /// Pending reminders that are not medicine doses, from [now] on ("Mga
+  /// petsa": check-ups, bills, home checks).
+  Future<List<Reminder>> upcomingDates(DateTime now, {int limit = 30}) async {
+    final rows = await _db.query(
+      Schema.reminders,
+      where: "status = 'pending' AND type != 'medicine' AND due_at >= ?",
+      whereArgs: [now.millisecondsSinceEpoch],
+      orderBy: 'due_at ASC, id ASC',
+      limit: limit,
+    );
+    return rows.map(Reminder.fromMap).toList();
+  }
+
+  /// Reminders that were answered, missed or expired, newest first
+  /// (Kasaysayan).
+  Future<List<Reminder>> history({int limit = 50}) async {
+    final rows = await _db.query(
+      Schema.reminders,
+      where: "status != 'pending'",
+      orderBy: 'due_at DESC, id DESC',
+      limit: limit,
+    );
+    return rows.map(Reminder.fromMap).toList();
+  }
+
+  /// Pending reminders due in [from, to) – "2 pa ngayong araw".
+  Future<List<Reminder>> pendingBetween(DateTime from, DateTime to) =>
+      _queryPending(
+        extraWhere: ' AND due_at >= ? AND due_at < ?',
+        extraArgs: [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch],
+      );
+
   /// Pending reminders of [type] due at or before [until] — for example the
   /// medicine reminder that "Nakainom na ako" should close.
   Future<List<Reminder>> pendingDueBy(ReminderType type, DateTime until) =>

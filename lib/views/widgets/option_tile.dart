@@ -11,22 +11,39 @@ class OptionTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.child,
+    this.subtitle,
+    this.outlined = false,
   });
 
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
 
+  /// Small second line under [child] ("Idikit lang ang daliri").
+  final String? subtitle;
+
+  /// White card with a soft border (SetupRead); yellow with an ink border
+  /// when selected.
+  final bool outlined;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AlalayTheme.radiusListCard);
     return Material(
-      color: selected ? AlalayTheme.accent : AlalayTheme.card,
+      color: selected
+          ? AlalayTheme.accent
+          : outlined
+          ? AlalayTheme.surface
+          : AlalayTheme.card,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: selected ? AlalayTheme.ink : AlalayTheme.card,
-          width: AlalayTheme.borderThin * 2,
+          color: selected
+              ? AlalayTheme.ink
+              : outlined
+              ? AlalayTheme.outlineSoft
+              : AlalayTheme.card,
+          width: selected ? AlalayTheme.borderThin * 1.5 : 1,
         ),
       ),
       child: InkWell(
@@ -43,7 +60,19 @@ class OptionTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: child),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      child,
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: AlalayTheme.space12),
                 selected
                     ? Container(

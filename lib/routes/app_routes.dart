@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../models/memory.dart';
 import '../utils/strings_fil.dart';
 import '../views/screens/basahin/basahin_screen.dart';
 import '../views/screens/coming_soon_screen.dart';
+import '../views/screens/kasaysayan/kasaysayan_screen.dart';
+import '../views/screens/library/memory_edit_screen.dart';
+import '../views/screens/pamilya/pamilya_screen.dart';
 import '../views/screens/paalala/paalala_screen.dart';
 import '../views/screens/sanayin/sanayin_screen.dart';
+import '../views/screens/settings/settings_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
 import '../views/screens/shell/main_shell.dart';
 
@@ -25,6 +30,11 @@ abstract final class AppRoutes {
   static const String sanayin = '/sanayin';
   static const String pamilya = '/pamilya';
   static const String researcher = '/researcher';
+  static const String settings = '/settings';
+  static const String kasaysayan = '/kasaysayan';
+
+  /// Full-page edit of one Library memory; the [Memory] is the argument.
+  static const String memoryEdit = '/memory-edit';
 
   static String initialRoute({required bool setupDone}) =>
       setupDone ? home : setup;
@@ -44,8 +54,11 @@ abstract final class AppRoutes {
         reminderId: route.arguments is int ? route.arguments as int : null,
       ),
       sanayin => const SanayinScreen(),
+      settings => const SettingsScreen(),
+      kasaysayan => const KasaysayanScreen(),
+      memoryEdit => MemoryEditScreen(memory: route.arguments! as Memory),
       // Built in Sprint 2.
-      pamilya => const ComingSoonScreen(title: StringsFil.pamilyaTitle),
+      pamilya => const PamilyaScreen(),
       researcher => const ComingSoonScreen(title: StringsFil.researcherTitle),
       _ => const MainShell(),
     };

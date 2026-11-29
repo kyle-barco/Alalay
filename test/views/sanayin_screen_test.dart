@@ -49,9 +49,9 @@ void main() {
     tester,
   ) async {
     final d = await openSanayin(tester);
-    expect(find.text(ReplyTemplates.practiceInvite), findsOneWidget);
+    expect(find.text(ReplyTemplates.practiceInvite), findsWidgets);
 
-    await tester.tap(find.text(StringsFil.oo));
+    await tester.tap(find.text(StringsFil.simulan));
     await settleUntil(tester, find.text(StringsFil.hindiKoMaalala));
     expect(find.text('Ano po ang pangalan ng aso?'), findsOneWidget);
 
@@ -60,7 +60,7 @@ void main() {
     await tester.ensureVisible(find.text(StringsFil.sendAnswer));
     await tester.pump();
     await tester.tap(find.text(StringsFil.sendAnswer));
-    await settleUntil(tester, find.text(StringsFil.isara));
+    await settleUntil(tester, find.text(StringsFil.backHome));
 
     expect(d.tts.spoken, contains(ReplyTemplates.practiceCorrect));
     expect(find.textContaining('%'), findsNothing);
@@ -69,10 +69,12 @@ void main() {
 
   testWidgets('every control is at least 64 dp tall', (tester) async {
     await openSanayin(tester);
-    for (final label in [StringsFil.oo, StringsFil.mamayaNaLang]) {
+    for (final label in [StringsFil.simulan, StringsFil.mamayaNaLang]) {
       final button = find.ancestor(
         of: find.text(label),
-        matching: find.byType(ElevatedButton),
+        matching: find.byWidgetPredicate(
+          (w) => w is ElevatedButton || w is OutlinedButton,
+        ),
       );
       expect(tester.getSize(button).height, greaterThanOrEqualTo(64));
     }
@@ -80,7 +82,7 @@ void main() {
 
   testWidgets('does not overflow at 2.2x text', (tester) async {
     await openSanayin(tester, textSize: 2.2);
-    await tester.tap(find.text(StringsFil.oo));
+    await tester.tap(find.text(StringsFil.simulan));
     await settleUntil(tester, find.text(StringsFil.hindiKoMaalala));
     expect(tester.takeException(), isNull);
   });

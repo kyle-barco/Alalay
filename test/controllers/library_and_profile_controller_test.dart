@@ -14,6 +14,7 @@ import 'package:alalay/services/database/schema.dart';
 import 'package:alalay/services/feedback_service.dart';
 import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
+import 'package:alalay/services/speech_service.dart';
 import 'package:alalay/utils/reply_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +30,8 @@ void main() {
   late FakeTts tts;
   late FakeFeedback feedback;
   late FakeLock lock;
+  late FakeSpeech speech;
+  late FakePermissions permissions;
   final clock = FixedClock(DateTime(2026, 11, 23, 10));
   final t0 = DateTime(2026, 11, 23, 8, 15);
 
@@ -41,6 +44,8 @@ void main() {
     tts = FakeTts();
     feedback = FakeFeedback();
     lock = FakeLock();
+    speech = FakeSpeech();
+    permissions = FakePermissions();
     settings = SettingsController(
       settingsRepo,
       await settingsRepo.load(),
@@ -56,6 +61,9 @@ void main() {
     medicines: MedicineRepository(database, clock),
     settings: settings,
     lock: lock,
+    clock: clock,
+    speech: speech,
+    permissions: permissions,
     tts: tts,
     feedback: feedback,
   );
@@ -167,6 +175,44 @@ void main() {
       feedback: feedback,
     );
 
+    test('three-step presets set text size, speech rate and pitch', () async {
+      final p = profile();
+      expect(p.textPreset, 0, reason: 'default 1.0x is the first step');
+      await p.setTextPreset(2);
+      expect(settings.settings.textSize, 2.0);
+      expect(p.textPreset, 2);
+      await p.setRatePreset(0);
+      expect(settings.settings.speechRate, 0.3);
+      expect(p.ratePreset, 0);
+      await p.setPitchPreset(2);
+      expect(settings.settings.pitch, 1.3);
+      expect(p.pitchPreset, 2);
+      expect(tts.spoken, isNotEmpty, reason: 'a sample is spoken');
+    });
+
+    test(
+      'urgent alert needs a saved number, then can be switched on/off',
+      () async {
+        final p = profile();
+        await p.load();
+        await p.setUrgentAlert(true); // no number yet
+        expect(p.family.urgentAlertEnabled, isFalse);
+        expect(p.caption, ReplyTemplates.noFamilyPhoneYet);
+
+        await p.saveFamilyPhone('0917 123 4567');
+        await p.setUrgentAlert(true);
+        expect(p.family.urgentAlertEnabled, isTrue);
+        expect((await family.load()).urgentAlertEnabled, isTrue);
+        await p.setUrgentAlert(false);
+        expect((await family.load()).urgentAlertEnabled, isFalse);
+      },
+    );
+
+    test('a saved value between steps shows as the nearest step', () async {
+      await settings.setTextSize(1.7); // an older install's 1.7x
+      expect(profile().textPreset, 1, reason: '1.7 is nearer 1.4 than 2.0');
+    });
+
     test('comfort settings change at any time and are saved', () async {
       final c = profile();
       final before = settings.settings.textSize;
@@ -237,5 +283,89 @@ void main() {
       FeedbackPattern.medicine.timings,
       isNot(FeedbackPattern.appointment.timings),
     );
+  });
+  group('Library search, filter and day sections', () {
+    Future<void> saveHomeCheck(DateTime at) => memories.save(
+      Memory(
+        category: MemoryCategory.homeCheck,
+        item: 'pinto',
+        content: 'naka-lock',
+        createdAt: at,
+        source: MemorySource.lai,
+      ),
+    );
+
+    test(
+      'sections are grouped by day, newest first, with day labels',
+      () async {
+        await salamin(); // today 10:00 (t0)
+        await saveHomeCheck(t0.subtract(const Duration(days: 1)));
+        await saveHomeCheck(t0.subtract(const Duration(days: 3)));
+        final l = library();
+        await l.load();
+        expect(l.sections.map((s) => s.label), ['Ngayon', 'Kahapon', 'Nob 20']);
+        expect(l.sections.first.memories.single.item, 'salamin');
+      },
+    );
+
+    test('a category chip keeps only that category; null shows all', () async {
+      await salamin();
+      await saveHomeCheck(t0);
+      final l = library();
+      await l.load();
+      l.setFilter(MemoryCategory.homeCheck);
+      expect(l.sections.expand((s) => s.memories).map((m) => m.item), [
+        'pinto',
+      ]);
+      l.setFilter(null);
+      expect(l.sections.expand((s) => s.memories), hasLength(2));
+    });
+
+    test('search matches item, place and content, ignoring case', () async {
+      await salamin();
+      await saveHomeCheck(t0);
+      final l = library();
+      await l.load();
+      l.setQuery('REF');
+      expect(l.sections.expand((s) => s.memories).single.item, 'salamin');
+      l.setQuery('naka-lock');
+      expect(l.sections.expand((s) => s.memories).single.item, 'pinto');
+      l.setQuery('wala');
+      expect(l.sections, isEmpty);
+      expect(l.nothingMatches, isTrue);
+    });
+
+    test('voice search sets the query; nothing heard asks to repeat', () async {
+      await salamin();
+      final l = library();
+      await l.load();
+      speech.queue.add(const SpeechResult(text: ' salamin '));
+      await l.voiceSearch();
+      expect(l.query, 'salamin');
+      await l.voiceSearch(); // queue empty: no match
+      expect(l.caption, ReplyTemplates.pakiulit);
+      expect(l.query, 'salamin', reason: 'a failed search keeps the old one');
+    });
+
+    test('edit can move a memory to another category after Oo', () async {
+      final m = await salamin();
+      final l = library();
+      await l.load();
+      final ok = await l.requestEdit(
+        m,
+        category: MemoryCategory.conversationNote,
+        content: 'nasa ref ang salamin',
+      );
+      expect(ok, isTrue);
+      await l.confirm();
+      final saved = (await memories.listActive()).single;
+      expect(saved.category, MemoryCategory.conversationNote);
+    });
+
+    test('titleOf and detailOf build the row text', () async {
+      final m = await salamin();
+      expect(LibraryController.titleOf(m), 'Salamin');
+      expect(LibraryController.detailOf(m), 'ibabaw ng ref \u00B7 8:15 AM');
+    });
   });
 }

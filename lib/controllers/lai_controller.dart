@@ -20,12 +20,49 @@ import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
 
+/// What a chat entry is, so the screen can draw the right extras under it.
+enum LaiMessageKind {
+  /// What the senior said.
+  user,
+
+  /// A normal Lai reply.
+  reply,
+
+  /// A refusal to give medical advice (LaiGuard).
+  guard,
+
+  /// A confirmed save, with the saved memory (LaiSaved).
+  saved,
+
+  /// A repeat-back question waiting for Oo or Hindi (LaiAsk).
+  ask,
+}
+
+/// One entry of the chat on the Lai tab. Kept in memory only, so closing
+/// the app clears it; nothing the senior said is stored here.
+class LaiMessage {
+  const LaiMessage({
+    required this.kind,
+    required this.text,
+    required this.at,
+    this.saved,
+  });
+
+  final LaiMessageKind kind;
+  final String text;
+  final DateTime at;
+  final Memory? saved;
+
+  bool get isUser => kind == LaiMessageKind.user;
+}
+
 /// One change waiting for the senior's "Oo" (CC-03). Nothing is written
 /// until [apply] runs.
 class _Pending {
-  const _Pending(this.question, this.apply);
+  const _Pending(this.question, this.apply, {this.isSave = false});
   final String question;
   final Future<String> Function() apply;
+  final bool isSave;
 }
 
 /// Lai: push-to-talk, then the offline rules (CH-12). Safety rules run
@@ -74,11 +111,21 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   String? _familyPhone;
   _Pending? _pending;
   AppScreen? _screenRequest;
+  bool _cancelListen = false;
+  final List<LaiMessage> _messages = [];
+
+  static const int _maxMessages = 50;
 
   /// The memory "Mali" and "Burahin" refer to: the last one saved or recalled.
   Memory? _lastMemory;
 
   bool get listening => _listening;
+
+  /// The chat so far, oldest first.
+  List<LaiMessage> get messages => List.unmodifiable(_messages);
+
+  /// The memory saved last, for the "Mali" button.
+  Memory? get lastMemory => _lastMemory;
   bool get urgent => _urgent;
   String get heard => _heard;
   String? get pendingQuestion => _pending?.question;
@@ -96,7 +143,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       mic = await _permissions.request(AppPermission.microphone);
     }
     if (mic != PermissionState.granted) {
-      await say(
+      await _lai(
         ReplyTemplates.permissionDenied,
         pattern: FeedbackPattern.error,
       );
@@ -114,23 +161,40 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     );
     _listening = false;
     safeNotify();
+    if (_cancelListen) {
+      _cancelListen = false;
+      _heard = '';
+      safeNotify();
+      return;
+    }
     if (!result.hasText) {
-      await say(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+      await _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
       return;
     }
     await handle(result.text);
   }
 
+  /// "Tapos na": stop listening now and act on what was heard.
+  Future<void> stopListening() => _speech.stop();
+
+  /// "Kanselahin": stop listening and drop what was heard.
+  Future<void> cancelListening() async {
+    if (!_listening) return;
+    _cancelListen = true;
+    await _speech.stop();
+  }
+
   /// Acts on one utterance. Never throws: a failure becomes a spoken reply.
   Future<void> handle(String text) async {
     _heard = text;
+    _add(LaiMessage(kind: LaiMessageKind.user, text: text, at: _clock.now()));
     safeNotify();
     try {
       await _handle(text);
     } on ValidationException {
-      await say(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+      await _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
     } catch (_) {
-      await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+      await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
     }
   }
 
@@ -148,10 +212,10 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         _familyPhone ??= (await _family.load()).familyPhone;
         _urgent = true;
         safeNotify();
-        return say(ReplyTemplates.urgent, pattern: FeedbackPattern.urgent);
+        return _lai(ReplyTemplates.urgent, pattern: FeedbackPattern.urgent);
       case SafetyVerdict.medical:
         _pending = null;
-        return say(ReplyTemplates.medicalRefusal);
+        return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
       case SafetyVerdict.none:
         break;
     }
@@ -177,28 +241,53 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
-        return say(ReplyTemplates.needInternet);
+        return _lai(ReplyTemplates.needInternet);
       case IntentType.openScreen:
         final screen = intent.screen;
         if (screen == null || screen == AppScreen.lai) {
-          return say(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+          return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
         }
         _screenRequest = screen;
         safeNotify();
-        return say(ReplyTemplates.openingScreen);
+        return _lai(ReplyTemplates.openingScreen);
       case IntentType.medicalAdvice:
       case IntentType.urgent:
       case IntentType.unknown:
-        return say(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+        return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
     }
   }
 
   // ---- Confirm-first changes (CC-03) ----
 
-  Future<void> _ask(String question, Future<String> Function() apply) async {
-    _pending = _Pending(question, apply);
+  Future<void> _ask(
+    String question,
+    Future<String> Function() apply, {
+    bool isSave = false,
+  }) async {
+    _pending = _Pending(question, apply, isSave: isSave);
     safeNotify();
-    await say(question, pattern: FeedbackPattern.confirm);
+    await _lai(
+      question,
+      pattern: FeedbackPattern.confirm,
+      kind: LaiMessageKind.ask,
+    );
+  }
+
+  /// Adds a chat entry and speaks it, with a caption and vibration.
+  Future<void> _lai(
+    String text, {
+    FeedbackPattern pattern = FeedbackPattern.reply,
+    LaiMessageKind kind = LaiMessageKind.reply,
+    Memory? saved,
+  }) {
+    _add(LaiMessage(kind: kind, text: text, at: _clock.now(), saved: saved));
+    return say(text, pattern: pattern);
+  }
+
+  void _add(LaiMessage m) {
+    _messages.add(m);
+    if (_messages.length > _maxMessages) _messages.removeAt(0);
+    safeNotify();
   }
 
   /// "Oo": runs the pending change.
@@ -208,9 +297,15 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     _pending = null;
     safeNotify();
     try {
-      await say(await p.apply(), pattern: FeedbackPattern.success);
+      final reply = await p.apply();
+      await _lai(
+        reply,
+        pattern: FeedbackPattern.success,
+        kind: p.isSave ? LaiMessageKind.saved : LaiMessageKind.reply,
+        saved: p.isSave ? _lastMemory : null,
+      );
     } catch (_) {
-      await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+      await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
     }
   }
 
@@ -219,7 +314,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     if (_pending == null) return;
     _pending = null;
     safeNotify();
-    await say(ReplyTemplates.cancelled);
+    await _lai(ReplyTemplates.cancelled);
   }
 
   Future<void> _proposeSave(
@@ -235,17 +330,17 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         await _paalala.confirmNearestMedicine();
       }
       return ReplyTemplates.savedMemory(memory);
-    });
+    }, isSave: true);
   }
 
   Future<void> _proposeReminder(ParsedIntent intent, DateTime now) async {
     final at = intent.dateTime;
     final title = intent.content;
     if (at == null || title == null || title.trim().isEmpty) {
-      return say(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+      return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
     }
     if (at.isBefore(now)) {
-      return say(ReplyTemplates.reminderPast, pattern: FeedbackPattern.error);
+      return _lai(ReplyTemplates.reminderPast, pattern: FeedbackPattern.error);
     }
     final reminder = Reminder(
       type: OfflineIntentParser.reminderTypeFor(title),
@@ -262,7 +357,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   Future<void> _proposeEdit(ParsedIntent intent) async {
     final target = _lastMemory;
-    if (target == null) return say(ReplyTemplates.notFound);
+    if (target == null) return _lai(ReplyTemplates.notFound);
     final replacement = Memory(
       id: target.id,
       category: target.category,
@@ -288,7 +383,18 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         ? _lastMemory
         : await _memories.findLatestByItem(name) ??
               await _memories.findLatestByText(name);
-    if (target == null) return say(ReplyTemplates.notFound);
+    if (target == null) return _lai(ReplyTemplates.notFound);
+    await _askDelete(target);
+  }
+
+  /// "Mali": takes back the memory saved last, after the usual repeat-back.
+  Future<void> undoLastSave() async {
+    final target = _lastMemory;
+    if (target == null) return _lai(ReplyTemplates.notFound);
+    await _askDelete(target);
+  }
+
+  Future<void> _askDelete(Memory target) async {
     await _ask(ReplyTemplates.confirmDelete(target), () async {
       await _memories.delete(target.id!);
       if (_lastMemory?.id == target.id) _lastMemory = null;
@@ -313,10 +419,10 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
     if (found == null) {
       // Never guess: no match means this fixed sentence.
-      return say(ReplyTemplates.notFound);
+      return _lai(ReplyTemplates.notFound);
     }
     _lastMemory = found;
-    await say(ReplyTemplates.recall(found, now));
+    await _lai(ReplyTemplates.recall(found, now));
   }
 
   // ---- Urgent call buttons (the app never dials by itself) ----

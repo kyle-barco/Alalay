@@ -58,6 +58,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Mga Alaala | `library` | MA-01, MA-02 | 2 | Built, check pending | none |
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
 | Alalay Chatbot (Tandaan / Itanong) | `lai` | CH-01–CH-12, CC-03–CC-05 | 3 | **Built offline layer, check pending** (AI layer blocked: Firebase not configured) | [lai/](lai/AI_HANDOFF.md) |
+| UI redesign v2 (match the Light design refs) | `ui-redesign` | presentation only (see handoff) | — | **Built, check pending** (setup bodies, dark theme and phone check open) | [ui-redesign/](ui-redesign/AI_HANDOFF.md) |
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |
 | Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | **Built, check pending** (phases 1–7) | [sanayin/](sanayin/PRD.md) |
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |

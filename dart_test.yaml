@@ -1,0 +1,4 @@
+tags:
+  # Renders screens to PNG for comparison with assets/design-reference.
+  # Opt in: flutter test test/visual --dart-define=RENDER_OUT=<dir>
+  visual:

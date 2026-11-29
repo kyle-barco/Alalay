@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 /// * Colours always come with text or icons; colour alone never carries
 ///   meaning.
 abstract final class AlalayTheme {
+  static const String _font = 'Poppins';
   static const double minButtonHeight = 64;
   static const double gutter = 20;
 
@@ -76,9 +77,25 @@ abstract final class AlalayTheme {
   static const Color onDarkMuted = Color(0xFFBEBEBE);
   static const Color headerGradientStart = Color(0xFF484848);
   static const Color headerGradientEnd = Color(0xFF151515);
-  static const double headerHeight = 234;
+  static const double headerHeight = 243;
   static const double headerCurve = 29;
   static const double gutterWide = 24;
+
+  /// Home cards: gap between the two action cards, their radius, and the
+  /// small icon disc of list cards (Home-Light.png).
+  static const double cardGap = 10;
+  static const double radiusCardLg = 24;
+  static const double discSm = 48;
+  static const double discMd = 52;
+  static const double avatar = 40;
+  static const double avatarLg = 64;
+  static const double rowHeight = 64;
+  static const double rowDisc = 40;
+  static const double listenMic = 72;
+  static const double homeCardHeight = 168;
+
+  /// Visual height of small inline pills; the tap area stays 48.
+  static const double pillHeight = 44;
 
   /// Height of the back / title / action row in [PageHeader].
   static const double headerBar = 44;
@@ -91,6 +108,20 @@ abstract final class AlalayTheme {
   static const double shadowBlur = 12;
   static const Color shadow = Color(0x143C2814);
   static const Color outline = Color(0xFF3A3A3A);
+
+  // Tokens measured from the Light design references.
+  static const Color divider = Color(0xFFE9E1D7);
+  static const Color logoDot = Color(0xFFF5B300);
+  static const Color onDarkSoft = Color(0xFFD2C7BA);
+  static const Color warningCard = Color(0xFFFBEFD9);
+  static const Color warningInk = Color(0xFF734A00);
+  static const Color successSoft = Color(0xFFE6F2E6);
+  static const Color dangerSoft = Color(0xFFFBE4E4);
+  static const Color guardInk = Color(0xFF2F2A25);
+  static const Color statusGreen = Color(0xFF3FAF55);
+
+  /// Raised dark surface on dark screens (hint pill, offline pill).
+  static const Color cardDark = Color(0xFF2B241E);
 
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -106,44 +137,44 @@ abstract final class AlalayTheme {
       outline: outline,
     );
 
-    const textTheme = TextTheme(
+    final textTheme = const TextTheme(
       displaySmall: TextStyle(
-        fontSize: 36,
-        fontWeight: FontWeight.w700,
+        fontSize: 32,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
       headlineMedium: TextStyle(
-        fontSize: 30,
-        fontWeight: FontWeight.w700,
+        fontSize: 28,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
       headlineSmall: TextStyle(
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+        fontSize: 24,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
       titleLarge: TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
       titleMedium: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
+        fontSize: 17,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
-      bodyLarge: TextStyle(fontSize: 22, height: 1.4, color: ink),
-      bodyMedium: TextStyle(fontSize: 20, height: 1.4, color: ink),
-      bodySmall: TextStyle(fontSize: 18, height: 1.4, color: ink),
       titleSmall: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
         color: ink,
       ),
-      labelLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-      labelMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-      labelSmall: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    );
+      bodyLarge: TextStyle(fontSize: 17, height: 1.4, color: ink),
+      bodyMedium: TextStyle(fontSize: 15, height: 1.4, color: ink),
+      bodySmall: TextStyle(fontSize: 13, height: 1.4, color: ink),
+      labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      labelMedium: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      labelSmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+    ).apply(fontFamily: _font);
 
     // Every button in the design references is a pill.
     const buttonShape = StadiumBorder();
@@ -153,6 +184,7 @@ abstract final class AlalayTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: _font,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
@@ -204,7 +236,7 @@ abstract final class AlalayTheme {
           iconSize: buttonIcon,
           padding: buttonPadding,
           shape: buttonShape,
-          side: const BorderSide(color: ink, width: borderThin),
+          side: const BorderSide(color: outlineSoft, width: 1),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -316,7 +348,13 @@ abstract final class AlalayTheme {
         linearTrackColor: card,
         linearMinHeight: 8,
       ),
-      sliderTheme: const SliderThemeData(trackHeight: 8),
+      sliderTheme: const SliderThemeData(
+        trackHeight: 6,
+        activeTrackColor: accent,
+        inactiveTrackColor: card,
+        thumbColor: accent,
+        overlayColor: Color(0x33FFCE3F),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         contentTextStyle: const TextStyle(fontSize: 22, color: onPrimary),

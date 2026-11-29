@@ -151,5 +151,8 @@ void main() {
     final logs = await v3.query('practice_logs');
     expect(logs.single['box'], 1);
     expect(logs.single['result'], 'correct');
+
+    // v5: the senior-name column exists and is empty after the upgrade.
+    expect(settings.seniorName, isNull);
   });
 }
