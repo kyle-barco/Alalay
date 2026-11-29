@@ -36,10 +36,16 @@ class PillChip extends StatelessWidget {
                 vertical: AlalayTheme.space8,
               ),
               decoration: ShapeDecoration(
-                color: selected ? AlalayTheme.accent : AlalayTheme.surface,
+                color: selected
+                    ? AlalayTheme.accent
+                    : Theme.of(context).brightness == Brightness.dark
+                    ? context.colors.card
+                    : context.colors.surface,
                 shape: StadiumBorder(
                   side: BorderSide(
-                    color: selected ? AlalayTheme.ink : AlalayTheme.outlineSoft,
+                    color: selected
+                        ? context.colors.selectedEdge
+                        : context.colors.outlineSoft,
                     width: selected ? AlalayTheme.borderThin : 1,
                   ),
                 ),
@@ -47,6 +53,7 @@ class PillChip extends StatelessWidget {
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? AlalayTheme.onAccent : context.colors.ink,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),

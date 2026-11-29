@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 5;
+  static const int version = 6;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -100,6 +100,13 @@ abstract final class Schema {
       if (oldVersion < 5) {
         // Home, Profile and Sanayin greet the senior by name. Keeps all data.
         await db.execute('ALTER TABLE $settings ADD COLUMN senior_name TEXT');
+      }
+      if (oldVersion < 6) {
+        // "Itsura ng app": light, dark or follow the phone. Keeps all data.
+        await db.execute(
+          "ALTER TABLE $settings ADD COLUMN theme_mode TEXT NOT NULL "
+          "DEFAULT 'system'",
+        );
       }
     }
   }
@@ -239,6 +246,7 @@ abstract final class Schema {
         online_ai INTEGER NOT NULL DEFAULT 1,
         names_to_mask TEXT NOT NULL DEFAULT '',
         senior_name TEXT,
+        theme_mode TEXT NOT NULL DEFAULT 'system',
         shared_phone INTEGER NOT NULL DEFAULT 0,
         lock TEXT NOT NULL DEFAULT 'none' CHECK (lock IN ('none',
           'fingerprint', 'pin')),

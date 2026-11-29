@@ -1,50 +1,50 @@
 import 'package:flutter/material.dart';
 
-/// Large-text, high-contrast theme for older eyes.
+/// Large-text, high-contrast theme for older eyes, in a light and a dark
+/// version copied from `assets/design-reference/{Light,Dark}`.
 ///
-/// * Body text starts at 20 sp; the Setup reading check scales it further
-///   through the app-wide `textScaler`.
+/// * Text sizes are the design sizes at 1.0x; the user's text size from
+///   Setup scales them through the app-wide `textScaler`.
 /// * Every button is at least 64 dp tall (Material's minimum is 48 dp).
 /// * Colours always come with text or icons; colour alone never carries
 ///   meaning.
+///
+/// Colours that change with the theme live in [AlalayColors]; read them
+/// with `context.colors`. Everything here is the same in both themes.
 abstract final class AlalayTheme {
   static const String _font = 'Poppins';
   static const double minButtonHeight = 64;
   static const double gutter = 20;
 
-  // Contrast ratios against the background are above 7:1 (WCAG AAA) for
-  // text colours.
-  static const Color ink = Color(0xFF1F1914);
-  static const Color inkMuted = Color(0xFF3C3632);
-  static const Color inkSubtle = Color(0xFF46403B);
+  // Brand sheet colours: only for the logo, launcher icon and splash.
+  static const Color brandInk = Color(0xFF111111);
+  static const Color brandGold = Color(0xFFF5B300);
+  static const Color brandPaper = Color(0xFFFFFFFF);
 
-  /// Dark header and alert surface.
-  static const Color inkDark = Color(0xFF1A1612);
-  static const Color background = Color(0xFFFFFBF6);
-  static const Color surface = Color(0xFFFFFFFF);
-
-  /// Soft cream behind cards.
-  static const Color card = Color(0xFFF5EEE5);
-
-  /// Hairline border on cards; never the only sign of state.
-  static const Color outlineSoft = Color(0xFFD5CCC1);
-
-  /// Yellow for the main action and the active state. Text on it is [ink].
+  /// Yellow for the main action and the active state, in both themes.
+  /// Text on it is [onAccent].
   static const Color accent = Color(0xFFFFCE3F);
 
-  /// Dark brand colour for icons and text on light backgrounds.
-  static const Color primary = inkDark;
+  /// Text and icons on [accent] and other light fills, in both themes.
+  static const Color onAccent = Color(0xFF1F1914);
+
+  /// Ink disc on a yellow card, in both themes.
+  static const Color discOnAccent = Color(0xFF1A1612);
+
+  /// Text and icons on the dark header and dark alert screens.
   static const Color onPrimary = Color(0xFFFFFFFF);
-  static const Color confirm = Color(0xFF1E6626);
-  static const Color danger = Color(0xFFA51D1D);
   static const Color highlight = Color(0xFFFFE066);
+
+  /// Behind the line being read; ink on it stays above 7:1.
+  static const Color highlightPale = Color(0xFFFFF6CC);
+  static const Color statusGreen = Color(0xFF3FAF55);
 
   /// Round icon disc inside big action buttons and cards.
   static const double iconDisc = 64;
 
-  /// Text and icons on [color]: [ink] on light fills, white on dark ones.
+  /// Text and icons on [color]: [onAccent] on light fills, white on dark ones.
   static Color onColor(Color color) =>
-      color.computeLuminance() > 0.5 ? ink : onPrimary;
+      color.computeLuminance() > 0.5 ? onAccent : onPrimary;
 
   // Scale tokens: use these instead of literals in views.
   static const double radiusSm = 12;
@@ -62,23 +62,62 @@ abstract final class AlalayTheme {
   static const double elevationRaised = 2;
 
   /// Outlined button for destructive actions ("Burahin", "Hindi").
-  static ButtonStyle dangerOutlined() => OutlinedButton.styleFrom(
-    foregroundColor: danger,
-    side: const BorderSide(color: danger, width: borderStrong),
-  );
-
-  /// Behind the line being read; ink on it stays above 7:1.
-  static const Color highlightPale = Color(0xFFFFF6CC);
+  static ButtonStyle dangerOutlined(BuildContext context) {
+    final danger = context.colors.danger;
+    return OutlinedButton.styleFrom(
+      foregroundColor: danger,
+      side: BorderSide(color: danger, width: borderStrong),
+    );
+  }
 
   /// Height of the five-tab bar.
   static const double tabBarHeight = 84;
 
   // Home design (Home-Light.svg, 1 svg unit = 1.331 dp).
-  static const Color onDarkMuted = Color(0xFFBEBEBE);
-  static const Color headerGradientStart = Color(0xFF484848);
-  static const Color headerGradientEnd = Color(0xFF151515);
-  static const double headerHeight = 243;
-  static const double headerCurve = 29;
+  static const double headerHeight = 234;
+
+  /// Deepest dip of the header's bottom wave (all refs share one curve).
+  static const double headerCurve = 32;
+
+  /// Space under the last header line, wave included.
+  static const double headerBottom = 50;
+
+  /// Home's header is taller under its headline (Home-Light: 234 dp).
+  static const double homeHeaderBottom = 58;
+
+  /// Space under a header that has only its top row (Lai).
+  static const double headerBottomRow = 44;
+
+  /// Centred small title ("Settings") and the glyph inside header discs.
+  static const double headerTitle = 18.5;
+  static const double headerGlyph = 20;
+
+  /// Yellow icon disc left of a tab root's heading, and its glyph.
+  /// Same size as the speaker disc, so the top row reads as one line.
+  static const double headerIdentity = 48;
+  static const double headerIdentityGlyph = 24;
+
+  /// Header discs and icons stop growing with text at this factor.
+  static const double headerScaleMax = 1.3;
+
+  /// Home: the brand mark (40 dp tall) and the greeting line.
+  static const double homeLogo = 40;
+  static const double greeting = 16;
+
+  /// Space above every header's top row of discs (logo, back, speaker),
+  /// so the row sits at the same height on every screen.
+  static const double headerTop = 24;
+
+  /// Lai's reply text is larger than the user's (LaiAsk: 19 vs 17).
+  static const double laiBubbleText = 19;
+
+  /// Oo / Hindi under a Lai bubble: 56 dp tall, indented to the bubble.
+  static const double answerHeight = 56;
+  static const double answerIndent = 50;
+
+  /// Glyph in Lai's 48 dp header avatar.
+  static const double laiAvatarGlyph = 26;
+  static const double micGlyph = 24;
   static const double gutterWide = 24;
 
   /// Home cards: gap between the two action cards, their radius, and the
@@ -87,94 +126,96 @@ abstract final class AlalayTheme {
   static const double radiusCardLg = 24;
   static const double discSm = 48;
   static const double discMd = 52;
+
+  /// Glyph in a list card's 48 dp disc, and the card's subtitle size.
+  static const double listGlyph = 22;
+  static const double listSub = 14;
+
+  /// Mga Gamit rows (Features-Light): 72 dp disc, 34 dp glyph.
+  static const double featureDisc = 72;
+  static const double featureGlyph = 34;
+  static const double featurePad = 18;
+  static const double featureExtra = 13.5;
+
+  /// Trailing chevron in cards and rows.
+  static const double chevron = 22;
+  static const double chevronSm = 18;
   static const double avatar = 40;
-  static const double avatarLg = 64;
+  static const double avatarLg = 76;
   static const double rowHeight = 64;
-  static const double rowDisc = 40;
+  static const double rowDisc = 44;
   static const double listenMic = 72;
   static const double homeCardHeight = 168;
+  static const double homeCardPadding = 18;
+  static const double homeCardGlyph = 32;
 
   /// Visual height of small inline pills; the tap area stays 48.
   static const double pillHeight = 44;
 
-  /// Height of the back / title / action row in [PageHeader].
-  static const double headerBar = 44;
+  /// Round header buttons and the Lai avatar (48 in the refs).
+  static const double headerBar = 48;
   static const double radiusAction = 28;
   static const double radiusListCard = 22;
   static const double radiusTabBar = 26;
-  static const double laiFab = 64;
+
+  /// Raised Lai button: 72 dp with a 5 dp ring, centred 10 dp below the
+  /// bar's top edge (TabBar-Light), so it stays inside the bar's strip.
+  static const double laiFab = 72;
   static const double laiRing = 5;
-  static const double laiRaise = 22;
+  static const double laiFabDrop = 10;
+  static const double laiFabGlyph = 30;
+  static const double laiRaise = 28;
+  static const double tabIcon = 26;
+  static const double tabIconTop = 14;
+  static const double tabLaiLabel = 14.5;
+  static const double tabLaiLabelTop = 48;
   static const double shadowBlur = 12;
-  static const Color shadow = Color(0x143C2814);
-  static const Color outline = Color(0xFF3A3A3A);
 
-  // Tokens measured from the Light design references.
-  static const Color divider = Color(0xFFE9E1D7);
-  static const Color logoDot = Color(0xFFF5B300);
-  static const Color onDarkSoft = Color(0xFFD2C7BA);
-  static const Color warningCard = Color(0xFFFBEFD9);
-  static const Color warningInk = Color(0xFF734A00);
-  static const Color successSoft = Color(0xFFE6F2E6);
-  static const Color dangerSoft = Color(0xFFFBE4E4);
-  static const Color guardInk = Color(0xFF2F2A25);
-  static const Color statusGreen = Color(0xFF3FAF55);
+  static ThemeData light() => _build(AlalayColors.light, Brightness.light);
 
-  /// Raised dark surface on dark screens (hint pill, offline pill).
-  static const Color cardDark = Color(0xFF2B241E);
+  /// Built once, for content drawn on yellow in the dark theme
+  /// (see `LightSurface`).
+  static final ThemeData lightCached = light();
+  static ThemeData dark() => _build(AlalayColors.dark, Brightness.dark);
 
-  static ThemeData light() {
-    const scheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: primary,
+  static ThemeData _build(AlalayColors c, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: c.inkDark,
       onPrimary: onPrimary,
-      secondary: confirm,
-      onSecondary: onPrimary,
-      error: danger,
-      onError: onPrimary,
-      surface: surface,
-      onSurface: ink,
-      outline: outline,
+      secondary: c.confirm,
+      onSecondary: isDark ? onAccent : onPrimary,
+      error: c.danger,
+      onError: isDark ? onAccent : onPrimary,
+      surface: c.background,
+      onSurface: c.ink,
+      outline: c.outline,
     );
 
+    // Sizes measured from the design SVGs (glyph heights x 1.331).
     final textTheme = const TextTheme(
-      displaySmall: TextStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      headlineMedium: TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      headlineSmall: TextStyle(
-        fontSize: 24,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      titleLarge: TextStyle(
-        fontSize: 20,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      titleMedium: TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      titleSmall: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-        color: ink,
-      ),
-      bodyLarge: TextStyle(fontSize: 17, height: 1.4, color: ink),
-      bodyMedium: TextStyle(fontSize: 15, height: 1.4, color: ink),
-      bodySmall: TextStyle(fontSize: 13, height: 1.4, color: ink),
-      labelLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      labelMedium: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-      labelSmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-    ).apply(fontFamily: _font);
+      // Big time on the reminder alert.
+      displayMedium: TextStyle(fontSize: 43, fontWeight: FontWeight.w500),
+      // Page heading on the dark header ("Mga Gamit").
+      displaySmall: TextStyle(fontSize: 30, fontWeight: FontWeight.w400),
+      headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w500),
+      // Card titles ("Basahin", "Ano ito?").
+      headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
+      // Lai's name, option titles, the Setup question.
+      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
+      // List-card headlines and Settings section labels.
+      titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+      // Row titles (Profile, Settings).
+      titleSmall: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w500),
+      bodyLarge: TextStyle(fontSize: 17, height: 1.4),
+      bodyMedium: TextStyle(fontSize: 15, height: 1.4),
+      bodySmall: TextStyle(fontSize: 13, height: 1.4),
+      // Pill buttons ("Oo", "Simulan po natin", the mic bar).
+      labelLarge: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w500),
+      labelMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+      labelSmall: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+    ).apply(fontFamily: _font, bodyColor: c.ink, displayColor: c.ink);
 
     // Every button in the design references is a pill.
     const buttonShape = StadiumBorder();
@@ -184,31 +225,33 @@ abstract final class AlalayTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       fontFamily: _font,
       colorScheme: scheme,
-      scaffoldBackgroundColor: background,
+      extensions: [c],
+      scaffoldBackgroundColor: c.background,
       textTheme: textTheme,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: primary,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.inkDark,
         foregroundColor: onPrimary,
         centerTitle: true,
         toolbarHeight: 68,
         scrolledUnderElevation: 0,
-        titleTextStyle: TextStyle(
+        titleTextStyle: const TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w700,
           color: onPrimary,
         ),
-        iconTheme: IconThemeData(size: 32, color: onPrimary),
+        iconTheme: const IconThemeData(size: 32, color: onPrimary),
       ),
-      iconTheme: const IconThemeData(size: 32, color: ink),
+      iconTheme: IconThemeData(size: 32, color: c.ink),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
-          foregroundColor: ink,
-          disabledBackgroundColor: card,
+          foregroundColor: onAccent,
+          disabledBackgroundColor: c.card,
           elevation: 0,
           minimumSize: buttonSize,
           iconSize: buttonIcon,
@@ -220,7 +263,7 @@ abstract final class AlalayTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accent,
-          foregroundColor: ink,
+          foregroundColor: onAccent,
           minimumSize: buttonSize,
           iconSize: buttonIcon,
           padding: buttonPadding,
@@ -228,21 +271,22 @@ abstract final class AlalayTheme {
           textStyle: textTheme.labelLarge,
         ),
       ),
+      // Light: white pill on cream. Dark: see-through pill with a grey edge.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: ink,
-          backgroundColor: surface,
+          foregroundColor: c.ink,
+          backgroundColor: isDark ? Colors.transparent : c.surface,
           minimumSize: buttonSize,
           iconSize: buttonIcon,
           padding: buttonPadding,
           shape: buttonShape,
-          side: const BorderSide(color: outlineSoft, width: 1),
+          side: BorderSide(color: c.outlineSoft, width: 1),
           textStyle: textTheme.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primary,
+          foregroundColor: c.ink,
           minimumSize: const Size(minButtonHeight, minButtonHeight),
           textStyle: textTheme.labelLarge,
         ),
@@ -254,7 +298,7 @@ abstract final class AlalayTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: card,
+        color: c.card,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -264,9 +308,9 @@ abstract final class AlalayTheme {
       // On: yellow track, dark thumb; off: pale track. The state is also
       // written out beside each switch, so it never rests on colour.
       switchTheme: SwitchThemeData(
-        thumbColor: const WidgetStatePropertyAll(inkDark),
+        thumbColor: const WidgetStatePropertyAll(discOnAccent),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? accent : outlineSoft,
+          (s) => s.contains(WidgetState.selected) ? accent : c.outlineSoft,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -275,12 +319,14 @@ abstract final class AlalayTheme {
           minimumSize: const WidgetStatePropertyAll(Size(0, minButtonHeight)),
           shape: const WidgetStatePropertyAll(StadiumBorder()),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? accent : card,
+            (s) => s.contains(WidgetState.selected) ? accent : c.card,
           ),
-          foregroundColor: const WidgetStatePropertyAll(ink),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? onAccent : c.ink,
+          ),
           side: WidgetStateProperty.resolveWith(
             (s) => BorderSide(
-              color: s.contains(WidgetState.selected) ? ink : card,
+              color: s.contains(WidgetState.selected) ? c.selectedEdge : c.card,
               width: borderThin,
             ),
           ),
@@ -288,12 +334,12 @@ abstract final class AlalayTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
+        backgroundColor: isDark ? c.card : c.surface,
         selectedColor: accent,
-        checkmarkColor: ink,
-        labelStyle: textTheme.labelMedium?.copyWith(color: ink),
+        checkmarkColor: onAccent,
+        labelStyle: textTheme.labelMedium,
         shape: const StadiumBorder(),
-        side: const BorderSide(color: outlineSoft, width: borderThin),
+        side: BorderSide(color: c.outlineSoft, width: borderThin),
         padding: const EdgeInsets.symmetric(
           horizontal: space12,
           vertical: space8,
@@ -301,7 +347,7 @@ abstract final class AlalayTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: card,
+        fillColor: c.card,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusCard),
           borderSide: BorderSide.none,
@@ -310,16 +356,16 @@ abstract final class AlalayTheme {
           borderRadius: BorderRadius.circular(radiusCard),
           borderSide: BorderSide.none,
         ),
-        // The focus ring is the only border, so it is thick and dark.
+        // The focus ring is the only border, so it is thick and high-contrast.
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusCard),
-          borderSide: const BorderSide(color: ink, width: borderThin * 2),
+          borderSide: BorderSide(color: c.ink, width: borderThin * 2),
         ),
         contentPadding: const EdgeInsets.all(20),
         labelStyle: const TextStyle(fontSize: 22),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: background,
+        backgroundColor: c.background,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusSheet),
@@ -327,42 +373,215 @@ abstract final class AlalayTheme {
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyLarge,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: background,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.background,
         surfaceTintColor: Colors.transparent,
-        dragHandleColor: outlineSoft,
-        shape: RoundedRectangleBorder(
+        dragHandleColor: c.outlineSoft,
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(radiusSheet),
           ),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: outlineSoft, thickness: 1.5),
+      dividerTheme: DividerThemeData(color: c.divider, thickness: 1.5),
       expansionTileTheme: const ExpansionTileThemeData(
         shape: Border(),
         collapsedShape: Border(),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: accent,
-        circularTrackColor: card,
-        linearTrackColor: card,
+        circularTrackColor: c.card,
+        linearTrackColor: c.card,
         linearMinHeight: 8,
       ),
-      sliderTheme: const SliderThemeData(
+      sliderTheme: SliderThemeData(
         trackHeight: 6,
         activeTrackColor: accent,
-        inactiveTrackColor: card,
+        inactiveTrackColor: c.card,
         thumbColor: accent,
-        overlayColor: Color(0x33FFCE3F),
+        overlayColor: accent.withValues(alpha: 0.2),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         contentTextStyle: const TextStyle(fontSize: 22, color: onPrimary),
-        backgroundColor: inkDark,
+        backgroundColor: c.inkDark,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusCard),
         ),
       ),
     );
   }
+}
+
+/// Colours that change between the light and dark theme. Values are taken
+/// from the design SVGs: each light colour is paired with the dark colour
+/// drawn at the same spot in the matching Dark screen.
+@immutable
+class AlalayColors extends ThemeExtension<AlalayColors> {
+  const AlalayColors({
+    required this.ink,
+    required this.inkMuted,
+    required this.inkSubtle,
+    required this.inkDark,
+    required this.background,
+    required this.surface,
+    required this.card,
+    required this.tabBar,
+    required this.outlineSoft,
+    required this.outline,
+    required this.divider,
+    required this.selectedEdge,
+    required this.headerGradientStart,
+    required this.headerGradientEnd,
+    required this.headerEdge,
+    required this.onDarkMuted,
+    required this.onDarkSoft,
+    required this.cardDark,
+    required this.accentSoft,
+    required this.onAccentSoft,
+    required this.discOnAccentSoft,
+    required this.iconOnAccentSoftDisc,
+    required this.confirm,
+    required this.danger,
+    required this.warningCard,
+    required this.warningInk,
+    required this.successSoft,
+    required this.dangerSoft,
+    required this.guardInk,
+    required this.shadow,
+  });
+
+  /// Main text. Contrast against [background] and [card] is above 7:1.
+  final Color ink;
+  final Color inkMuted;
+  final Color inkSubtle;
+
+  /// Full-screen dark surfaces: reminder alerts, the camera, urgent sheet.
+  final Color inkDark;
+  final Color background;
+
+  /// Raised round discs and white pills on cards.
+  final Color surface;
+
+  /// Soft fill behind list cards and segments.
+  final Color card;
+  final Color tabBar;
+
+  /// Hairline border on cards; never the only sign of state.
+  final Color outlineSoft;
+  final Color outline;
+  final Color divider;
+
+  /// Border around the selected segment (none in dark).
+  final Color selectedEdge;
+  final Color headerGradientStart;
+  final Color headerGradientEnd;
+
+  /// Line along the header's wave (dark only).
+  final Color headerEdge;
+
+  /// Secondary text on the dark header.
+  final Color onDarkMuted;
+
+  /// Secondary text on full-screen dark surfaces.
+  final Color onDarkSoft;
+
+  /// Raised surface on dark screens (hint pill, offline pill).
+  final Color cardDark;
+
+  /// Second-rank yellow surfaces: the user's chat bubble, the mic bar and
+  /// the "Magsalita" card. Yellow in light, grey in dark.
+  final Color accentSoft;
+  final Color onAccentSoft;
+  final Color discOnAccentSoft;
+  final Color iconOnAccentSoftDisc;
+
+  final Color confirm;
+  final Color danger;
+  final Color warningCard;
+  final Color warningInk;
+  final Color successSoft;
+  final Color dangerSoft;
+  final Color guardInk;
+  final Color shadow;
+
+  static const light = AlalayColors(
+    ink: Color(0xFF1F1914),
+    inkMuted: Color(0xFF3C3632),
+    inkSubtle: Color(0xFF46403B),
+    inkDark: Color(0xFF1A1612),
+    background: Color(0xFFFFFBF6),
+    surface: Color(0xFFFFFFFF),
+    card: Color(0xFFF5EEE5),
+    tabBar: Color(0xFFFFFFFF),
+    outlineSoft: Color(0xFFD5CCC1),
+    outline: Color(0xFF3A3A3A),
+    divider: Color(0xFFE9E1D7),
+    selectedEdge: Color(0xFF1F1914),
+    headerGradientStart: Color(0xFF484848),
+    headerGradientEnd: Color(0xFF151515),
+    headerEdge: Color(0x00000000),
+    onDarkMuted: Color(0xFFBEBEBE),
+    onDarkSoft: Color(0xFFD2C7BA),
+    cardDark: Color(0xFF2B241E),
+    accentSoft: AlalayTheme.accent,
+    onAccentSoft: AlalayTheme.onAccent,
+    discOnAccentSoft: AlalayTheme.discOnAccent,
+    iconOnAccentSoftDisc: AlalayTheme.accent,
+    confirm: Color(0xFF1E6626),
+    danger: Color(0xFFA51D1D),
+    warningCard: Color(0xFFFBEFD9),
+    warningInk: Color(0xFF734A00),
+    successSoft: Color(0xFFE6F2E6),
+    dangerSoft: Color(0xFFFBE7E5),
+    guardInk: Color(0xFF2F2A25),
+    shadow: Color(0x143C2814),
+  );
+
+  static const dark = AlalayColors(
+    ink: Color(0xFFE4E6EB),
+    inkMuted: Color(0xFFC4C7CC),
+    inkSubtle: Color(0xFFBDC0C5),
+    inkDark: Color(0xFF0F1011),
+    background: Color(0xFF18191A),
+    surface: Color(0xFF3A3B3C),
+    card: Color(0xFF242526),
+    tabBar: Color(0xFF1E1F20),
+    outlineSoft: Color(0xFF3E4042),
+    outline: Color(0xFFBDC0C5),
+    divider: Color(0xFF2F3031),
+    selectedEdge: Color(0x00000000),
+    headerGradientStart: Color(0xFF242526),
+    headerGradientEnd: Color(0xFF242526),
+    headerEdge: Color(0xFF4E5052),
+    onDarkMuted: Color(0xFFC4C7CC),
+    onDarkSoft: Color(0xFFC4C7CC),
+    cardDark: Color(0xFF242526),
+    accentSoft: Color(0xFF3A3B3C),
+    onAccentSoft: Color(0xFFE4E6EB),
+    discOnAccentSoft: AlalayTheme.accent,
+    iconOnAccentSoftDisc: AlalayTheme.onAccent,
+    confirm: Color(0xFF7BD88A),
+    danger: Color(0xFFFF8A80),
+    warningCard: Color(0xFF3A2E14),
+    warningInk: Color(0xFFF2B84B),
+    successSoft: Color(0xFF17301D),
+    dangerSoft: Color(0xFF3A1D1B),
+    guardInk: Color(0xFFD8DADF),
+    shadow: Color(0x40000000),
+  );
+
+  @override
+  AlalayColors copyWith() => this;
+
+  /// Theme switches are instant (no animated blend between palettes).
+  @override
+  AlalayColors lerp(ThemeExtension<AlalayColors>? other, double t) =>
+      other is AlalayColors && t >= 0.5 ? other : this;
+}
+
+extension AlalayColorsX on BuildContext {
+  /// The current theme's colours.
+  AlalayColors get colors =>
+      Theme.of(this).extension<AlalayColors>() ?? AlalayColors.light;
 }

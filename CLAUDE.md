@@ -120,17 +120,16 @@ Test fakes extend or implement the service directly — do **not** use `mocktail
 
 ## Design system
 
-**All design tokens live in `AlalayTheme` (`lib/config/theme.dart`).** Never hardcode colors, sizes, border radii, or padding in widget code.
+**All design tokens live in `lib/config/theme.dart`.** Never hardcode colors, sizes, border radii, or padding in widget code. Colours that change between light and dark are in the `AlalayColors` theme extension: read them with `context.colors.<name>` (e.g. `context.colors.ink`). Theme-independent constants (accent, `onAccent`, brand Ink/Gold/Paper, sizes) stay on `AlalayTheme`. Text and icons on a yellow `AlalayTheme.accent` fill use `AlalayTheme.onAccent` in both themes (or wrap in `LightSurface`).
 
 Key constants:
 ```dart
 AlalayTheme.minButtonHeight  // 64 — all tappable targets
 AlalayTheme.gutter           // 20 — screen horizontal padding
-AlalayTheme.primary          // 0xFF0B3D91
-AlalayTheme.confirm          // 0xFF145A1F (green, "Oo")
-AlalayTheme.danger           // 0xFFA30000 (red, "Hindi"/destructive)
-AlalayTheme.highlight        // 0xFFFFE066 (reading highlight)
-AlalayTheme.ink / .background / .surface / .outline
+AlalayTheme.accent           // 0xFFFFCE3F (yellow main action, both themes)
+AlalayTheme.onAccent         // 0xFF1F1914 (ink on yellow, both themes)
+AlalayTheme.brandInk / brandGold / brandPaper  // logo, icons, splash only
+context.colors.ink / .background / .card / .confirm / .danger  // themed
 ```
 
 Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, range 1.0–2.2×; Setup and Settings offer 1.0 / 1.4 / 2.0) — all layout must handle large text without overflow.
@@ -150,6 +149,9 @@ Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts
 | `CaptionView` | Shows last spoken text with Ulitin/Mas mabagal buttons |
 | `HighlightedText` | OCR document display with per-word TTS highlighting |
 | `LockGate` | PIN + fingerprint unlock UI |
+| `AlalayIcon` | Outline icons copied from the design SVGs (`AlalayGlyph.*`); use instead of Material `Icons` |
+| `AlalayLogo` | Brand mark / `.wordmark` (Baloo 2 logo font, decorative) |
+| `MicBar` | Pinned "Pindutin para magsalita" bar |
 | `UrgentAlertSheet` | Modal sheet for urgent/emergency situations |
 
 Always use `Semantics` wrappers on interactive widgets (see `BigActionButton` and `CaptionView` for examples).
@@ -192,7 +194,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v5 (10 tables; v5 adds `settings.senior_name`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v6 (10 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`.
 

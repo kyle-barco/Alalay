@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Ink (#111111): app icon background and splash. -->
+    <color name="ic_launcher_background">#FF111111</color>
+    <color name="brand_ink">#FF111111</color>
+</resources>

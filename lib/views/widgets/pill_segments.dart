@@ -31,7 +31,7 @@ class PillSegments extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AlalayTheme.space4),
       decoration: BoxDecoration(
-        color: AlalayTheme.card,
+        color: context.colors.card,
         borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
       ),
       child: Row(
@@ -50,7 +50,7 @@ class PillSegments extends StatelessWidget {
                     constraints: const BoxConstraints(minHeight: 48),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AlalayTheme.space8,
+                      horizontal: AlalayTheme.space4,
                     ),
                     decoration: ShapeDecoration(
                       color: i == selected
@@ -59,24 +59,35 @@ class PillSegments extends StatelessWidget {
                       shape: StadiumBorder(
                         side: BorderSide(
                           color: i == selected
-                              ? AlalayTheme.ink
+                              ? context.colors.selectedEdge
                               : Colors.transparent,
                           width: AlalayTheme.borderThin,
                         ),
                       ),
                     ),
-                    child:
-                        children?[i] ??
-                        Text(
-                          labels[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.labelMedium?.copyWith(
-                            fontWeight: i == selected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
+                    // Ink on the yellow segment in both themes.
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        color: i == selected
+                            ? AlalayTheme.onAccent
+                            : context.colors.ink,
+                      ),
+                      child:
+                          children?[i] ??
+                          Text(
+                            labels[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelMedium?.copyWith(
+                              color: i == selected
+                                  ? AlalayTheme.onAccent
+                                  : context.colors.ink,
+                              fontWeight: i == selected
+                                  ? FontWeight.w500
+                                  : FontWeight.w400,
+                            ),
                           ),
-                        ),
+                    ),
                   ),
                 ),
               ),

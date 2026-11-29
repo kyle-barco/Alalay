@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'alalay_icons.dart';
 
 /// Flat list row from the design refs (Library, Profile, Kasaysayan, Paalala):
 /// a soft icon disc, title, subtitle, an optional trailing widget (a
@@ -17,7 +18,7 @@ class ListRow extends StatelessWidget {
     this.semanticLabel,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -33,7 +34,7 @@ class ListRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space12),
       decoration: BoxDecoration(
         border: divider
-            ? const Border(bottom: BorderSide(color: AlalayTheme.divider))
+            ? Border(bottom: BorderSide(color: context.colors.divider))
             : null,
       ),
       child: Row(
@@ -42,14 +43,19 @@ class ListRow extends StatelessWidget {
             child: Container(
               width: AlalayTheme.rowDisc,
               height: AlalayTheme.rowDisc,
-              decoration: const BoxDecoration(
-                color: AlalayTheme.divider,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: context.colors.card,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: AlalayTheme.ink),
+              child: AlalayIcon(
+                icon,
+                size: AlalayTheme.listGlyph,
+                color: context.colors.ink,
+              ),
             ),
           ),
-          const SizedBox(width: AlalayTheme.space12),
+          const SizedBox(width: AlalayTheme.space12 + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,8 +64,8 @@ class ListRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: text.bodySmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                    style: text.bodyMedium?.copyWith(
+                      color: context.colors.inkMuted,
                     ),
                   ),
               ],
@@ -97,10 +103,13 @@ class TagPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      PillTone.neutral => (AlalayTheme.card, AlalayTheme.inkMuted),
-      PillTone.success => (AlalayTheme.successSoft, AlalayTheme.confirm),
-      PillTone.danger => (AlalayTheme.dangerSoft, AlalayTheme.danger),
-      PillTone.warning => (AlalayTheme.warningCard, AlalayTheme.warningInk),
+      PillTone.neutral => (context.colors.card, context.colors.inkMuted),
+      PillTone.success => (context.colors.successSoft, context.colors.confirm),
+      PillTone.danger => (context.colors.dangerSoft, context.colors.danger),
+      PillTone.warning => (
+        context.colors.warningCard,
+        context.colors.warningInk,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(

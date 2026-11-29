@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/routes/app_routes.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,11 @@ import '../helpers/test_database.dart';
 const _out = String.fromEnvironment('RENDER_OUT');
 const _size = Size(390, 844);
 
+/// `--dart-define=THEME=dark` renders the Dark set.
+const _dark = String.fromEnvironment('THEME') == 'dark';
+const _mode = _dark ? AppThemeMode.dark : AppThemeMode.light;
+const _suffix = _dark ? '-Dark' : '-Light';
+
 Future<void> _loadFonts() async {
   final flutterRoot =
       Platform.environment['FLUTTER_ROOT'] ?? 'C:/Users/uyang/flutter';
@@ -40,6 +46,9 @@ Future<void> _loadFonts() async {
     poppins.addFont(bytes('assets/fonts/Poppins-$w.ttf'));
   }
   await poppins.load();
+  final logo = FontLoader('Baloo2Logo')
+    ..addFont(bytes('assets/fonts/Baloo2-ExtraBold-logo.ttf'));
+  await logo.load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(
       bytes(
@@ -57,7 +66,7 @@ Future<void> shot(WidgetTester tester, String name) async {
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 1);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    final f = File('$_out/$name.png')..createSync(recursive: true);
+    final f = File('$_out/$name$_suffix.png')..createSync(recursive: true);
     f.writeAsBytesSync(data!.buffer.asUint8List());
   });
 }
@@ -80,7 +89,7 @@ void main() {
     await pumpAlalay(
       tester,
       database: database,
-      settings: const AppSettings(setupDone: true),
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
       size: _size,
     );
     await shot(tester, 'Home');
@@ -90,11 +99,34 @@ void main() {
       await shot(tester, t);
     }
   });
+  testWidgets('routes', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(
+        setupDone: true,
+        themeMode: _mode,
+        seniorName: 'Rosa Mendoza',
+      ),
+      size: _size,
+    );
+    await shot(tester, 'HomeNamed');
+    await tester.tap(find.byKey(const ValueKey('tab-profile')));
+    await settle(tester);
+    await shot(tester, 'ProfileNamed');
+    for (final r in [AppRoutes.settings, AppRoutes.paalala]) {
+      AppRoutes.navigatorKey.currentState!.pushNamed(r);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await shot(tester, 'route${r.replaceAll('/', '_')}');
+      AppRoutes.navigatorKey.currentState!.pop();
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    }
+  });
   testWidgets('lai chat', (tester) async {
     await pumpAlalay(
       tester,
       database: database,
-      settings: const AppSettings(setupDone: true),
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
       size: _size,
     );
     await tester.tap(find.byKey(const ValueKey('tab-lai')));
@@ -157,7 +189,7 @@ void main() {
     await pumpAlalay(
       tester,
       database: database,
-      settings: const AppSettings(setupDone: true),
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
       size: _size,
     );
     await tester.tap(find.byKey(const ValueKey('tab-library')));
@@ -168,7 +200,7 @@ void main() {
     await pumpAlalay(
       tester,
       database: database,
-      settings: const AppSettings(),
+      settings: const AppSettings(themeMode: _mode),
       size: _size,
     );
     await settle(tester);

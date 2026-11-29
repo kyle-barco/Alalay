@@ -14,6 +14,7 @@ import '../../widgets/highlighted_text.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Basahin: point the camera at printed text, capture, and hear it read
 /// aloud with large highlighted captions. Works without internet.
@@ -128,7 +129,7 @@ class _Aiming extends StatelessWidget {
     final camera = c.cameraController;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AlalayTheme.inkDark,
+      backgroundColor: context.colors.inkDark,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,7 +137,7 @@ class _Aiming extends StatelessWidget {
             _DarkTopBar(
               title: StringsFil.anoIto,
               trailing: HeaderDisc(
-                icon: c.torchOn ? Icons.flash_off : Icons.flash_on,
+                icon: c.torchOn ? AlalayGlyph.flash : AlalayGlyph.flash,
                 label:
                     '${StringsFil.ilaw}: '
                     '${c.torchOn ? StringsFil.naka : StringsFil.hindiNaka}',
@@ -217,7 +218,7 @@ class _DarkTopBar extends StatelessWidget {
             width: slot,
             height: slot,
             child: HeaderDisc(
-              icon: Icons.close,
+              icon: AlalayGlyph.close,
               light: true,
               label: StringsFil.isara,
               onTap: () => Navigator.of(context).maybePop(),
@@ -304,7 +305,7 @@ class _ShutterBar extends StatelessWidget {
         ?.copyWith(color: AlalayTheme.onPrimary);
     const shutter = AlalayTheme.iconDisc * 1.25;
     return Container(
-      color: AlalayTheme.headerGradientEnd,
+      color: context.colors.headerGradientEnd,
       padding: const EdgeInsets.symmetric(
         horizontal: AlalayTheme.gutter,
         vertical: AlalayTheme.space16,
@@ -321,7 +322,7 @@ class _ShutterBar extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const HeaderDisc(icon: Icons.photo_outlined),
+                    const HeaderDisc(icon: AlalayGlyph.image),
                     Text(
                       StringsFil.larawan,
                       textAlign: TextAlign.center,
@@ -356,7 +357,7 @@ class _ShutterBar extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: c.cameraReady
                         ? AlalayTheme.accent
-                        : AlalayTheme.outline,
+                        : context.colors.outline,
                   ),
                 ),
               ),
@@ -378,7 +379,7 @@ class _Recognizing extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: AlalayTheme.inkDark,
+      backgroundColor: context.colors.inkDark,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -413,7 +414,7 @@ class _Recognizing extends StatelessWidget {
                     Text(
                       StringsFil.sandaliLang,
                       style: text.bodyMedium?.copyWith(
-                        color: AlalayTheme.onDarkSoft,
+                        color: context.colors.onDarkSoft,
                       ),
                     ),
                     const SizedBox(height: AlalayTheme.space20),
@@ -423,7 +424,7 @@ class _Recognizing extends StatelessWidget {
                         vertical: AlalayTheme.space12,
                       ),
                       decoration: BoxDecoration(
-                        color: AlalayTheme.cardDark,
+                        color: context.colors.cardDark,
                         borderRadius: BorderRadius.circular(
                           AlalayTheme.radiusPill,
                         ),
@@ -431,17 +432,17 @@ class _Recognizing extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.wifi_off,
+                          AlalayIcon(
+                            AlalayGlyph.wifiOff,
                             size: 18,
-                            color: AlalayTheme.onDarkSoft,
+                            color: context.colors.onDarkSoft,
                           ),
                           const SizedBox(width: AlalayTheme.space8),
                           Flexible(
                             child: Text(
                               StringsFil.offlinePill,
                               style: text.labelSmall?.copyWith(
-                                color: AlalayTheme.onDarkSoft,
+                                color: context.colors.onDarkSoft,
                               ),
                             ),
                           ),
@@ -490,7 +491,7 @@ class _Showing extends StatelessWidget {
             title: c.documentTitle,
             caption: at == null ? null : StringsFil.scannedAt(at),
             trailing: HeaderDisc(
-              icon: Icons.photo_camera_outlined,
+              icon: AlalayGlyph.camera,
               label: StringsFil.scanAgain,
               onTap: c.scanAgain,
             ),
@@ -509,13 +510,13 @@ class _Showing extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.wifi_off, size: 16),
+                    const AlalayIcon(AlalayGlyph.wifiOff, size: 16),
                     const SizedBox(width: AlalayTheme.space8),
                     Expanded(
                       child: Text(
                         StringsFil.phoneOnly,
                         style: text.labelSmall?.copyWith(
-                          color: AlalayTheme.inkMuted,
+                          color: context.colors.inkMuted,
                         ),
                       ),
                     ),
@@ -545,12 +546,12 @@ class _Showing extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
                     child: Row(
                       children: [
-                        const Icon(Icons.graphic_eq, size: 18),
+                        const AlalayIcon(AlalayGlyph.lai, size: 18),
                         const SizedBox(width: AlalayTheme.space8),
                         Text(
                           StringsFil.speakingAloud,
                           style: text.labelSmall?.copyWith(
-                            color: AlalayTheme.inkMuted,
+                            color: context.colors.inkMuted,
                           ),
                         ),
                       ],
@@ -560,14 +561,14 @@ class _Showing extends StatelessWidget {
                 const SizedBox(height: AlalayTheme.space16),
                 if (offer != null && !c.reading)
                   ListCard(
-                    icon: Icons.event_outlined,
+                    icon: AlalayGlyph.calendar,
                     title: StringsFil.dateFoundRow,
                     headline:
                         '${ReplyTemplates.monthDay(offer.date)} – '
                         '${ReplyTemplates.dateLabel(offer.label)}',
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: AlalayTheme.inkSubtle,
+                    trailing: AlalayIcon(
+                      AlalayGlyph.chevronRight,
+                      color: context.colors.inkSubtle,
                     ),
                     onTap: () => onOpenOffer(offer),
                   ),
@@ -593,7 +594,7 @@ class _Showing extends StatelessWidget {
                     hintText: StringsFil.typeQuestion,
                     suffixIcon: IconButton(
                       tooltip: StringsFil.ask,
-                      icon: const Icon(Icons.send),
+                      icon: const AlalayIcon(AlalayGlyph.send),
                       onPressed: onAskTyped,
                     ),
                   ),
@@ -634,7 +635,7 @@ class _SizeButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AlalayTheme.outlineSoft),
+            border: Border.all(color: context.colors.outlineSoft),
           ),
           child: Text(label, style: Theme.of(context).textTheme.labelLarge),
         ),
@@ -654,19 +655,19 @@ class _ReadControls extends StatelessWidget {
     return Row(
       children: [
         _ControlTile(
-          icon: Icons.sync,
+          icon: AlalayGlyph.refresh,
           label: StringsFil.ulitin,
           onPressed: c.reading ? null : c.ulitin,
         ),
         const SizedBox(width: AlalayTheme.space8),
         _ControlTile(
-          icon: Icons.speed,
+          icon: AlalayGlyph.gauge,
           label: StringsFil.masMabagal,
           onPressed: c.reading ? null : c.masMabagal,
         ),
         const SizedBox(width: AlalayTheme.space8),
         _ControlTile(
-          icon: Icons.stop_circle_outlined,
+          icon: AlalayGlyph.stop,
           label: StringsFil.tigil,
           primary: true,
           onPressed: c.reading || c.isSpeaking ? c.tigil : null,
@@ -684,7 +685,7 @@ class _ControlTile extends StatelessWidget {
     this.primary = false,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
@@ -698,7 +699,7 @@ class _ControlTile extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon), Text(label)],
+        children: [AlalayIcon(icon), Text(label)],
       ),
     );
     const pad = EdgeInsets.symmetric(
@@ -743,9 +744,9 @@ class _ShowingFooter extends StatelessWidget {
         FittedBox(fit: BoxFit.scaleDown, child: Text(s, maxLines: 1));
     const pad = EdgeInsets.symmetric(horizontal: AlalayTheme.space12);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AlalayTheme.background,
-        border: Border(top: BorderSide(color: AlalayTheme.card)),
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.card)),
       ),
       child: SafeArea(
         top: false,
@@ -756,7 +757,9 @@ class _ShowingFooter extends StatelessWidget {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(padding: pad),
-                  icon: Icon(c.listening ? Icons.hearing : Icons.mic_none),
+                  icon: AlalayIcon(
+                    c.listening ? AlalayGlyph.volume : AlalayGlyph.mic,
+                  ),
                   label: fit(
                     c.listening ? StringsFil.nakikinig : StringsFil.magtanong,
                   ),
@@ -768,13 +771,13 @@ class _ShowingFooter extends StatelessWidget {
                 child: c.lastSaved != null
                     ? OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(padding: pad),
-                        icon: const Icon(Icons.undo),
+                        icon: const AlalayIcon(AlalayGlyph.undo),
                         label: fit(StringsFil.mali),
                         onPressed: c.undoSave,
                       )
                     : OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(padding: pad),
-                        icon: const Icon(Icons.add),
+                        icon: const AlalayIcon(AlalayGlyph.plus),
                         label: fit(StringsFil.iSaveIto),
                         onPressed: pendingSave ? null : c.saveDocument,
                       ),
@@ -816,11 +819,15 @@ class _DateSheet extends StatelessWidget {
                 Container(
                   width: AlalayTheme.discSm,
                   height: AlalayTheme.discSm,
+                  alignment: Alignment.center,
                   decoration: const BoxDecoration(
                     color: AlalayTheme.accent,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.event_outlined),
+                  child: const AlalayIcon(
+                    AlalayGlyph.calendar,
+                    color: AlalayTheme.onAccent,
+                  ),
                 ),
                 const SizedBox(width: AlalayTheme.space12),
                 Expanded(
@@ -830,7 +837,7 @@ class _DateSheet extends StatelessWidget {
                       Text(
                         StringsFil.dateFoundLabel,
                         style: text.bodySmall?.copyWith(
-                          color: AlalayTheme.inkMuted,
+                          color: context.colors.inkMuted,
                         ),
                       ),
                       Text(
@@ -849,11 +856,11 @@ class _DateSheet extends StatelessWidget {
             const SizedBox(height: AlalayTheme.space4),
             Text(
               StringsFil.dateExplain,
-              style: text.bodySmall?.copyWith(color: AlalayTheme.inkMuted),
+              style: text.bodySmall?.copyWith(color: context.colors.inkMuted),
             ),
             const SizedBox(height: AlalayTheme.space20),
             ElevatedButton.icon(
-              icon: const Icon(Icons.notifications_none),
+              icon: const AlalayIcon(AlalayGlyph.bell),
               label: const Text(StringsFil.dateYes),
               onPressed: () {
                 Navigator.of(context).pop();

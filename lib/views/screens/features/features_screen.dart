@@ -8,6 +8,7 @@ import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/feature_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// "Mga Gamit": Basahin, Paalala and Sanayin, each one tap away.
 class FeaturesScreen extends StatelessWidget {
@@ -30,10 +31,13 @@ class FeaturesScreen extends StatelessWidget {
         children: [
           const PageHeader(
             title: '',
-            heading: StringsFil.featuresTitle,
+            rowLeading: HeaderIdentity(
+              label: StringsFil.featuresTitle,
+              glyph: AlalayGlyph.grid,
+            ),
             subtitle: StringsFil.featuresSubtitle,
             showBack: false,
-            trailing: HeaderDisc(icon: Icons.volume_up_outlined),
+            trailing: HeaderDisc(icon: AlalayGlyph.volume),
           ),
           Expanded(
             child: ListView(
@@ -43,7 +47,7 @@ class FeaturesScreen extends StatelessWidget {
                   label: StringsFil.basahinTitle,
                   hint: StringsFil.basahinHint,
                   extra: StringsFil.basahinLine,
-                  icon: Icons.photo_camera_outlined,
+                  icon: AlalayGlyph.camera,
                   primary: true,
                   onPressed: () => open(AppRoutes.basahin),
                 ),
@@ -52,7 +56,7 @@ class FeaturesScreen extends StatelessWidget {
                   label: StringsFil.paalalaTitle,
                   hint: StringsFil.paalalaHint,
                   extra: StringsFil.remindersLeft(home.remindersLeftToday),
-                  icon: Icons.notifications_none,
+                  icon: AlalayGlyph.bell,
                   onPressed: () => open(AppRoutes.paalala),
                 ),
                 gap,
@@ -60,14 +64,16 @@ class FeaturesScreen extends StatelessWidget {
                   label: StringsFil.sanayinTitle,
                   hint: StringsFil.sanayinHint,
                   extra: StringsFil.upcomingLabel(practiceAt, home.now),
-                  icon: Icons.track_changes,
+                  icon: AlalayGlyph.target,
                   onPressed: () => open(AppRoutes.sanayin),
                 ),
                 const SizedBox(height: AlalayTheme.space16),
                 Text(
                   StringsFil.featuresFooter,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: AlalayTheme.listSub,
+                    color: context.colors.inkSubtle,
+                  ),
                 ),
               ],
             ),

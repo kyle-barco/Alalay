@@ -25,7 +25,7 @@ abstract final class StringsFil {
   static const String featuresTitle = 'Mga Gamit';
   static const String featuresSubtitle = 'Piliin ang gusto ninyong gawin.';
   static const String featuresFooter =
-      'Puwede ring sabihin: 201cLai, buksan ang Paalala.201d';
+      'Puwede ring sabihin: “Lai, buksan ang Paalala.”';
   static const String basahinLine = 'Kamera o larawan';
   static String remindersLeft(int n) =>
       n == 0 ? 'Wala nang paalala ngayong araw' : '$n pa ngayong araw';
@@ -283,6 +283,16 @@ abstract final class StringsFil {
   static const String settingsVoiceSpeed = 'Bilis ng boses';
   static const String settingsVoiceTone = 'Tono ng boses';
   static const String settingsLock = 'Lock ng Library';
+
+  /// "Itsura ng app" (Settings-Light, Profile-Light).
+  static const String settingsTheme = 'Itsura ng app';
+  static const List<String> themeNames = ['Sistema', 'Maliwanag', 'Madilim'];
+  static const String themeHint = 'Madilim: mas madali sa mata sa gabi.';
+  static String themeLabel(AppThemeMode m) => switch (m) {
+    AppThemeMode.system => 'Sundin ang phone',
+    AppThemeMode.light => 'Maliwanag',
+    AppThemeMode.dark => 'Madilim',
+  };
   static const String settingsTerms = 'Terms at Privacy';
   static const String settingsTermsHint = 'Mababasa ang buong kasunduan';
   static const String settingsVibrationHint =

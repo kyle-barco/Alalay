@@ -9,6 +9,7 @@ import '../../widgets/alalay_logo.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/page_header.dart';
 import 'setup_steps.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Setup: one step per screen, a spoken prompt and caption on each, and
 /// large Bumalik / Ituloy buttons.
@@ -113,7 +114,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               leading: c.isFirstStep
                   ? null
                   : HeaderDisc(
-                      icon: Icons.chevron_left,
+                      icon: AlalayGlyph.chevronLeft,
                       label: StringsFil.bumalik,
                       onTap: () => _go(c.back),
                     ),
@@ -126,7 +127,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   : (c.isFirstStep || isDone)
                   ? const Padding(
                       padding: EdgeInsets.only(top: AlalayTheme.space8),
-                      child: AlalayLogo(word: 'alala', size: 56),
+                      child: AlalayLogo.wordmark(size: 56),
                     )
                   : null,
             ),
@@ -219,9 +220,9 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AlalayTheme.background,
-        border: Border(top: BorderSide(color: AlalayTheme.card)),
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.card)),
       ),
       child: SafeArea(
         top: false,

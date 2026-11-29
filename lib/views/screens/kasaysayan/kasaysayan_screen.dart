@@ -77,7 +77,7 @@ class _KasaysayanScreenState extends State<KasaysayanScreen> {
                     Text(
                       StringsFil.missedNote,
                       style: text.bodySmall?.copyWith(
-                        color: AlalayTheme.inkMuted,
+                        color: context.colors.inkMuted,
                       ),
                     ),
                   ],

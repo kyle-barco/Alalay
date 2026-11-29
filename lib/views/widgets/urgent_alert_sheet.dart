@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../utils/reply_templates.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_icons.dart';
 
 /// Large "Tawagan ang pamilya" and "911" buttons on a dark sheet (UrgentAsk
 /// and FamAlert in the design refs). Each opens the phone's dialer with the
@@ -29,7 +30,7 @@ class UrgentAlertSheet extends StatelessWidget {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AlalayTheme.inkDark,
+    backgroundColor: context.colors.inkDark,
     builder: (_) => UrgentAlertSheet(
       hasFamilyPhone: hasFamilyPhone,
       onCallFamily: onCallFamily,
@@ -60,15 +61,15 @@ class UrgentAlertSheet extends StatelessWidget {
                 padding: const EdgeInsets.all(AlalayTheme.space8),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AlalayTheme.danger.withValues(alpha: 0.35),
+                  color: context.colors.danger.withValues(alpha: 0.35),
                 ),
-                child: const DecoratedBox(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AlalayTheme.danger,
+                    color: context.colors.danger,
                   ),
-                  child: Icon(
-                    Icons.warning_amber_rounded,
+                  child: AlalayIcon(
+                    AlalayGlyph.warning,
                     color: AlalayTheme.onPrimary,
                     size: 40,
                     semanticLabel: StringsFil.babala,
@@ -91,10 +92,10 @@ class UrgentAlertSheet extends StatelessWidget {
                 minimumSize: const Size.fromHeight(
                   AlalayTheme.minButtonHeight * 1.25,
                 ),
-                disabledBackgroundColor: AlalayTheme.outline,
-                disabledForegroundColor: AlalayTheme.onDarkMuted,
+                disabledBackgroundColor: context.colors.outline,
+                disabledForegroundColor: context.colors.onDarkMuted,
               ),
-              icon: const Icon(Icons.call_outlined),
+              icon: const AlalayIcon(AlalayGlyph.phone),
               label: const Text(StringsFil.tawaganAngPamilya),
               onPressed: hasFamilyPhone ? onCallFamily : null,
             ),
@@ -103,7 +104,9 @@ class UrgentAlertSheet extends StatelessWidget {
               Text(
                 StringsFil.noFamilyPhone,
                 textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: AlalayTheme.onDarkMuted),
+                style: text.bodySmall?.copyWith(
+                  color: context.colors.onDarkMuted,
+                ),
               ),
             ],
             gap,
@@ -111,13 +114,13 @@ class UrgentAlertSheet extends StatelessWidget {
             // the label says it too.
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AlalayTheme.danger,
+                backgroundColor: context.colors.danger,
                 foregroundColor: AlalayTheme.onPrimary,
                 minimumSize: const Size.fromHeight(
                   AlalayTheme.minButtonHeight * 1.25,
                 ),
               ),
-              icon: const Icon(Icons.emergency),
+              icon: const AlalayIcon(AlalayGlyph.warning),
               label: const Text(StringsFil.tawag911),
               onPressed: onCall911,
             ),
@@ -126,8 +129,8 @@ class UrgentAlertSheet extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 foregroundColor: AlalayTheme.onPrimary,
                 backgroundColor: Colors.transparent,
-                side: const BorderSide(
-                  color: AlalayTheme.onDarkMuted,
+                side: BorderSide(
+                  color: context.colors.onDarkMuted,
                   width: AlalayTheme.borderThin,
                 ),
               ),

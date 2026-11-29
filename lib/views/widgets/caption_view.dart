@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_icons.dart';
 
 /// Large caption of the last spoken reply, with "Ulitin" and "Mas mabagal"
 /// pills (CC-01, CC-02). Drawn as Lai's chat bubble from the design refs:
@@ -34,7 +35,7 @@ class CaptionView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (text.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context).textTheme;
-    final ink = onDark ? AlalayTheme.onPrimary : AlalayTheme.ink;
+    final ink = onDark ? AlalayTheme.onPrimary : context.colors.ink;
     final body = onDark && compact
         ? Container(
             padding: const EdgeInsets.symmetric(
@@ -42,14 +43,14 @@ class CaptionView extends StatelessWidget {
               vertical: AlalayTheme.space12,
             ),
             decoration: BoxDecoration(
-              color: AlalayTheme.cardDark,
+              color: context.colors.cardDark,
               borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.volume_up_outlined,
+                const AlalayIcon(
+                  AlalayGlyph.volume,
                   size: 20,
                   color: AlalayTheme.accent,
                 ),
@@ -76,10 +77,10 @@ class CaptionView extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(AlalayTheme.space16),
             decoration: BoxDecoration(
-              color: AlalayTheme.card,
+              color: context.colors.card,
               // Yellow ring while speaking; the line below says it in words.
               border: Border.all(
-                color: speaking ? AlalayTheme.accent : AlalayTheme.card,
+                color: speaking ? AlalayTheme.accent : context.colors.card,
                 width: AlalayTheme.borderStrong,
               ),
               borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
@@ -106,13 +107,13 @@ class CaptionView extends StatelessWidget {
             runSpacing: AlalayTheme.space8,
             children: [
               PillButton(
-                icon: Icons.sync,
+                icon: AlalayGlyph.refresh,
                 label: StringsFil.ulitin,
                 onPressed: onRepeat,
                 onDark: onDark,
               ),
               PillButton(
-                icon: Icons.speed,
+                icon: AlalayGlyph.gauge,
                 label: StringsFil.masMabagal,
                 onPressed: onSlower,
                 onDark: onDark,
@@ -133,21 +134,21 @@ class _SpeakingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ink = onDark ? AlalayTheme.onPrimary : AlalayTheme.ink;
+    final ink = onDark ? AlalayTheme.onPrimary : context.colors.ink;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AlalayTheme.space12,
         vertical: AlalayTheme.space4,
       ),
       decoration: BoxDecoration(
-        color: onDark ? AlalayTheme.outline : null,
+        color: onDark ? context.colors.outline : null,
         borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.graphic_eq,
+          AlalayIcon(
+            AlalayGlyph.lai,
             size: 20,
             color: onDark ? AlalayTheme.accent : ink,
           ),
@@ -179,7 +180,7 @@ class PillButton extends StatelessWidget {
     this.onDark = false,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String label;
   final VoidCallback? onPressed;
   final bool onDark;
@@ -197,13 +198,15 @@ class PillButton extends StatelessWidget {
           foregroundColor: onDark ? AlalayTheme.onPrimary : null,
           backgroundColor: onDark ? Colors.transparent : null,
           side: BorderSide(
-            color: onDark ? AlalayTheme.onDarkMuted : AlalayTheme.outlineSoft,
+            color: onDark
+                ? context.colors.onDarkMuted
+                : context.colors.outlineSoft,
             width: 1,
           ),
           textStyle: Theme.of(context).textTheme.labelMedium,
         ),
         onPressed: onPressed,
-        icon: Icon(icon, size: 18),
+        icon: AlalayIcon(icon, size: 18),
         label: Text(label),
       ),
     );

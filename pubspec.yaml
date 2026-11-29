@@ -125,3 +125,7 @@ flutter:
           weight: 600
         - asset: assets/fonts/Poppins-Bold.ttf
           weight: 700
+    # Brand logo only: Baloo 2 ExtraBold, subset to the glyphs "a" and "l".
+    - family: Baloo2Logo
+      fonts:
+        - asset: assets/fonts/Baloo2-ExtraBold-logo.ttf

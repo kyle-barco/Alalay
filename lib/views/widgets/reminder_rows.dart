@@ -4,14 +4,15 @@ import '../../controllers/paalala_controller.dart';
 import '../../models/reminder.dart';
 import '../../utils/strings_fil.dart';
 import 'list_row.dart';
+import 'alalay_icons.dart';
 
 /// Icon of a reminder by its kind (PaalalaList, Kasaysayan).
-IconData reminderIcon(ReminderType t) => switch (t) {
-  ReminderType.medicine => Icons.medication_outlined,
-  ReminderType.appointment => Icons.calendar_today_outlined,
-  ReminderType.bill => Icons.receipt_long_outlined,
-  ReminderType.homeCheck => Icons.door_front_door_outlined,
-  ReminderType.custom => Icons.notifications_none,
+AlalayGlyph reminderIcon(ReminderType t) => switch (t) {
+  ReminderType.medicine => AlalayGlyph.medicine,
+  ReminderType.appointment => AlalayGlyph.calendar,
+  ReminderType.bill => AlalayGlyph.document,
+  ReminderType.homeCheck => AlalayGlyph.door,
+  ReminderType.custom => AlalayGlyph.bell,
 };
 
 /// The status pill of a reminder: its words always say what happened, the

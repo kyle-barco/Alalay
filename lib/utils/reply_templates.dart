@@ -87,6 +87,10 @@ abstract final class ReplyTemplates {
       'Wala pong offline na Filipino na pananalita sa teleponong ito. '
       'Kapag walang internet, gamitin po ang malalaking pindutan.';
   static const String speechNotHeard = 'Hindi ko po kayo narinig. Pakiulit po.';
+
+  /// A setting could not be saved; nothing changed.
+  static const String settingNotSaved =
+      'Hindi ko po ito na-save. Pakisubukan po ulit.';
   static const String setupMedicines =
       'May iniinom po ba kayong gamot araw-araw? Ilagay po ang pangalan o '
       'para saan, ang oras, at ilang araw. Kung wala, pindutin po ang Wala '

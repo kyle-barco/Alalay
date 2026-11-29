@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/profile_controller.dart';
+import '../../../models/app_settings.dart';
 import '../../../controllers/setup_controller.dart';
 import '../../../controllers/shell_controller.dart';
 import '../../../routes/app_routes.dart';
@@ -13,6 +14,7 @@ import '../../widgets/confirm_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_segments.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// "Mga setting" (Settings-Light.png): text size, voice, switches, practice
 /// time, the family number, privacy and "Burahin lahat". Opened from Profile.
@@ -78,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         top: AlalayTheme.space20,
         bottom: AlalayTheme.space8,
       ),
-      child: Text(t, style: text.titleSmall),
+      child: Text(t, style: text.titleMedium),
     );
     // "A" in three sizes: the picker shows what each size looks like.
     final letterSizes = [
@@ -113,9 +115,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onSelected: c.setTextPreset,
                   children: [
                     for (final f in letterSizes)
+                      // Colour comes from the segment (ink on yellow).
                       Text(
                         'A',
-                        style: text.titleMedium?.copyWith(
+                        style: TextStyle(
                           fontSize: 15 * f,
                           fontWeight: FontWeight.w500,
                         ),
@@ -127,6 +130,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   labels: StringsFil.rateNames,
                   selected: c.ratePreset,
                   onSelected: c.setRatePreset,
+                ),
+                label(StringsFil.settingsTheme),
+                PillSegments(
+                  labels: StringsFil.themeNames,
+                  selected: s.themeMode.index,
+                  onSelected: (i) => c.setThemeMode(AppThemeMode.values[i]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: AlalayTheme.space8),
+                  child: Text(
+                    StringsFil.themeHint,
+                    style: text.bodySmall?.copyWith(
+                      color: context.colors.inkMuted,
+                    ),
+                  ),
                 ),
                 label(StringsFil.settingsVoiceTone),
                 PillSegments(
@@ -154,12 +172,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onChanged: c.setOnlineAi,
                 ),
                 ListRow(
-                  icon: Icons.alarm,
+                  icon: AlalayGlyph.bell,
                   title: StringsFil.settingsPractice,
                   subtitle: ReplyTemplates.clockPhrase(
                     DateTime(2000, 1, 1, s.practiceHour, s.practiceMinute),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const AlalayIcon(AlalayGlyph.chevronRight),
                   onTap: () => _pickPracticeTime(c),
                 ),
                 label(StringsFil.settingsFamilyPhone),
@@ -198,7 +216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   )
                 else
                   OutlinedButton.icon(
-                    style: AlalayTheme.dangerOutlined(),
+                    style: AlalayTheme.dangerOutlined(context),
                     icon: const Icon(Icons.delete_forever),
                     label: const Text(StringsFil.burahinLahat),
                     onPressed: c.startErase,
@@ -247,15 +265,15 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AlalayTheme.divider)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.divider)),
       ),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(title, style: text.titleSmall),
         subtitle: Text(
           hint,
-          style: text.bodySmall?.copyWith(color: AlalayTheme.inkMuted),
+          style: text.bodySmall?.copyWith(color: context.colors.inkMuted),
         ),
         value: value,
         onChanged: onChanged,

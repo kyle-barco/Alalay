@@ -11,6 +11,7 @@ import '../../widgets/chat_bubbles.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Sanayin (SA-01 to SA-08): the invitation, then up to three recall
 /// questions with a spoken and captioned copy. Shows no score.
@@ -126,7 +127,7 @@ class _SanayinScreenState extends State<SanayinScreen> {
                       onPressed: phase == SanayinPhase.listening
                           ? null
                           : c.listen,
-                      icon: const Icon(Icons.mic_none),
+                      icon: const AlalayIcon(AlalayGlyph.mic),
                       label: Text(
                         phase == SanayinPhase.listening
                             ? StringsFil.nakikinig
@@ -145,7 +146,7 @@ class _SanayinScreenState extends State<SanayinScreen> {
                     gap,
                     ElevatedButton.icon(
                       onPressed: () => _send(c),
-                      icon: const Icon(Icons.send),
+                      icon: const AlalayIcon(AlalayGlyph.send),
                       label: const Text(StringsFil.sendAnswer),
                     ),
                   ] else ...[
@@ -176,7 +177,7 @@ class _SanayinScreenState extends State<SanayinScreen> {
                     if (done && c.questionTotal > 0) ...[
                       const SizedBox(height: AlalayTheme.space20),
                       ListCard(
-                        icon: Icons.schedule,
+                        icon: AlalayGlyph.clock,
                         title: StringsFil.practiceNext,
                         headline: StringsFil.upcomingLabel(
                           c.nextPracticeAt,
@@ -187,7 +188,7 @@ class _SanayinScreenState extends State<SanayinScreen> {
                         StringsFil.practiceNoScore,
                         textAlign: TextAlign.center,
                         style: text.bodySmall?.copyWith(
-                          color: AlalayTheme.inkMuted,
+                          color: context.colors.inkMuted,
                         ),
                       ),
                     ],
@@ -201,7 +202,7 @@ class _SanayinScreenState extends State<SanayinScreen> {
               if (invited) ...[
                 _Cta(
                   label: StringsFil.simulan,
-                  icon: Icons.play_arrow,
+                  icon: AlalayGlyph.play,
                   onPressed: c.accept,
                 ),
                 gap,
@@ -228,10 +229,10 @@ class _SanayinScreenState extends State<SanayinScreen> {
     );
   }
 
-  IconData _iconFor(PracticeSource source) => switch (source) {
-    PracticeSource.medicine => Icons.medication_outlined,
-    PracticeSource.reminder => Icons.calendar_today_outlined,
-    PracticeSource.memory => Icons.description_outlined,
+  AlalayGlyph _iconFor(PracticeSource source) => switch (source) {
+    PracticeSource.medicine => AlalayGlyph.medicine,
+    PracticeSource.reminder => AlalayGlyph.calendar,
+    PracticeSource.memory => AlalayGlyph.document,
   };
 }
 
@@ -289,13 +290,17 @@ class _ResultDisc extends StatelessWidget {
         width: AlalayTheme.iconDisc * 1.4,
         height: AlalayTheme.iconDisc * 1.4,
         decoration: BoxDecoration(
-          color: kind == _Result.miss ? AlalayTheme.card : AlalayTheme.accent,
+          color: kind == _Result.miss
+              ? context.colors.card
+              : AlalayTheme.accent,
           shape: BoxShape.circle,
         ),
-        child: Icon(
-          kind == _Result.right ? Icons.check : Icons.favorite_border,
+        child: AlalayIcon(
+          kind == _Result.right ? AlalayGlyph.check : AlalayGlyph.heart,
           size: 44,
-          color: AlalayTheme.ink,
+          color: kind == _Result.miss
+              ? context.colors.ink
+              : AlalayTheme.onAccent,
         ),
       ),
     ),
@@ -312,9 +317,9 @@ class _BottomActions extends StatelessWidget {
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AlalayTheme.background,
-        border: Border(top: BorderSide(color: AlalayTheme.card)),
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.card)),
       ),
       child: SafeArea(
         top: false,
@@ -341,7 +346,7 @@ class _Cta extends StatelessWidget {
   });
 
   final String label;
-  final IconData? icon;
+  final AlalayGlyph? icon;
   final VoidCallback onPressed;
   final bool outlined;
 
@@ -358,7 +363,7 @@ class _Cta extends StatelessWidget {
         ? ElevatedButton(onPressed: onPressed, child: text)
         : ElevatedButton.icon(
             onPressed: onPressed,
-            icon: Icon(icon),
+            icon: AlalayIcon(icon!),
             label: text,
           );
   }

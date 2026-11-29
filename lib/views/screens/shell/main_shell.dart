@@ -1,5 +1,3 @@
-import '../../widgets/lai_icon.dart';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +14,7 @@ import '../home/home_screen.dart';
 import '../lai/lai_screen.dart';
 import '../library/library_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// The five large tabs: Home, Library, Lai (centre, larger), Mga Gamit,
 /// Profile. Always visible; each tab keeps its place while another is open.
@@ -119,12 +118,12 @@ class _TabBar extends StatelessWidget {
 
   // Outline icons only: the selected tab is marked by the bold label and
   // the yellow bar, as in TabBar-Light.png.
-  static const List<(IconData, String)> _tabs = [
-    (Icons.home_outlined, StringsFil.tabHome),
-    (Icons.menu_book_outlined, StringsFil.tabLibrary),
-    (Icons.chat_bubble_outline, StringsFil.tabLai),
-    (Icons.grid_view_outlined, StringsFil.tabFeatures),
-    (Icons.person_outline, StringsFil.tabProfile),
+  static const List<(AlalayGlyph, String)> _tabs = [
+    (AlalayGlyph.home, StringsFil.tabHome),
+    (AlalayGlyph.book, StringsFil.tabLibrary),
+    (AlalayGlyph.lai, StringsFil.tabLai),
+    (AlalayGlyph.grid, StringsFil.tabFeatures),
+    (AlalayGlyph.user, StringsFil.tabProfile),
   ];
 
   @override
@@ -133,6 +132,7 @@ class _TabBar extends StatelessWidget {
     // each label also shrinks to fit its slot.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final laiIndex = AppTab.lai.index;
+    final c = context.colors;
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: scaler),
       child: SafeArea(
@@ -147,10 +147,12 @@ class _TabBar extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 height: AlalayTheme.tabBarHeight,
+                // Only the bar is a Material: the clear strip above it must
+                // let taps through to the page.
                 child: Material(
-                  color: AlalayTheme.background,
+                  color: c.tabBar,
                   elevation: AlalayTheme.elevationRaised,
-                  shadowColor: AlalayTheme.shadow,
+                  shadowColor: c.shadow,
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(AlalayTheme.radiusTabBar),
@@ -158,6 +160,7 @@ class _TabBar extends StatelessWidget {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (var i = 0; i < _tabs.length; i++)
                         Expanded(
@@ -175,23 +178,35 @@ class _TabBar extends StatelessWidget {
                 ),
               ),
               // The raised round Lai button sits over the centre slot.
-              Align(
-                alignment: Alignment.topCenter,
-                child: ExcludeSemantics(
-                  child: GestureDetector(
-                    onTap: () => onSelect(laiIndex),
-                    child: Container(
-                      width: AlalayTheme.laiFab,
-                      height: AlalayTheme.laiFab,
-                      decoration: BoxDecoration(
-                        color: AlalayTheme.accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AlalayTheme.surface,
-                          width: AlalayTheme.laiRing,
+              Positioned(
+                top:
+                    AlalayTheme.laiRaise +
+                    AlalayTheme.laiFabDrop -
+                    AlalayTheme.laiFab / 2,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: GestureDetector(
+                      onTap: () => onSelect(laiIndex),
+                      child: Container(
+                        width: AlalayTheme.laiFab,
+                        height: AlalayTheme.laiFab,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AlalayTheme.accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: c.tabBar,
+                            width: AlalayTheme.laiRing,
+                          ),
+                        ),
+                        child: const AlalayIcon(
+                          AlalayGlyph.lai,
+                          size: AlalayTheme.laiFabGlyph,
+                          color: AlalayTheme.onAccent,
                         ),
                       ),
-                      child: const LaiIcon(size: 30, color: AlalayTheme.ink),
                     ),
                   ),
                 ),
@@ -214,7 +229,7 @@ class _TabButton extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String label;
   final bool selected;
   final bool isLai;
@@ -222,7 +237,8 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AlalayTheme.ink : AlalayTheme.inkSubtle;
+    final c = context.colors;
+    final color = selected || isLai ? c.ink : c.inkSubtle;
     return Semantics(
       button: true,
       selected: selected,
@@ -230,40 +246,54 @@ class _TabButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space8),
+        child: SizedBox.expand(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              // The Lai icon is the raised button drawn by the bar.
-              if (!isLai)
-                Flexible(
-                  child: FittedBox(child: Icon(icon, color: color, size: 26)),
-                ),
-              const SizedBox(height: AlalayTheme.space4),
+              // The Lai icon is the raised button drawn by the bar; its label
+              // is larger and bold, and sits lower (TabBar-Light).
+              SizedBox(
+                height: isLai
+                    ? AlalayTheme.tabLaiLabelTop
+                    : AlalayTheme.tabIconTop + AlalayTheme.tabIcon,
+                child: isLai
+                    ? null
+                    : Align(
+                        alignment: Alignment.bottomCenter,
+                        child: AlalayIcon(
+                          icon,
+                          color: color,
+                          size: AlalayTheme.tabIcon,
+                        ),
+                      ),
+              ),
+              if (!isLai) const SizedBox(height: AlalayTheme.space4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: isLai ? AlalayTheme.tabLaiLabel : 13,
+                    height: 1.2,
                     color: color,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: selected || isLai
+                        ? FontWeight.w600
+                        : FontWeight.w400,
                   ),
                 ),
               ),
               // Selection is the yellow bar and the bold label, not colour
               // alone.
-              Container(
-                width: AlalayTheme.space24,
-                height: AlalayTheme.space4,
-                margin: const EdgeInsets.only(top: AlalayTheme.space4),
-                decoration: BoxDecoration(
-                  color: selected ? AlalayTheme.accent : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AlalayTheme.space4),
+              if (!isLai)
+                Container(
+                  width: AlalayTheme.space24,
+                  height: AlalayTheme.space4,
+                  margin: const EdgeInsets.only(top: AlalayTheme.space4 + 1),
+                  decoration: BoxDecoration(
+                    color: selected ? AlalayTheme.accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AlalayTheme.space4),
+                  ),
                 ),
-              ),
             ],
           ),
         ),

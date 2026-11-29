@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'alalay_icons.dart';
 
 /// A large, full-width button with an icon, a label and an optional hint.
 ///
@@ -20,7 +21,7 @@ class BigActionButton extends StatelessWidget {
 
   final String label;
   final String? hint;
-  final IconData icon;
+  final AlalayGlyph icon;
   final VoidCallback? onPressed;
   final Color color;
   final double height;
@@ -30,8 +31,9 @@ class BigActionButton extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final fg = AlalayTheme.onColor(color);
     // A dark disc holds the icon on light fills; a light one on dark fills.
-    final disc = fg == AlalayTheme.ink ? AlalayTheme.inkDark : AlalayTheme.card;
-    final glyph = fg == AlalayTheme.ink ? AlalayTheme.accent : AlalayTheme.ink;
+    final onLight = fg == AlalayTheme.onAccent;
+    final disc = onLight ? AlalayTheme.discOnAccent : context.colors.card;
+    final glyph = onLight ? AlalayTheme.accent : context.colors.ink;
     return Semantics(
       button: true,
       label: hint == null ? label : '$label. $hint',
@@ -66,7 +68,7 @@ class BigActionButton extends StatelessWidget {
                         color: disc,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, size: 36, color: glyph),
+                      child: AlalayIcon(icon, size: 36, color: glyph),
                     ),
                     const SizedBox(width: 16),
                     Expanded(

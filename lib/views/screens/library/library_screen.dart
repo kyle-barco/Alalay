@@ -15,6 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// The Library: everything saved, newest first by day, with a search field
 /// and category chips (Library-Light.png). Tap a row to change or delete it.
@@ -30,13 +31,13 @@ class LibraryScreen extends StatelessWidget {
     MemoryCategory.document => StringsFil.catDocument,
   };
 
-  static IconData categoryIcon(MemoryCategory c) => switch (c) {
-    MemoryCategory.itemLocation => Icons.visibility_outlined,
-    MemoryCategory.homeCheck => Icons.door_front_door_outlined,
-    MemoryCategory.medicineLog => Icons.medication_outlined,
-    MemoryCategory.conversationNote => Icons.chat_bubble_outline,
-    MemoryCategory.personalInfo => Icons.person_outline,
-    MemoryCategory.document => Icons.description_outlined,
+  static AlalayGlyph categoryIcon(MemoryCategory c) => switch (c) {
+    MemoryCategory.itemLocation => AlalayGlyph.glasses,
+    MemoryCategory.homeCheck => AlalayGlyph.door,
+    MemoryCategory.medicineLog => AlalayGlyph.medicine,
+    MemoryCategory.conversationNote => AlalayGlyph.chat,
+    MemoryCategory.personalInfo => AlalayGlyph.user,
+    MemoryCategory.document => AlalayGlyph.document,
   };
 
   @override
@@ -47,20 +48,31 @@ class LibraryScreen extends StatelessWidget {
         children: [
           PageHeader(
             title: c.locked ? StringsFil.libraryTitle : '',
-            heading: c.locked
-                ? StringsFil.lockedTitle
-                : StringsFil.libraryTitle,
+            heading: c.locked ? StringsFil.lockedTitle : null,
+            rowLeading: c.locked
+                ? null
+                : const HeaderIdentity(
+                    label: StringsFil.libraryTitle,
+                    glyph: AlalayGlyph.book,
+                  ),
             subtitle: c.locked
                 ? StringsFil.lockSubtitle
                 : StringsFil.librarySubtitle,
             showBack: false,
-            trailing: !c.locked && c.canRelock
-                ? HeaderDisc(
-                    icon: Icons.lock_outline,
-                    label: StringsFil.lockNow,
-                    onTap: c.relock,
-                  )
-                : null,
+            trailing: c.locked
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (c.canRelock)
+                        HeaderDisc(
+                          icon: AlalayGlyph.lock,
+                          label: StringsFil.lockNow,
+                          onTap: c.relock,
+                        ),
+                      const HeaderDisc(icon: AlalayGlyph.volume),
+                    ],
+                  ),
             footer: c.locked ? null : _SearchField(c: c),
           ),
           Expanded(
@@ -114,8 +126,8 @@ class _SearchFieldState extends State<_SearchField> {
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
         hintText: StringsFil.searchHint,
-        fillColor: AlalayTheme.surface,
-        prefixIcon: const Icon(Icons.search, size: 22),
+        fillColor: context.colors.surface,
+        prefixIcon: const AlalayIcon(AlalayGlyph.search, size: 22),
         suffixIcon: Padding(
           padding: const EdgeInsets.all(AlalayTheme.space8),
           child: Semantics(
@@ -132,7 +144,11 @@ class _SearchFieldState extends State<_SearchField> {
                 child: SizedBox(
                   width: 36,
                   height: 36,
-                  child: Icon(Icons.mic_none, size: 20),
+                  child: AlalayIcon(
+                    AlalayGlyph.mic,
+                    size: 20,
+                    color: AlalayTheme.onAccent,
+                  ),
                 ),
               ),
             ),
@@ -253,7 +269,7 @@ class _Empty extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space24),
     child: Column(
       children: [
-        const IconDisc(icon: Icons.bookmark_border, soft: true),
+        const IconDisc(icon: AlalayGlyph.book, soft: true),
         const SizedBox(height: AlalayTheme.space16),
         Text(
           text,
@@ -282,7 +298,7 @@ class _Heading extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AlalayTheme.inkMuted),
+            ?.copyWith(color: context.colors.inkMuted),
       ),
     ),
   );
@@ -308,7 +324,7 @@ class _MedicineRow extends StatelessWidget {
         : '${medicine.durationDays} ${StringsFil.daysSuffix}, '
               '${StringsFil.hanggang} ${ReplyTemplates.monthDay(end)}';
     return ListRow(
-      icon: Icons.medication_outlined,
+      icon: AlalayGlyph.medicine,
       title: medicine.name,
       subtitle: '$times · $until',
       trailing: const TagPill(label: StringsFil.chipGamot),

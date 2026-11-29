@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'alalay_icons.dart';
 
 /// Beige list card from the design refs (Home, Features): white icon disc,
 /// small title, medium headline, optional subtitle and a trailing widget
@@ -16,7 +17,7 @@ class ListCard extends StatelessWidget {
     this.onTap,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String? title;
   final String headline;
   final String? sub;
@@ -35,11 +36,15 @@ class ListCard extends StatelessWidget {
             child: Container(
               width: AlalayTheme.discSm,
               height: AlalayTheme.discSm,
-              decoration: const BoxDecoration(
-                color: AlalayTheme.surface,
+              decoration: BoxDecoration(
+                color: context.colors.surface,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 24, color: AlalayTheme.ink),
+              child: AlalayIcon(
+                icon,
+                size: AlalayTheme.listGlyph,
+                color: context.colors.ink,
+              ),
             ),
           ),
           const SizedBox(width: AlalayTheme.space12 + 1),
@@ -51,15 +56,16 @@ class ListCard extends StatelessWidget {
                   Text(
                     title!,
                     style: text.bodySmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                      color: context.colors.inkMuted,
                     ),
                   ),
                 Text(headline, style: text.titleMedium),
                 if (sub != null)
                   Text(
                     sub!,
-                    style: text.bodySmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: AlalayTheme.listSub,
+                      color: context.colors.inkMuted,
                     ),
                   ),
               ],
@@ -75,7 +81,7 @@ class ListCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
       child: Material(
-        color: AlalayTheme.card,
+        color: context.colors.card,
         borderRadius: radius,
         child: onTap == null
             ? body
@@ -118,7 +124,8 @@ class SmallPill extends StatelessWidget {
                 ),
                 child: Text(
                   label,
-                  style: Theme.of(context).textTheme.labelLarge,
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: AlalayTheme.onAccent),
                 ),
               ),
             ),

@@ -10,6 +10,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/list_card.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Home: the two main actions ("Ano ito?" opens Basahin, "Magsalita" opens
 /// the Lai tab) and the next reminder and practice at a glance.
@@ -59,7 +60,7 @@ class HomeScreen extends StatelessWidget {
                         child: HomeActionCard(
                           label: StringsFil.anoIto,
                           hint: StringsFil.anoItoHint,
-                          icon: Icons.photo_camera_outlined,
+                          icon: AlalayGlyph.camera,
                           onPressed: () => _openBasahin(context),
                         ),
                       ),
@@ -68,7 +69,8 @@ class HomeScreen extends StatelessWidget {
                         child: HomeActionCard(
                           label: StringsFil.magsalita,
                           hint: StringsFil.kausapinHint,
-                          icon: Icons.mic_none,
+                          icon: AlalayGlyph.mic,
+                          soft: true,
                           onPressed: () => context
                               .read<ShellController>()
                               .select(AppTab.lai),
@@ -79,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AlalayTheme.space12),
                 ListCard(
-                  icon: Icons.medication_outlined,
+                  icon: AlalayGlyph.medicine,
                   title: StringsFil.nextReminder,
                   headline: next == null ? StringsFil.noReminder : next.title,
                   sub: next == null
@@ -87,15 +89,15 @@ class HomeScreen extends StatelessWidget {
                       : StringsFil.upcomingLabel(next.dueAt, c.now),
                   trailing: next == null
                       ? null
-                      : const Icon(
-                          Icons.chevron_right,
-                          color: AlalayTheme.inkSubtle,
+                      : AlalayIcon(
+                          AlalayGlyph.chevronRight,
+                          color: context.colors.inkSubtle,
                         ),
                 ),
                 ListCard(
                   icon: c.practiceDoneToday
-                      ? Icons.check_circle_outline
-                      : Icons.track_changes,
+                      ? AlalayGlyph.check
+                      : AlalayGlyph.target,
                   title: StringsFil.todayPractice,
                   headline: c.practiceDoneToday
                       ? StringsFil.practiceDone
