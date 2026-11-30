@@ -11,6 +11,9 @@ import '../../widgets/chat_bubbles.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/motion/motion.dart';
+import '../../widgets/motion/phase_switcher.dart';
+import '../../widgets/motion/success_check.dart';
 
 /// Sanayin (SA-01 to SA-08): the invitation, then up to three recall
 /// questions with a spoken and captioned copy. Shows no score.
@@ -91,108 +94,114 @@ class _SanayinScreenState extends State<SanayinScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AlalayTheme.gutterWide),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (invited) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const LaiAvatar(),
-                        const SizedBox(width: AlalayTheme.space8),
-                        Expanded(child: caption),
-                      ],
-                    ),
-                    const SizedBox(height: AlalayTheme.space20),
-                    Text(StringsFil.practiceListTitle, style: text.titleSmall),
-                    for (final (i, source) in c.queuedSources.indexed)
-                      ListRow(
-                        icon: _iconFor(source),
-                        title: StringsFil.practiceTopic(source).$1,
-                        subtitle: StringsFil.practiceTopic(source).$2,
-                        divider: i < c.queuedSources.length - 1,
+              child: PhaseSwitcher(
+                child: Column(
+                  key: ValueKey(invited ? 0 : (asking ? 1 : 2)),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (invited) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const LaiAvatar(),
+                          const SizedBox(width: AlalayTheme.space8),
+                          Expanded(child: caption),
+                        ],
                       ),
-                  ] else if (asking) ...[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const LaiAvatar(),
-                        const SizedBox(width: AlalayTheme.space8),
-                        Expanded(child: caption),
-                      ],
-                    ),
-                    const SizedBox(height: AlalayTheme.space20),
-                    OutlinedButton.icon(
-                      onPressed: phase == SanayinPhase.listening
-                          ? null
-                          : c.listen,
-                      icon: const Icon(Icons.mic_none),
-                      label: Text(
-                        phase == SanayinPhase.listening
-                            ? StringsFil.nakikinig
-                            : StringsFil.speakQuestion,
-                      ),
-                    ),
-                    gap,
-                    TextField(
-                      controller: _typed,
-                      decoration: const InputDecoration(
-                        labelText: StringsFil.typeAnswer,
-                      ),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(c),
-                    ),
-                    gap,
-                    ElevatedButton.icon(
-                      onPressed: () => _send(c),
-                      icon: const Icon(Icons.send),
-                      label: const Text(StringsFil.sendAnswer),
-                    ),
-                  ] else ...[
-                    _ResultDisc(
-                      kind: done
-                          ? _Result.done
-                          : c.lastCorrect == false
-                          ? _Result.miss
-                          : _Result.right,
-                    ),
-                    const SizedBox(height: AlalayTheme.space16),
-                    if (done)
-                      Text(
-                        StringsFil.practiceThanks(name ?? ''),
-                        textAlign: TextAlign.center,
-                        style: text.headlineSmall,
-                      )
-                    else
-                      Text(
-                        c.lastCorrect == false
-                            ? StringsFil.practiceMissTitle
-                            : StringsFil.practiceRightTitle,
-                        textAlign: TextAlign.center,
-                        style: text.headlineSmall,
-                      ),
-                    const SizedBox(height: AlalayTheme.space12),
-                    caption,
-                    if (done && c.questionTotal > 0) ...[
                       const SizedBox(height: AlalayTheme.space20),
-                      ListCard(
-                        icon: Icons.schedule,
-                        title: StringsFil.practiceNext,
-                        headline: StringsFil.upcomingLabel(
-                          c.nextPracticeAt,
-                          c.nextPracticeAt.subtract(const Duration(days: 1)),
-                        ),
-                      ),
                       Text(
-                        StringsFil.practiceNoScore,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall?.copyWith(
-                          color: AlalayTheme.inkMuted,
+                        StringsFil.practiceListTitle,
+                        style: text.titleSmall,
+                      ),
+                      for (final (i, source) in c.queuedSources.indexed)
+                        ListRow(
+                          icon: _iconFor(source),
+                          title: StringsFil.practiceTopic(source).$1,
+                          subtitle: StringsFil.practiceTopic(source).$2,
+                          divider: i < c.queuedSources.length - 1,
+                        ),
+                    ] else if (asking) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const LaiAvatar(),
+                          const SizedBox(width: AlalayTheme.space8),
+                          Expanded(child: caption),
+                        ],
+                      ),
+                      const SizedBox(height: AlalayTheme.space20),
+                      OutlinedButton.icon(
+                        onPressed: phase == SanayinPhase.listening
+                            ? null
+                            : c.listen,
+                        icon: const Icon(Icons.mic_none),
+                        label: Text(
+                          phase == SanayinPhase.listening
+                              ? StringsFil.nakikinig
+                              : StringsFil.speakQuestion,
                         ),
                       ),
+                      gap,
+                      TextField(
+                        controller: _typed,
+                        decoration: const InputDecoration(
+                          labelText: StringsFil.typeAnswer,
+                        ),
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(c),
+                      ),
+                      gap,
+                      ElevatedButton.icon(
+                        onPressed: () => _send(c),
+                        icon: const Icon(Icons.send),
+                        label: const Text(StringsFil.sendAnswer),
+                      ),
+                    ] else ...[
+                      _ResultDisc(
+                        kind: done
+                            ? _Result.done
+                            : c.lastCorrect == false
+                            ? _Result.miss
+                            : _Result.right,
+                      ),
+                      const SizedBox(height: AlalayTheme.space16),
+                      if (done)
+                        Text(
+                          StringsFil.practiceThanks(name ?? ''),
+                          textAlign: TextAlign.center,
+                          style: text.headlineSmall,
+                        )
+                      else
+                        Text(
+                          c.lastCorrect == false
+                              ? StringsFil.practiceMissTitle
+                              : StringsFil.practiceRightTitle,
+                          textAlign: TextAlign.center,
+                          style: text.headlineSmall,
+                        ),
+                      const SizedBox(height: AlalayTheme.space12),
+                      caption,
+                      if (done && c.questionTotal > 0) ...[
+                        const SizedBox(height: AlalayTheme.space20),
+                        ListCard(
+                          icon: Icons.schedule,
+                          title: StringsFil.practiceNext,
+                          headline: StringsFil.upcomingLabel(
+                            c.nextPracticeAt,
+                            c.nextPracticeAt.subtract(const Duration(days: 1)),
+                          ),
+                        ),
+                        Text(
+                          StringsFil.practiceNoScore,
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall?.copyWith(
+                            color: AlalayTheme.inkMuted,
+                          ),
+                        ),
+                      ],
                     ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -253,7 +262,9 @@ class _Dots extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (var i = 1; i <= total; i++)
-              Container(
+              AnimatedContainer(
+                duration: Motion.duration(context),
+                curve: AlalayTheme.motionCurve,
                 width: i == current ? 24 : 8,
                 height: 8,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -285,17 +296,19 @@ class _ResultDisc extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: ExcludeSemantics(
-      child: Container(
-        width: AlalayTheme.iconDisc * 1.4,
-        height: AlalayTheme.iconDisc * 1.4,
-        decoration: BoxDecoration(
-          color: kind == _Result.miss ? AlalayTheme.card : AlalayTheme.accent,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          kind == _Result.right ? Icons.check : Icons.favorite_border,
-          size: 44,
-          color: AlalayTheme.ink,
+      child: SuccessCheck(
+        child: Container(
+          width: AlalayTheme.iconDisc * 1.4,
+          height: AlalayTheme.iconDisc * 1.4,
+          decoration: BoxDecoration(
+            color: kind == _Result.miss ? AlalayTheme.card : AlalayTheme.accent,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            kind == _Result.right ? Icons.check : Icons.favorite_border,
+            size: 44,
+            color: AlalayTheme.ink,
+          ),
         ),
       ),
     ),

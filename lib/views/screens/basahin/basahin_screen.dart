@@ -14,6 +14,8 @@ import '../../widgets/highlighted_text.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
+import '../../widgets/motion/phase_switcher.dart';
+import '../../widgets/motion/fade_slide_in.dart';
 
 /// Basahin: point the camera at printed text, capture, and hear it read
 /// aloud with large highlighted captions. Works without internet.
@@ -103,16 +105,21 @@ class _BasahinScreenState extends State<BasahinScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<BasahinController>();
-    return switch (c.phase) {
-      BasahinPhase.aiming => _Aiming(c: c),
-      BasahinPhase.recognizing => const _Recognizing(),
-      BasahinPhase.showing => _Showing(
-        c: c,
-        question: _question,
-        onAskTyped: _askTyped,
-        onOpenOffer: (o) => _openDateSheet(o),
+    return PhaseSwitcher(
+      child: KeyedSubtree(
+        key: ValueKey(c.phase),
+        child: switch (c.phase) {
+          BasahinPhase.aiming => _Aiming(c: c),
+          BasahinPhase.recognizing => const _Recognizing(),
+          BasahinPhase.showing => _Showing(
+            c: c,
+            question: _question,
+            onAskTyped: _askTyped,
+            onOpenOffer: (o) => _openDateSheet(o),
+          ),
+        },
       ),
-    };
+    );
   }
 }
 
@@ -498,10 +505,12 @@ class _Showing extends StatelessWidget {
           // A save question needs "Oo" and stays pinned in view while the
           // text scrolls with the reading.
           if (pendingSave != null)
-            PinnedConfirm(
-              question: ReplyTemplates.confirmSave(pendingSave),
-              onYes: c.confirmSave,
-              onNo: c.rejectSave,
+            FadeSlideIn(
+              child: PinnedConfirm(
+                question: ReplyTemplates.confirmSave(pendingSave),
+                onYes: c.confirmSave,
+                onNo: c.rejectSave,
+              ),
             ),
           Expanded(
             child: ListView(
@@ -559,17 +568,19 @@ class _Showing extends StatelessWidget {
                 _ReadControls(c: c),
                 const SizedBox(height: AlalayTheme.space16),
                 if (offer != null && !c.reading)
-                  ListCard(
-                    icon: Icons.event_outlined,
-                    title: StringsFil.dateFoundRow,
-                    headline:
-                        '${ReplyTemplates.monthDay(offer.date)} – '
-                        '${ReplyTemplates.dateLabel(offer.label)}',
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: AlalayTheme.inkSubtle,
+                  FadeSlideIn(
+                    child: ListCard(
+                      icon: Icons.event_outlined,
+                      title: StringsFil.dateFoundRow,
+                      headline:
+                          '${ReplyTemplates.monthDay(offer.date)} – '
+                          '${ReplyTemplates.dateLabel(offer.label)}',
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: AlalayTheme.inkSubtle,
+                      ),
+                      onTap: () => onOpenOffer(offer),
                     ),
-                    onTap: () => onOpenOffer(offer),
                   ),
                 CaptionView(
                   text: c.caption,
@@ -579,7 +590,7 @@ class _Showing extends StatelessWidget {
                 ),
                 if (c.heard.isNotEmpty) ...[
                   const SizedBox(height: AlalayTheme.space16),
-                  UserBubble(text: c.heard),
+                  FadeSlideIn(child: UserBubble(text: c.heard)),
                 ],
                 const SizedBox(height: AlalayTheme.space20),
                 Text(StringsFil.typeQuestion, style: text.titleSmall),

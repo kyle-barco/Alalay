@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/press_scale.dart';
 
 /// Beige list card from the design refs (Home, Features): white icon disc,
 /// small title, medium headline, optional subtitle and a trailing widget
@@ -79,7 +80,9 @@ class ListCard extends StatelessWidget {
         borderRadius: radius,
         child: onTap == null
             ? body
-            : InkWell(borderRadius: radius, onTap: onTap, child: body),
+            : PressScale(
+                child: InkWell(borderRadius: radius, onTap: onTap, child: body),
+              ),
       ),
     );
   }
@@ -99,26 +102,28 @@ class SmallPill extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: AlalayTheme.accent,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AlalayTheme.pillHeight,
-              minWidth: 98,
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AlalayTheme.space20,
-                ),
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge,
+      child: PressScale(
+        child: Material(
+          color: AlalayTheme.accent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AlalayTheme.pillHeight,
+                minWidth: 98,
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AlalayTheme.space20,
+                  ),
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/press_scale.dart';
 
 /// Full-width launcher row: icon disc, title, hint, a small status line and a
 /// chevron. Yellow when [primary], beige otherwise (Features-Light.png).
@@ -33,53 +34,57 @@ class FeatureRow extends StatelessWidget {
       button: true,
       label: [label, hint, ?extra].join('. '),
       excludeSemantics: true,
-      child: Material(
-        color: fill,
-        borderRadius: radius,
-        child: InkWell(
+      child: PressScale(
+        child: Material(
+          color: fill,
           borderRadius: radius,
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(AlalayTheme.space16),
-            child: Row(
-              children: [
-                Container(
-                  width: AlalayTheme.discMd,
-                  height: AlalayTheme.discMd,
-                  decoration: BoxDecoration(
-                    color: primary ? AlalayTheme.inkDark : AlalayTheme.surface,
-                    shape: BoxShape.circle,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.all(AlalayTheme.space16),
+              child: Row(
+                children: [
+                  Container(
+                    width: AlalayTheme.discMd,
+                    height: AlalayTheme.discMd,
+                    decoration: BoxDecoration(
+                      color: primary
+                          ? AlalayTheme.inkDark
+                          : AlalayTheme.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 26,
+                      color: primary ? AlalayTheme.accent : AlalayTheme.ink,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    size: 26,
-                    color: primary ? AlalayTheme.accent : AlalayTheme.ink,
-                  ),
-                ),
-                const SizedBox(width: AlalayTheme.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, style: text.titleLarge),
-                      Text(hint, style: text.bodySmall),
-                      if (extra != null)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: AlalayTheme.space4,
-                          ),
-                          child: Text(
-                            extra!,
-                            style: text.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                  const SizedBox(width: AlalayTheme.space16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: text.titleLarge),
+                        Text(hint, style: text.bodySmall),
+                        if (extra != null)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: AlalayTheme.space4,
+                            ),
+                            child: Text(
+                              extra!,
+                              style: text.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, color: AlalayTheme.ink),
-              ],
+                  const Icon(Icons.chevron_right, color: AlalayTheme.ink),
+                ],
+              ),
             ),
           ),
         ),

@@ -106,6 +106,15 @@ abstract final class AlalayTheme {
   static const double laiRing = 5;
   static const double laiRaise = 22;
   static const double shadowBlur = 12;
+
+  // Motion tokens. Kept short and calm; every animation also collapses to
+  // zero length when the device asks for reduced motion (see Motion).
+  static const Duration motionFast = Duration(milliseconds: 120);
+  static const Duration motionBase = Duration(milliseconds: 220);
+  static const Duration motionSlow = Duration(milliseconds: 320);
+  static const Curve motionCurve = Curves.easeOutCubic;
+  static const double pressScale = 0.97;
+  static const double enterOffset = 12;
   static const Color shadow = Color(0x143C2814);
   static const Color outline = Color(0xFF3A3A3A);
 
@@ -190,6 +199,11 @@ abstract final class AlalayTheme {
       textTheme: textTheme,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: primary,
         foregroundColor: onPrimary,

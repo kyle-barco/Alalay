@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/motion.dart';
 
 /// Three-way (or more) choice from the design refs (Settings, SetupListen,
 /// MedEdit): a beige track with the selected segment as a yellow pill with
@@ -46,7 +47,9 @@ class PillSegments extends StatelessWidget {
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: () => onSelected(i),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: Motion.duration(context),
+                    curve: AlalayTheme.motionCurve,
                     constraints: const BoxConstraints(minHeight: 48),
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(

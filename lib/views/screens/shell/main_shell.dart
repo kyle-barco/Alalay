@@ -16,6 +16,9 @@ import '../home/home_screen.dart';
 import '../lai/lai_screen.dart';
 import '../library/library_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../widgets/motion/fade_on_change.dart';
+import '../../widgets/motion/motion.dart';
+import '../../widgets/motion/press_scale.dart';
 
 /// The five large tabs: Home, Library, Lai (centre, larger), Mga Gamit,
 /// Profile. Always visible; each tab keeps its place while another is open.
@@ -93,15 +96,18 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final index = context.select<ShellController, int>((s) => s.index);
     return Scaffold(
-      body: IndexedStack(
-        index: index,
-        children: const [
-          HomeScreen(),
-          LibraryScreen(),
-          LaiScreen(),
-          FeaturesScreen(),
-          ProfileScreen(),
-        ],
+      body: FadeOnChange(
+        value: index,
+        child: IndexedStack(
+          index: index,
+          children: const [
+            HomeScreen(),
+            LibraryScreen(),
+            LaiScreen(),
+            FeaturesScreen(),
+            ProfileScreen(),
+          ],
+        ),
       ),
       bottomNavigationBar: _TabBar(
         index: index,
@@ -178,20 +184,22 @@ class _TabBar extends StatelessWidget {
               Align(
                 alignment: Alignment.topCenter,
                 child: ExcludeSemantics(
-                  child: GestureDetector(
-                    onTap: () => onSelect(laiIndex),
-                    child: Container(
-                      width: AlalayTheme.laiFab,
-                      height: AlalayTheme.laiFab,
-                      decoration: BoxDecoration(
-                        color: AlalayTheme.accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AlalayTheme.surface,
-                          width: AlalayTheme.laiRing,
+                  child: PressScale(
+                    child: GestureDetector(
+                      onTap: () => onSelect(laiIndex),
+                      child: Container(
+                        width: AlalayTheme.laiFab,
+                        height: AlalayTheme.laiFab,
+                        decoration: BoxDecoration(
+                          color: AlalayTheme.accent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AlalayTheme.surface,
+                            width: AlalayTheme.laiRing,
+                          ),
                         ),
+                        child: const LaiIcon(size: 30, color: AlalayTheme.ink),
                       ),
-                      child: const LaiIcon(size: 30, color: AlalayTheme.ink),
                     ),
                   ),
                 ),
@@ -255,7 +263,9 @@ class _TabButton extends StatelessWidget {
               ),
               // Selection is the yellow bar and the bold label, not colour
               // alone.
-              Container(
+              AnimatedContainer(
+                duration: Motion.duration(context),
+                curve: AlalayTheme.motionCurve,
                 width: AlalayTheme.space24,
                 height: AlalayTheme.space4,
                 margin: const EdgeInsets.only(top: AlalayTheme.space4),

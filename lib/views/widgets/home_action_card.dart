@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/press_scale.dart';
 
 /// Yellow half-width action card on Home: icon disc, label, subtitle.
 class HomeActionCard extends StatelessWidget {
@@ -25,34 +26,36 @@ class HomeActionCard extends StatelessWidget {
       button: true,
       label: '$label. $hint',
       excludeSemantics: true,
-      child: Material(
-        color: AlalayTheme.accent,
-        borderRadius: radius,
-        child: InkWell(
+      child: PressScale(
+        child: Material(
+          color: AlalayTheme.accent,
           borderRadius: radius,
-          onTap: onPressed,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AlalayTheme.homeCardHeight,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AlalayTheme.space16 + 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: AlalayTheme.iconDisc,
-                    height: AlalayTheme.iconDisc,
-                    decoration: const BoxDecoration(
-                      color: AlalayTheme.inkDark,
-                      shape: BoxShape.circle,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AlalayTheme.homeCardHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AlalayTheme.space16 + 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: AlalayTheme.iconDisc,
+                      height: AlalayTheme.iconDisc,
+                      decoration: const BoxDecoration(
+                        color: AlalayTheme.inkDark,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 28, color: AlalayTheme.accent),
                     ),
-                    child: Icon(icon, size: 28, color: AlalayTheme.accent),
-                  ),
-                  const SizedBox(height: AlalayTheme.space16),
-                  Text(label, style: text.titleLarge),
-                  Text(hint, style: text.bodySmall),
-                ],
+                    const SizedBox(height: AlalayTheme.space16),
+                    Text(label, style: text.titleLarge),
+                    Text(hint, style: text.bodySmall),
+                  ],
+                ),
               ),
             ),
           ),

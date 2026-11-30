@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/press_scale.dart';
 import '../../utils/strings_fil.dart';
 
 /// A yes/no question pinned above scrolling content, so it stays in view
@@ -107,36 +108,40 @@ class _AnswerButtons extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(padding: pad),
-            onPressed: onYes,
-            child: const FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.check),
-                  SizedBox(width: AlalayTheme.space8),
-                  Text(StringsFil.oo),
-                ],
+          child: PressScale(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(padding: pad),
+              onPressed: onYes,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check),
+                    SizedBox(width: AlalayTheme.space8),
+                    Text(StringsFil.oo),
+                  ],
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(width: AlalayTheme.space12),
         Expanded(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(padding: pad),
-            onPressed: onNo,
-            child: const FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.close),
-                  SizedBox(width: AlalayTheme.space8),
-                  Text(StringsFil.hindi),
-                ],
+          child: PressScale(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(padding: pad),
+              onPressed: onNo,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.close),
+                    SizedBox(width: AlalayTheme.space8),
+                    Text(StringsFil.hindi),
+                  ],
+                ),
               ),
             ),
           ),
@@ -159,16 +164,20 @@ class StackedAnswers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ElevatedButton.icon(
-          onPressed: onYes,
-          icon: const Icon(Icons.check),
-          label: const Text(StringsFil.oo),
+        PressScale(
+          child: ElevatedButton.icon(
+            onPressed: onYes,
+            icon: const Icon(Icons.check),
+            label: const Text(StringsFil.oo),
+          ),
         ),
         const SizedBox(height: AlalayTheme.space12),
-        OutlinedButton.icon(
-          onPressed: onNo,
-          icon: const Icon(Icons.close),
-          label: const Text(StringsFil.hindi),
+        PressScale(
+          child: OutlinedButton.icon(
+            onPressed: onNo,
+            icon: const Icon(Icons.close),
+            label: const Text(StringsFil.hindi),
+          ),
         ),
       ],
     );

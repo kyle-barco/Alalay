@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'motion/press_scale.dart';
 import '../../utils/strings_fil.dart';
 
 /// Large caption of the last spoken reply, with "Ulitin" and "Mas mabagal"
@@ -190,21 +191,25 @@ class PillButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, AlalayTheme.pillHeight),
-          padding: const EdgeInsets.symmetric(horizontal: AlalayTheme.space16),
-          foregroundColor: onDark ? AlalayTheme.onPrimary : null,
-          backgroundColor: onDark ? Colors.transparent : null,
-          side: BorderSide(
-            color: onDark ? AlalayTheme.onDarkMuted : AlalayTheme.outlineSoft,
-            width: 1,
+      child: PressScale(
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, AlalayTheme.pillHeight),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AlalayTheme.space16,
+            ),
+            foregroundColor: onDark ? AlalayTheme.onPrimary : null,
+            backgroundColor: onDark ? Colors.transparent : null,
+            side: BorderSide(
+              color: onDark ? AlalayTheme.onDarkMuted : AlalayTheme.outlineSoft,
+              width: 1,
+            ),
+            textStyle: Theme.of(context).textTheme.labelMedium,
           ),
-          textStyle: Theme.of(context).textTheme.labelMedium,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 18),
+          label: Text(label),
         ),
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18),
-        label: Text(label),
       ),
     );
   }

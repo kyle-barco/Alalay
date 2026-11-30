@@ -14,6 +14,8 @@ import '../../widgets/confirm_card.dart';
 import '../../widgets/lai_icon.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
+import '../../widgets/motion/listening_pulse.dart';
+import '../../widgets/motion/phase_switcher.dart';
 
 /// The Lai tab (Lai, LaiAsk, LaiGuard, LaiSaved, LaiListen in the design
 /// refs): the chat so far, an Oo/Hindi question before anything is saved,
@@ -80,8 +82,16 @@ class _LaiScreenState extends State<LaiScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LaiController>();
-    if (c.listening) return _Listening(c: c);
+    return PhaseSwitcher(
+      child: c.listening
+          ? _Listening(key: const ValueKey('listening'), c: c)
+          : _chat(context, c),
+    );
+  }
+
+  Widget _chat(BuildContext context, LaiController c) {
     return Scaffold(
+      key: const ValueKey('chat'),
       body: Column(
         children: [
           const PageHeader(
@@ -208,7 +218,7 @@ class _LaiScreenState extends State<LaiScreen> {
 /// a yellow mic in rings, "Nakikinig po...", the words so far, "Tapos na"
 /// and "Kanselahin".
 class _Listening extends StatelessWidget {
-  const _Listening({required this.c});
+  const _Listening({super.key, required this.c});
 
   final LaiController c;
 
@@ -259,43 +269,45 @@ class _Listening extends StatelessWidget {
                   child: Column(
                     children: [
                       ExcludeSemantics(
-                        child: SizedBox(
-                          width: mic * 2.4,
-                          height: mic * 2.4,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              for (final (scale, alpha) in const [
-                                (2.4, 0.12),
-                                (1.9, 0.22),
-                                (1.45, 0.38),
-                              ])
-                                Container(
-                                  width: mic * scale,
-                                  height: mic * scale,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AlalayTheme.accent.withValues(
-                                        alpha: alpha,
+                        child: ListeningPulse(
+                          child: SizedBox(
+                            width: mic * 2.4,
+                            height: mic * 2.4,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                for (final (scale, alpha) in const [
+                                  (2.4, 0.12),
+                                  (1.9, 0.22),
+                                  (1.45, 0.38),
+                                ])
+                                  Container(
+                                    width: mic * scale,
+                                    height: mic * scale,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AlalayTheme.accent.withValues(
+                                          alpha: alpha,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                Container(
+                                  width: mic,
+                                  height: mic,
+                                  decoration: const BoxDecoration(
+                                    color: AlalayTheme.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.mic_none,
+                                    size: 36,
+                                    color: AlalayTheme.ink,
+                                  ),
                                 ),
-                              Container(
-                                width: mic,
-                                height: mic,
-                                decoration: const BoxDecoration(
-                                  color: AlalayTheme.accent,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.mic_none,
-                                  size: 36,
-                                  color: AlalayTheme.ink,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

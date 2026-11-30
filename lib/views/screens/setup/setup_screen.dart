@@ -9,6 +9,7 @@ import '../../widgets/alalay_logo.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/page_header.dart';
 import 'setup_steps.dart';
+import '../../widgets/motion/phase_switcher.dart';
 
 /// Setup: one step per screen, a spoken prompt and caption on each, and
 /// large Bumalik / Ituloy buttons.
@@ -145,7 +146,9 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                       onSlower: c.repeatSlower,
                     ),
                     const SizedBox(height: AlalayTheme.space20),
-                    SetupStepBody(step: c.step),
+                    PhaseSwitcher(
+                      child: SetupStepBody(key: ValueKey(c.step), step: c.step),
+                    ),
                   ],
                 ),
               ),

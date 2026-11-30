@@ -15,6 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/pill_segments.dart';
 import '../../widgets/reminder_rows.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/motion/phase_switcher.dart';
 
 /// The reminder alert (PA-02, PA-03, PA-04): the question in large text, a
 /// spoken and captioned copy, a slow flash, and three big answers.
@@ -67,17 +68,19 @@ class _PaalalaScreenState extends State<PaalalaScreen> {
   Widget build(BuildContext context) {
     final c = context.watch<PaalalaController>();
     final current = c.current;
-    if (c.phase == PaalalaPhase.idle || current == null) {
-      return _Upcoming(c: c);
-    }
-    return _Alert(c: c, reminder: current);
+    final upcoming = c.phase == PaalalaPhase.idle || current == null;
+    return PhaseSwitcher(
+      child: upcoming
+          ? _Upcoming(key: const ValueKey('upcoming'), c: c)
+          : _Alert(key: const ValueKey('alert'), c: c, reminder: current),
+    );
   }
 }
 
 /// Opened from the menu: the reminder list (PaalalaList-Light.png) with
 /// Ngayon, Gamot and Mga petsa, and a link to Kasaysayan.
 class _Upcoming extends StatelessWidget {
-  const _Upcoming({required this.c});
+  const _Upcoming({super.key, required this.c});
 
   final PaalalaController c;
 
@@ -201,7 +204,7 @@ class _Upcoming extends StatelessWidget {
 /// screen in a pulsing yellow frame, the kind and time, a yellow disc, the
 /// question as a large caption, then "Oo", "Hindi pa" and "Mamaya na".
 class _Alert extends StatelessWidget {
-  const _Alert({required this.c, required this.reminder});
+  const _Alert({super.key, required this.c, required this.reminder});
 
   final PaalalaController c;
   final Reminder reminder;
@@ -445,21 +448,27 @@ class _FrameState extends State<_Frame> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 1200),
   );
 
+  // The pulse runs only while the alert is active and the device allows
+  // motion; otherwise the controller is stopped, not just ignored.
+  void _syncPulse() {
+    final run = widget.active && !MediaQuery.disableAnimationsOf(context);
+    if (run && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!run && _pulse.isAnimating) {
+      _pulse.stop();
+    }
+  }
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.active) _pulse.repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
   }
 
   @override
   void didUpdateWidget(_Frame old) {
     super.didUpdateWidget(old);
-    if (widget.active == old.active) return;
-    if (widget.active) {
-      _pulse.repeat(reverse: true);
-    } else {
-      _pulse.stop();
-    }
+    _syncPulse();
   }
 
   @override

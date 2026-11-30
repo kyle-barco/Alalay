@@ -15,6 +15,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/motion/phase_switcher.dart';
 
 /// The Library: everything saved, newest first by day, with a search field
 /// and category chips (Library-Light.png). Tap a row to change or delete it.
@@ -64,13 +65,16 @@ class LibraryScreen extends StatelessWidget {
             footer: c.locked ? null : _SearchField(c: c),
           ),
           Expanded(
-            child: c.locked
-                ? LockGate(
-                    showFingerprint: c.canUseFingerprint,
-                    onFingerprint: c.unlockWithFingerprint,
-                    onPin: c.unlockWithPin,
-                  )
-                : _LibraryBody(c: c),
+            child: PhaseSwitcher(
+              child: c.locked
+                  ? LockGate(
+                      key: const ValueKey('locked'),
+                      showFingerprint: c.canUseFingerprint,
+                      onFingerprint: c.unlockWithFingerprint,
+                      onPin: c.unlockWithPin,
+                    )
+                  : _LibraryBody(key: const ValueKey('open'), c: c),
+            ),
           ),
         ],
       ),
@@ -116,15 +120,17 @@ class _SearchFieldState extends State<_SearchField> {
         hintText: StringsFil.searchHint,
         fillColor: AlalayTheme.surface,
         prefixIcon: const Icon(Icons.search, size: 22),
-        suffixIcon: Padding(
-          padding: const EdgeInsets.all(AlalayTheme.space8),
-          child: Semantics(
-            button: true,
-            label: StringsFil.searchByVoice,
-            excludeSemantics: true,
-            child: InkResponse(
-              onTap: widget.c.voiceSearch,
-              child: const DecoratedBox(
+        suffixIcon: Semantics(
+          button: true,
+          label: StringsFil.searchByVoice,
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: widget.c.voiceSearch,
+            radius: AlalayTheme.minButtonHeight / 2,
+            child: const Padding(
+              // The padding is inside the tap area, so the target is 52 dp.
+              padding: EdgeInsets.all(AlalayTheme.space8),
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: AlalayTheme.accent,
                   shape: BoxShape.circle,
@@ -155,7 +161,7 @@ class _SearchFieldState extends State<_SearchField> {
 }
 
 class _LibraryBody extends StatelessWidget {
-  const _LibraryBody({required this.c});
+  const _LibraryBody({super.key, required this.c});
 
   final LibraryController c;
 
