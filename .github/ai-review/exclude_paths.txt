@@ -1,0 +1,39 @@
+# Files never sent to the AI (the secret scan still checks their added lines).
+# Globs: ** crosses folders, * does not; a glob without / matches the file name anywhere.
+
+# Lockfiles and generated code
+pubspec.lock
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+GeneratedPluginRegistrant.*
+.flutter-plugins-dependencies
+skills-lock.json
+
+# Build output and tool folders
+build/**
+.dart_tool/**
+.idea/**
+*.iml
+
+# Android resources (launcher icons etc.)
+android/app/src/main/res/**
+
+# Assets and binaries
+assets/**
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.svg
+*.ttf
+*.otf
+*.pdf
+*.apk
+*.aab
+*.jar
+*.zip
+*.jks
+*.keystore

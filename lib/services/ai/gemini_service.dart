@@ -43,7 +43,9 @@ class GeminiAiService implements AiService {
          intentModel ??
              FirebaseAI.googleAI().generativeModel(
                model: AppConfig.geminiModel,
-               systemInstruction: Content.system(Prompts.intentSystemInstruction),
+               systemInstruction: Content.system(
+                 Prompts.intentSystemInstruction,
+               ),
                generationConfig: GenerationConfig(
                  responseMimeType: 'application/json',
                  responseSchema: Prompts.intentSchema,
@@ -52,7 +54,9 @@ class GeminiAiService implements AiService {
          documentModel ??
              FirebaseAI.googleAI().generativeModel(
                model: AppConfig.geminiModel,
-               systemInstruction: Content.system(Prompts.documentSystemInstruction),
+               systemInstruction: Content.system(
+                 Prompts.documentSystemInstruction,
+               ),
                generationConfig: GenerationConfig(
                  responseMimeType: 'application/json',
                  responseSchema: Prompts.documentSchema,
@@ -61,7 +65,9 @@ class GeminiAiService implements AiService {
          replyModel ??
              FirebaseAI.googleAI().generativeModel(
                model: AppConfig.geminiModel,
-               systemInstruction: Content.system(Prompts.everydayReplyInstruction),
+               systemInstruction: Content.system(
+                 Prompts.everydayReplyInstruction,
+               ),
              ),
          onLog,
          countCallsToday,

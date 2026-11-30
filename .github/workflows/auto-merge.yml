@@ -1,0 +1,45 @@
+name: Auto Merge
+
+# workflow_run always runs the copy of this file on main, with main's code,
+# so a PR cannot change the gate that judges it. PR code is never checked out.
+on:
+  workflow_run:
+    workflows: [CI, AI Review]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to evaluate
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: merge-gate
+    if: vars.AUTO_MERGE_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Evaluate and merge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr }}
+          AUTO_MERGE_ENABLED: ${{ vars.AUTO_MERGE_ENABLED }}
+          AI_REVIEW_REQUIRED: ${{ vars.AI_REVIEW_REQUIRED }}
+        run: node .github/scripts/ai-review/merge-gate.mjs

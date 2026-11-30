@@ -1,0 +1,35 @@
+# PRs touching any of these are reviewed and tested as usual but NEVER
+# auto-merged: a maintainer reviews and merges them by hand.
+# Globs: ** crosses folders, * does not; a glob without / matches the file name anywhere.
+
+# CI/CD, reviewer config and agent instructions
+.github/**
+CLAUDE.md
+.claude/settings.json
+
+# Encrypted database: key handling, schema and migrations
+lib/services/database/**
+lib/repositories/settings_repository.dart
+
+# PIN / biometric lock
+lib/services/privacy/**
+
+# AI layer: prompts, model config, name masking, response validation
+lib/services/ai/**
+lib/config/app_config.dart
+lib/config/prompts.dart
+
+# Safety rules (urgent words, dose guard)
+lib/services/nlp/safety_rules.dart
+lib/models/validation_exception.dart
+
+# Android permissions, build and signing
+android/app/src/main/AndroidManifest.xml
+android/**/*.gradle.kts
+android/gradle.properties
+android/gradle/**
+
+# Dependencies and ignore rules
+pubspec.yaml
+pubspec.lock
+.gitignore
