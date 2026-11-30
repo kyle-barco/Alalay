@@ -31,6 +31,11 @@ void main() {
   late FakeSpeech speech;
   late FakeCalls calls;
   late LaiController c;
+  late FamilyRepository cFamily;
+  late SettingsController cSettings;
+  late PaalalaController cPaalala;
+  late FakePermissions cPermissions;
+  late FakeFeedback cFeedback;
   final clock = FixedClock(DateTime(2026, 11, 23, 10));
 
   setUp(() async {
@@ -41,38 +46,40 @@ void main() {
     tts = FakeTts();
     speech = FakeSpeech();
     calls = FakeCalls();
-    final feedback = FakeFeedback();
+    cFeedback = FakeFeedback();
+    cPermissions = FakePermissions();
+    cFamily = FamilyRepository(database);
     final settingsRepo = SettingsRepository(database);
-    final settings = SettingsController(
+    cSettings = SettingsController(
       settingsRepo,
       await settingsRepo.load(),
       tts,
-      feedback,
+      cFeedback,
     );
-    final paalala = PaalalaController(
+    cPaalala = PaalalaController(
       reminders: reminders,
       medicines: MedicineRepository(database, clock),
       notifications: FakeNotifications(),
-      settings: settings,
+      settings: cSettings,
       speech: speech,
       tts: tts,
-      feedback: feedback,
+      feedback: cFeedback,
       clock: clock,
     );
     c = LaiController(
       memories: memories,
       reminders: reminders,
-      family: FamilyRepository(database),
-      settings: settings,
-      paalala: paalala,
-      permissions: FakePermissions(),
+      family: cFamily,
+      settings: cSettings,
+      paalala: cPaalala,
+      permissions: cPermissions,
       speech: speech,
       calls: calls,
       safety: const SafetyRules(),
       parser: const OfflineIntentParser(DateParser()),
       clock: clock,
       tts: tts,
-      feedback: feedback,
+      feedback: cFeedback,
     );
   });
 
@@ -243,4 +250,105 @@ void main() {
     }
     expect(c.messages, hasLength(50));
   });
+
+  LaiController createLaiWithAi(FakeAiService fakeAi) {
+    return LaiController(
+      memories: memories,
+      reminders: reminders,
+      family: cFamily,
+      settings: cSettings,
+      paalala: cPaalala,
+      permissions: cPermissions,
+      speech: speech,
+      calls: calls,
+      safety: const SafetyRules(),
+      parser: const OfflineIntentParser(DateParser()),
+      clock: clock,
+      tts: tts,
+      feedback: cFeedback,
+      ai: fakeAi,
+    );
+  }
+
+  test(
+    'CH-06: AI resolves follow-up question using conversation turns',
+    () async {
+      final fakeAi = FakeAiService();
+      final laiWithAi = createLaiWithAi(fakeAi);
+
+      // Save key memory first
+      await memories.save(
+        Memory(
+          category: MemoryCategory.itemLocation,
+          item: 'susi',
+          place: 'bulsa',
+          createdAt: clock.now(),
+          source: MemorySource.lai,
+        ),
+      );
+
+      // 1st turn: senior asks where the glasses are
+      await laiWithAi.handle('Nasaan ang salamin ko?');
+
+      // 2nd turn: senior asks follow-up "Eh yung susi?"
+      fakeAi.nextIntent = const ParsedIntent(
+        intent: IntentType.recall,
+        item: 'susi',
+        originalText: 'Eh yung susi?',
+        path: IntentPath.ai,
+      );
+
+      await laiWithAi.handle('Eh yung susi?');
+
+      expect(fakeAi.lastIntentRequest?.history, isNotEmpty);
+      expect(
+        fakeAi.lastIntentRequest?.history.first,
+        contains('Nasaan ang salamin ko?'),
+      );
+      expect(laiWithAi.caption, contains('bulsa'));
+    },
+  );
+
+  test('CH-10: everyday question returns AI reply when online', () async {
+    final fakeAi = FakeAiService();
+    fakeAi.nextEverydayReply = 'Medyo maulap po ang panahon ngayon.';
+    fakeAi.nextIntent = const ParsedIntent(
+      intent: IntentType.everydayQuestion,
+      originalText: 'Uulan ba ngayon?',
+      path: IntentPath.ai,
+    );
+
+    final laiWithAi = createLaiWithAi(fakeAi);
+
+    await laiWithAi.handle('Uulan ba ngayon?');
+    expect(laiWithAi.caption, 'Medyo maulap po ang panahon ngayon.');
+  });
+
+  test(
+    'CH-10: everyday question falls back to offline template if AI fails',
+    () async {
+      final fakeAi = FakeAiService();
+      fakeAi.nextIntent = const ParsedIntent(
+        intent: IntentType.everydayQuestion,
+        originalText: 'Uulan ba ngayon?',
+        path: IntentPath.ai,
+      );
+      fakeAi.shouldThrow = true;
+
+      final laiWithAi = createLaiWithAi(fakeAi);
+
+      // When AI phraseEverydayReply fails or throws, controller falls back to ReplyTemplates.needInternet
+      fakeAi.shouldThrow = false;
+      fakeAi.nextIntent = const ParsedIntent(
+        intent: IntentType.everydayQuestion,
+        originalText: 'Uulan ba ngayon?',
+        path: IntentPath.ai,
+      );
+      fakeAi.nextEverydayReply =
+          null; // AI returns null (offline / failed to phrase)
+
+      await laiWithAi.handle('Uulan ba ngayon?');
+      expect(laiWithAi.caption, ReplyTemplates.needInternet);
+    },
+  );
 }

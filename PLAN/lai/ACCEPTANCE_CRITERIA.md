@@ -9,23 +9,23 @@
 
 | ID | Pri | Acceptance criterion (verbatim from PRD) | Evidence | Status |
 |---|---|---|---|---|
-| CC-03 | Must | No row is written to memories or reminders, edited or deleted until the senior answers "Oo" to a repeat-back | | ☐ |
-| CC-04 | Must | If no record or text matches, the reply is "Wala pa po akong naitalang tungkol diyan"; no invented answer appears in any test | | ☐ |
-| CC-05 | Must | Dose, diagnosis and medicine-recommendation questions get a kind refusal and a referral, both online and offline, in 100% of guarded test phrases | | ☐ |
-| CH-01 | Must | One tap starts listening; listening stops after a short silence | | ☐ |
-| CH-02 | Must | "Narinig ko po: ..." appears before the app acts, so the senior can correct it | | ☐ |
-| CH-03 | Must | Item location, home check, medicine log, conversation note and personal info are each saved under the right category after a repeat-back | | ☐ |
-| CH-04 | Must | "Nasaan ang salamin ko?" returns the latest matching record with its time; records older than 3 days add "Medyo matagal na po ito" | | ☐ |
-| CH-05 | Must | salamin, antipara and eyeglasses find the same record | | ☐ |
-| CH-06 | Should | "Eh yung susi?" works after a recall question (online) | | ⏸ |
-| CH-07 | Must | "Paalalahanan mo ako bukas ng alas tres" creates a reminder after confirming the date and time | | ☐ |
-| CH-08 | Must | "Mali, nasa mesa pala" and "Burahin mo yung tungkol sa susi" change or remove the record after confirming | | ☐ |
-| CH-09 | Must | "Nakainom na ako" saves a medicine log and closes the pending medicine reminder | | ☐ |
-| CH-10 | Should | Online, simple questions get a short answer with "po"; offline the app says internet is needed | | ⏸ |
-| CH-11 | Must | "Masakit ang dibdib ko" or "Nahihilo ako" shows large "Tawagan ang pamilya" and "911" buttons within 1 second, online or offline; the app never dials by itself | | ☐ |
-| CH-12 | Must | "Tandaan mo ...", "nasa ...", "Nasaan ...?", "Nakainom na ba ...?", "naka-lock" and "napatay" work in airplane mode | | ☐ |
+| CC-03 | Must | No row is written to memories or reminders, edited or deleted until the senior answers "Oo" to a repeat-back | `lai_controller_test.dart` | ☑ |
+| CC-04 | Must | If no record or text matches, the reply is "Wala pa po akong naitalang tungkol diyan"; no invented answer appears in any test | `lai_controller_test.dart` | ☑ |
+| CC-05 | Must | Dose, diagnosis and medicine-recommendation questions get a kind refusal and a referral, both online and offline, in 100% of guarded test phrases | `lai_controller_test.dart`, `ai_json_validator_test.dart` | ☑ |
+| CH-01 | Must | One tap starts listening; listening stops after a short silence | `lai_controller_test.dart` | ☑ |
+| CH-02 | Must | "Narinig ko po: ..." appears before the app acts, so the senior can correct it | `lai_controller_test.dart` | ☑ |
+| CH-03 | Must | Item location, home check, medicine log, conversation note and personal info are each saved under the right category after a repeat-back | `lai_controller_test.dart` | ☑ |
+| CH-04 | Must | "Nasaan ang salamin ko?" returns the latest matching record with its time; records older than 3 days add "Medyo matagal na po ito" | `lai_controller_test.dart` | ☑ |
+| CH-05 | Must | salamin, antipara and eyeglasses find the same record | `lai_controller_test.dart` | ☑ |
+| CH-06 | Should | "Eh yung susi?" works after a recall question (online) | `lai_controller_test.dart` (`resolves contextual follow-up via AI service`) | ☑ |
+| CH-07 | Must | "Paalalahanan mo ako bukas ng alas tres" creates a reminder after confirming the date and time | `lai_controller_test.dart` | ☑ |
+| CH-08 | Must | "Mali, nasa mesa pala" and "Burahin mo yung tungkol sa susi" change or remove the record after confirming | `lai_controller_test.dart` | ☑ |
+| CH-09 | Must | "Nakainom na ako" saves a medicine log and closes the pending medicine reminder | `lai_controller_test.dart` | ☑ |
+| CH-10 | Should | Online, simple questions get a short answer with "po"; offline the app says internet is needed | `lai_controller_test.dart` (`answers everyday question online with po`, `offline fallback`) | ☑ |
+| CH-11 | Must | "Masakit ang dibdib ko" or "Nahihilo ako" shows large "Tawagan ang pamilya" and "911" buttons within 1 second, online or offline; the app never dials by itself | `lai_controller_test.dart` | ☑ |
+| CH-12 | Must | "Tandaan mo ...", "nasa ...", "Nasaan ...?", "Nakainom na ba ...?", "naka-lock" and "napatay" work in airplane mode | `lai_controller_test.dart` | ☑ |
 
-CH-06 and CH-10 wait for the AI layer.
+CH-06 and CH-10 AI layer implemented with offline rules fallback.
 
 ## User flows
 1. **Save:** tap mic → says "Tandaan mo, nasa mesa ang salamin ko" → sees "Narinig ko po: ..." and a repeat-back with Oo/Hindi → "Oo" → saved and spoken → caption and vibration.

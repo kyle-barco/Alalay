@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:alalay/config/prompts.dart';
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/document_answer.dart';
+import 'package:alalay/models/parsed_intent.dart';
 import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/scanned_document.dart';
+import 'package:alalay/services/ai/ai_service.dart';
 import 'package:alalay/services/call_service.dart';
 import 'package:alalay/services/camera_guidance.dart';
 import 'package:alalay/services/camera_service.dart';
@@ -312,5 +316,42 @@ class FakePermissions extends PermissionService {
   Future<bool> openSettings() async {
     settingsOpened++;
     return true;
+  }
+}
+
+/// Fake AI service for testing intent extraction, multi-turn, and document Q&A.
+class FakeAiService implements AiService {
+  ParsedIntent? nextIntent;
+  AiDocumentAnswer? nextDocumentAnswer;
+  String? nextEverydayReply;
+  IntentRequest? lastIntentRequest;
+  String? lastOcrText;
+  String? lastDocumentQuestion;
+  String? lastEverydayQuestion;
+  bool shouldThrow = false;
+
+  @override
+  Future<ParsedIntent?> extractIntent(IntentRequest req) async {
+    lastIntentRequest = req;
+    if (shouldThrow) throw Exception('AI error');
+    return nextIntent;
+  }
+
+  @override
+  Future<AiDocumentAnswer?> answerDocumentQuestion(
+    String ocrText,
+    String question,
+  ) async {
+    lastOcrText = ocrText;
+    lastDocumentQuestion = question;
+    if (shouldThrow) throw Exception('AI error');
+    return nextDocumentAnswer;
+  }
+
+  @override
+  Future<String?> phraseEverydayReply(String question) async {
+    lastEverydayQuestion = question;
+    if (shouldThrow) throw Exception('AI error');
+    return nextEverydayReply;
   }
 }
