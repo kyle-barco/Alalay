@@ -13,6 +13,7 @@ import 'controllers/sanayin_controller.dart';
 import 'controllers/setup_controller.dart';
 import 'controllers/shell_controller.dart';
 import 'models/app_settings.dart';
+import 'repositories/ai_interaction_repository.dart';
 import 'repositories/family_repository.dart';
 import 'repositories/medicine_repository.dart';
 import 'repositories/memory_repository.dart';
@@ -20,6 +21,8 @@ import 'repositories/practice_repository.dart';
 import 'repositories/reminder_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
+import 'services/ai/ai_service.dart';
+import 'services/ai/null_ai_service.dart';
 import 'services/call_service.dart';
 import 'services/camera_service.dart';
 import 'services/clock.dart';
@@ -59,6 +62,7 @@ class AlalayApp extends StatelessWidget {
     this.lock,
     this.calls,
     this.notifications,
+    this.ai,
   });
 
   final AppDatabase database;
@@ -73,6 +77,7 @@ class AlalayApp extends StatelessWidget {
   final LockService? lock;
   final CallService? calls;
   final NotificationService? notifications;
+  final AiService? ai;
 
   @override
   Widget build(BuildContext context) {
@@ -110,8 +115,13 @@ class AlalayApp extends StatelessWidget {
         Provider<NotificationService>(
           create: (_) => notifications ?? FlutterNotificationService(),
         ),
+        Provider<AiService>(create: (_) => ai ?? const NullAiService()),
 
         // ---- Repositories (Model) ----
+        Provider<AiInteractionRepository>(
+          create: (c) =>
+              AiInteractionRepository(c.read<AppDatabase>(), c.read<Clock>()),
+        ),
         Provider<MemoryRepository>(
           create: (c) => MemoryRepository(
             c.read<AppDatabase>(),
@@ -223,6 +233,7 @@ class AlalayApp extends StatelessWidget {
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             clock: c.read<Clock>(),
+            ai: c.read<AiService>(),
           ),
         ),
         ChangeNotifierProvider<LaiController>(
@@ -240,6 +251,7 @@ class AlalayApp extends StatelessWidget {
             clock: c.read<Clock>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
+            ai: c.read<AiService>(),
           ),
         ),
         ChangeNotifierProvider<SanayinController>(

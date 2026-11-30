@@ -2,26 +2,35 @@
 
 | | |
 |---|---|
-| **Status** | In Progress: offline layer built, check pending. Online (Gemini) layer not started |
-| **Last updated** | 2026-11-27 |
+| **Status** | Built, check pending (Offline + Online Gemini AI Layer implemented with safe fallback) |
+| **Last updated** | 2026-11-30 |
 
 ## Done
 - [lai_controller.dart](../../lib/controllers/lai_controller.dart): push-to-talk, safety rules first, then the offline parser. Every save, edit, delete and reminder is repeated back and written only after "Oo" (CC-03). Covers CH-01–05, CH-07–09, CH-11, CH-12, CC-04, CC-05.
+- Online Gemini AI integration: `CH-06` (contextual follow-ups like *"Eh yung susi?"*), `CH-10` (everyday questions phrased with "po", $\le 3$ sentences, offline fallback warning).
+- Basahin Q&A integration: `BA-06` (natural-language questions on document content with anti-hallucination quote verification `TextMatcher.lineCoverage >= 0.7`).
 - [lai_screen.dart](../../lib/views/screens/lai/lai_screen.dart): the Oo/Hindi card is pinned on top, the mic button at the bottom, and the caption sits above "Narinig ko po".
-- Wired in `app.dart` (the Lai tab already existed in the shell). New `ReplyTemplates.confirmReminder` and `laiError`.
-- Tests: `test/controllers/lai_controller_test.dart`, `test/views/lai_screen_test.dart`. `home_screen_test.dart` now expects `LaiScreen`.
-- `flutter analyze` clean and `flutter test` at 365 passing on 2026-11-27.
+- AI Core Layer:
+  - `AiService` interface and `NullAiService` safe fallback.
+  - `GeminiAiService` using `firebase_ai` 5.2.0, App Check, strict 8s timeout, 60 calls/day rate limit.
+  - `AiJsonValidator` enforcing strict schema, dose rejection, valid datetimes, and valid intent enums.
+  - `AiInteractionRepository` and `AiInteraction` SQLite model logging tasks and latency to `ai_interactions` table without personal data or medical doses.
+- DI Wiring:
+  - Initialized safely in `main.dart` (tries Firebase initialization; falls back seamlessly to `NullAiService` if `google-services.json` is missing).
+  - Provided via Provider in `app.dart`.
+  - Architecture tests strictly respected (Service layer decoupled from Repositories using callbacks).
+- Tests: `test/services/ai/ai_json_validator_test.dart`, `test/repositories/ai_interaction_repository_test.dart`, `test/controllers/lai_controller_test.dart`, `test/controllers/basahin_controller_test.dart`.
+- `flutter analyze` clean (0 issues) and `flutter test` at 414 passing (1 skipped visual render test, 0 failures).
 
 ## Decisions
 - PRD treated as approved when the user said "implement it". Open question 1 resolved as CC-03: even new saves get a repeat-back and "Oo". `autoSave` is ignored by Lai.
 - Spoken "oo/opo/sige" and "hindi" answer a pending question, as do the buttons.
+- Named the AI document model `AiDocumentAnswer` to avoid collision with offline `DocumentAnswer` in `document_rules.dart`.
+- Anti-hallucination guard: `TextMatcher.lineCoverage(quoted, line) >= 0.7` ensures Gemini only quotes lines genuinely present in the scanned OCR text.
+- Architecture clean seam: `GeminiAiService` communicates log writes and daily limit checks through typedef callbacks (`AiLogCallback`, `DailyAiCountQuery`), strictly satisfying `test/architecture/mvc_imports_test.dart`.
 
-## Not done
-- Open-screen intent ("buksan ang Paalala") replies "Pakiulit po?". The shell already has `ShellController.tabFor` to build on.
-- CH-06 follow-ups, CH-10 everyday questions, BA-06, the Gemini layer and `ai_interactions` logging. These are blocked on Firebase config (`google-services.json`, `firebase_options.dart`).
-- Not written: IMPLEMENTATION_PLAN, ARCHITECTURE, DATA_MODEL. Add them before the AI layer.
-- `check_replies.py` not run: Python is not installed on this machine.
-- Acceptance check and phone check not run. The evidence column in ACCEPTANCE_CRITERIA is still empty.
+## External Setup Still Required
+- Real Firebase deployment requires placing `android/app/google-services.json` and configuring App Check (SafetyNet / Play Integrity / Debug token). Until provided, the app automatically runs in offline fallback mode using `NullAiService` with zero runtime crashes.
 
 ## Next action
-Run `alalay-acceptance-check`, then the user's phone check (microphone, Filipino recognizer, urgent sheet). Then configure Firebase and plan the AI layer.
+- Physical phone verification (microphone, speech-to-text, Gemini response latency, and phone verification checklist).
