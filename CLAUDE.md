@@ -299,6 +299,8 @@ Before adding any package:
 
 Branch off `main`. Commit with `flutter analyze` and `flutter test` passing. Use conventional commits (`feat:`, `fix:`, `refactor:`, etc.).
 
+Every PR into `main` runs CI (`dart format --set-exit-if-changed`, analyze, tests, debug APK build) and an AI review, and may be auto-merged when all of it passes. PRs touching `.github/ai-review/protected_paths.txt` paths (DB, lock, AI layer, manifest, Gradle, pubspec, workflows) always need a human merge. See [.github/ai-review/README.md](.github/ai-review/README.md). Keep `.github/ai-review/project_rules.md` in step with the rules in this file.
+
 Do not commit:
 - `local.properties` (contains SDK path)
 - `google-services.json` (not present yet — add to `.gitignore` before creating it)

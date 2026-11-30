@@ -1,0 +1,47 @@
+name: AI Review
+
+# pull_request (never pull_request_target): fork PRs get no secrets and are
+# skipped below. The script reads PR files as text and never executes them.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: ai-review
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Review pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          AI_REASONING_EFFORT: ${{ vars.AI_REASONING_EFFORT }}
+          AI_REVIEW_ENABLED: ${{ vars.AI_REVIEW_ENABLED }}
+          AI_REVIEW_REQUIRED: ${{ vars.AI_REVIEW_REQUIRED }}
+          AI_REVIEW_SKIP_DOCS: ${{ vars.AI_REVIEW_SKIP_DOCS }}
+          AI_REVIEW_DEPTH: ${{ vars.AI_REVIEW_DEPTH }}
+          AI_REVIEW_MAX_INPUT_CHARS: ${{ vars.AI_REVIEW_MAX_INPUT_CHARS }}
+          AI_REVIEW_MAX_OUTPUT_TOKENS: ${{ vars.AI_REVIEW_MAX_OUTPUT_TOKENS }}
+          AI_REVIEW_MAX_COMMENTS: ${{ vars.AI_REVIEW_MAX_COMMENTS }}
+          AI_REVIEW_BLOCKING_SEVERITIES: ${{ vars.AI_REVIEW_BLOCKING_SEVERITIES }}
+        run: node .github/scripts/ai-review/review.mjs
