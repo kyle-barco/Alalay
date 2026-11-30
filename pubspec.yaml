@@ -70,8 +70,27 @@ dev_dependencies:
   flutter_lints: 6.0.0
   mocktail: 1.0.5
   sqflite_common_ffi: 2.4.7
+  flutter_launcher_icons: 0.14.4
   integration_test:
     sdk: flutter
+
+# Launcher icon: `dart run flutter_launcher_icons` regenerates the Android
+# mipmaps and the adaptive icon from the official logo. Android only (no ios/).
+# The 16% inset keeps the logo inside the 66dp safe zone of every launcher mask.
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: false
+  image_path: "assets/logo-icon.png"
+  min_sdk_android: 29
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/logo-icon.png"
+  adaptive_icon_foreground_inset: 16
+  web:
+    generate: false
+  windows:
+    generate: false
+  macos:
+    generate: false
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
