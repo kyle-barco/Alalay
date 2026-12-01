@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
 import 'lai_icon.dart';
+import 'alalay_icons.dart';
 
 /// What the senior said, as a yellow bubble on the right (Lai, BasahinAsk).
 /// [time] is the small clock line under it.
@@ -27,13 +28,19 @@ class UserBubble extends StatelessWidget {
                 horizontal: AlalayTheme.space16,
                 vertical: AlalayTheme.space12,
               ),
+              // Yellow in light, grey in dark (LaiAsk-Dark).
               decoration: BoxDecoration(
-                color: AlalayTheme.accent,
+                color: context.colors.accentSoft,
                 borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
               ),
               child: Semantics(
                 label: StringsFil.narinigKoPo,
-                child: Text(text, style: theme.bodyLarge),
+                child: Text(
+                  text,
+                  style: theme.bodyLarge?.copyWith(
+                    color: context.colors.onAccentSoft,
+                  ),
+                ),
               ),
             ),
             if (time != null)
@@ -44,8 +51,8 @@ class UserBubble extends StatelessWidget {
                 ),
                 child: Text(
                   time!,
-                  style: theme.labelSmall?.copyWith(
-                    color: AlalayTheme.inkMuted,
+                  style: theme.bodySmall?.copyWith(
+                    color: context.colors.inkMuted,
                   ),
                 ),
               ),
@@ -70,7 +77,7 @@ class LaiBubble extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const LaiAvatar(),
-        const SizedBox(width: AlalayTheme.space8),
+        const SizedBox(width: AlalayTheme.space8 + 2),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +86,7 @@ class LaiBubble extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AlalayTheme.space16),
                 decoration: BoxDecoration(
-                  color: AlalayTheme.card,
+                  color: context.colors.card,
                   borderRadius: BorderRadius.circular(
                     AlalayTheme.radiusListCard,
                   ),
@@ -88,7 +95,8 @@ class LaiBubble extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     text,
-                    style: Theme.of(context).textTheme.bodyLarge,
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(fontSize: AlalayTheme.laiBubbleText),
                   ),
                 ),
               ),
@@ -109,7 +117,7 @@ class LaiAvatar extends StatelessWidget {
   const LaiAvatar({super.key});
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
+  Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
       width: AlalayTheme.avatar,
       height: AlalayTheme.avatar,
@@ -118,7 +126,9 @@ class LaiAvatar extends StatelessWidget {
           color: AlalayTheme.accent,
           shape: BoxShape.circle,
         ),
-        child: Center(child: LaiIcon(size: 22, color: AlalayTheme.ink)),
+        child: const Center(
+          child: LaiIcon(size: 22, color: AlalayTheme.onAccent),
+        ),
       ),
     ),
   );
@@ -139,13 +149,13 @@ class DatePill extends StatelessWidget {
           vertical: AlalayTheme.space4,
         ),
         decoration: BoxDecoration(
-          color: AlalayTheme.card,
+          color: context.colors.card,
           borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: AlalayTheme.inkMuted),
+              ?.copyWith(color: context.colors.inkMuted),
         ),
       ),
     );
@@ -159,34 +169,40 @@ class NoteBox extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
-    this.color = AlalayTheme.card,
-    this.textColor = AlalayTheme.guardInk,
+    this.color,
+    this.textColor,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String text;
-  final Color color;
-  final Color textColor;
+
+  /// Defaults to the theme's card colour.
+  final Color? color;
+
+  /// Defaults to the theme's guard ink.
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
+    final fill = color ?? context.colors.card;
+    final ink = textColor ?? context.colors.guardInk;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AlalayTheme.space12),
       decoration: BoxDecoration(
-        color: color,
+        color: fill,
         borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: textColor),
+          AlalayIcon(icon, size: 18, color: ink),
           const SizedBox(width: AlalayTheme.space8),
           Expanded(
             child: Text(
               text,
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: textColor),
+                  ?.copyWith(color: ink),
             ),
           ),
         ],
@@ -205,7 +221,7 @@ class SavedCard extends StatelessWidget {
     required this.subtitle,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String title;
   final String subtitle;
 
@@ -220,8 +236,8 @@ class SavedCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AlalayTheme.space12),
         decoration: BoxDecoration(
-          color: AlalayTheme.surface,
-          border: Border.all(color: AlalayTheme.outlineSoft),
+          color: context.colors.surface,
+          border: Border.all(color: context.colors.outlineSoft),
           borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
         ),
         child: Row(
@@ -229,11 +245,11 @@ class SavedCard extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(
-                color: AlalayTheme.divider,
+              decoration: BoxDecoration(
+                color: context.colors.divider,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 18, color: AlalayTheme.ink),
+              child: AlalayIcon(icon, size: 18, color: context.colors.ink),
             ),
             const SizedBox(width: AlalayTheme.space12),
             Expanded(
@@ -244,13 +260,17 @@ class SavedCard extends StatelessWidget {
                   Text(
                     subtitle,
                     style: theme.labelSmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                      color: context.colors.inkMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.check, size: 20, color: AlalayTheme.confirm),
+            AlalayIcon(
+              AlalayGlyph.check,
+              size: 20,
+              color: context.colors.confirm,
+            ),
           ],
         ),
       ),

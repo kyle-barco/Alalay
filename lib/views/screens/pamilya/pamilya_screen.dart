@@ -8,6 +8,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Pamilya: the saved family contact and the urgent-alert switch. Pairing
 /// and sharing reminders with a family app need a server that does not
@@ -61,10 +62,10 @@ class _PamilyaScreenState extends State<PamilyaScreen> {
                   onSlower: c.repeatSlower,
                 ),
                 NoteBox(
-                  icon: Icons.info_outline,
+                  icon: AlalayGlyph.info,
                   text: StringsFil.pamilyaPairingSoon,
-                  color: AlalayTheme.warningCard,
-                  textColor: AlalayTheme.warningInk,
+                  color: context.colors.warningCard,
+                  textColor: context.colors.warningInk,
                 ),
                 const SizedBox(height: AlalayTheme.space20),
                 Text(StringsFil.pamilyaPhone, style: text.titleSmall),
@@ -87,10 +88,10 @@ class _PamilyaScreenState extends State<PamilyaScreen> {
                   ),
                 const SizedBox(height: AlalayTheme.space12),
                 Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: AlalayTheme.divider),
-                      bottom: BorderSide(color: AlalayTheme.divider),
+                      top: BorderSide(color: context.colors.divider),
+                      bottom: BorderSide(color: context.colors.divider),
                     ),
                   ),
                   child: SwitchListTile(
@@ -102,7 +103,7 @@ class _PamilyaScreenState extends State<PamilyaScreen> {
                     subtitle: Text(
                       StringsFil.pamilyaUrgentHint,
                       style: text.bodySmall?.copyWith(
-                        color: AlalayTheme.inkMuted,
+                        color: context.colors.inkMuted,
                       ),
                     ),
                     value: link.urgentAlertEnabled,

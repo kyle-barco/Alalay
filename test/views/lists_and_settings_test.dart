@@ -103,6 +103,8 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.text(StringsFil.settingsAll));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(StringsFil.settingsAll));
     await settle(tester);
     await tester.pumpAndSettle();

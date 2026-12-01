@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
-import 'motion/press_scale.dart';
 import '../../utils/strings_fil.dart';
+import 'alalay_icons.dart';
 
 /// A yes/no question pinned above scrolling content, so it stays in view
 /// wherever the senior scrolled. The "Oo" and "Hindi" buttons are always
@@ -25,7 +25,7 @@ class PinnedConfirm extends StatelessWidget {
     final questionHeight = MediaQuery.sizeOf(context).height * 0.22;
     return Material(
       elevation: AlalayTheme.elevationRaised,
-      color: AlalayTheme.background,
+      color: context.colors.background,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AlalayTheme.space12,
@@ -75,7 +75,7 @@ class ConfirmCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AlalayTheme.space16),
       decoration: BoxDecoration(
-        color: AlalayTheme.card,
+        color: context.colors.card,
         border: Border.all(
           color: AlalayTheme.accent,
           width: AlalayTheme.borderStrong,
@@ -108,40 +108,36 @@ class _AnswerButtons extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: PressScale(
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(padding: pad),
-              onPressed: onYes,
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.check),
-                    SizedBox(width: AlalayTheme.space8),
-                    Text(StringsFil.oo),
-                  ],
-                ),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(padding: pad),
+            onPressed: onYes,
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AlalayIcon(AlalayGlyph.check),
+                  SizedBox(width: AlalayTheme.space8),
+                  Text(StringsFil.oo),
+                ],
               ),
             ),
           ),
         ),
         const SizedBox(width: AlalayTheme.space12),
         Expanded(
-          child: PressScale(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(padding: pad),
-              onPressed: onNo,
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.close),
-                    SizedBox(width: AlalayTheme.space8),
-                    Text(StringsFil.hindi),
-                  ],
-                ),
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(padding: pad),
+            onPressed: onNo,
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AlalayIcon(AlalayGlyph.close),
+                  SizedBox(width: AlalayTheme.space8),
+                  Text(StringsFil.hindi),
+                ],
               ),
             ),
           ),
@@ -154,32 +150,47 @@ class _AnswerButtons extends StatelessWidget {
 /// "Oo" and "Hindi" stacked full width, inside the chat column (LaiAsk).
 /// Each label keeps its check or cross icon, so meaning never rests on colour.
 class StackedAnswers extends StatelessWidget {
-  const StackedAnswers({super.key, required this.onYes, required this.onNo});
+  const StackedAnswers({
+    super.key,
+    required this.onYes,
+    required this.onNo,
+    this.indent = 0,
+  });
 
   final VoidCallback onYes;
   final VoidCallback onNo;
 
+  /// Left inset that lines the answers up with Lai's bubble (LaiAsk).
+  final double indent;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PressScale(
-          child: ElevatedButton.icon(
+    // In the chat the answers are a little shorter than page buttons; they
+    // stay above the 48 dp minimum tap size.
+    final size = indent > 0
+        ? const WidgetStatePropertyAll(
+            Size.fromHeight(AlalayTheme.answerHeight),
+          )
+        : null;
+    return Padding(
+      padding: EdgeInsets.only(left: indent),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ElevatedButton.icon(
             onPressed: onYes,
-            icon: const Icon(Icons.check),
+            style: ButtonStyle(minimumSize: size),
+            icon: const AlalayIcon(AlalayGlyph.check, size: 20),
             label: const Text(StringsFil.oo),
           ),
-        ),
-        const SizedBox(height: AlalayTheme.space12),
-        PressScale(
-          child: OutlinedButton.icon(
+          const SizedBox(height: AlalayTheme.space12),
+          OutlinedButton(
             onPressed: onNo,
-            icon: const Icon(Icons.close),
-            label: const Text(StringsFil.hindi),
+            style: ButtonStyle(minimumSize: size),
+            child: const Text(StringsFil.hindi),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

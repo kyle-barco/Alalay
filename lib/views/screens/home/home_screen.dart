@@ -10,7 +10,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/list_card.dart';
-import '../../widgets/motion/fade_slide_in.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// Home: the two main actions ("Ano ito?" opens Basahin, "Magsalita" opens
 /// the Lai tab) and the next reminder and practice at a glance.
@@ -52,74 +52,67 @@ class HomeScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                FadeSlideIn(
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: HomeActionCard(
-                            label: StringsFil.anoIto,
-                            hint: StringsFil.anoItoHint,
-                            icon: Icons.photo_camera_outlined,
-                            onPressed: () => _openBasahin(context),
-                          ),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: HomeActionCard(
+                          label: StringsFil.anoIto,
+                          hint: StringsFil.anoItoHint,
+                          icon: AlalayGlyph.camera,
+                          onPressed: () => _openBasahin(context),
                         ),
-                        const SizedBox(width: AlalayTheme.cardGap),
-                        Expanded(
-                          child: HomeActionCard(
-                            label: StringsFil.magsalita,
-                            hint: StringsFil.kausapinHint,
-                            icon: Icons.mic_none,
-                            onPressed: () => context
-                                .read<ShellController>()
-                                .select(AppTab.lai),
-                          ),
+                      ),
+                      const SizedBox(width: AlalayTheme.cardGap),
+                      Expanded(
+                        child: HomeActionCard(
+                          label: StringsFil.magsalita,
+                          hint: StringsFil.kausapinHint,
+                          icon: AlalayGlyph.mic,
+                          soft: true,
+                          onPressed: () => context
+                              .read<ShellController>()
+                              .select(AppTab.lai),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AlalayTheme.space12),
-                FadeSlideIn(
-                  index: 1,
-                  child: ListCard(
-                    icon: Icons.medication_outlined,
-                    title: StringsFil.nextReminder,
-                    headline: next == null ? StringsFil.noReminder : next.title,
-                    sub: next == null
-                        ? null
-                        : StringsFil.upcomingLabel(next.dueAt, c.now),
-                    trailing: next == null
-                        ? null
-                        : const Icon(
-                            Icons.chevron_right,
-                            color: AlalayTheme.inkSubtle,
-                          ),
-                  ),
+                ListCard(
+                  icon: AlalayGlyph.medicine,
+                  title: StringsFil.nextReminder,
+                  headline: next == null ? StringsFil.noReminder : next.title,
+                  sub: next == null
+                      ? null
+                      : StringsFil.upcomingLabel(next.dueAt, c.now),
+                  trailing: next == null
+                      ? null
+                      : AlalayIcon(
+                          AlalayGlyph.chevronRight,
+                          color: context.colors.inkSubtle,
+                        ),
                 ),
-                FadeSlideIn(
-                  index: 2,
-                  child: ListCard(
-                    icon: c.practiceDoneToday
-                        ? Icons.check_circle_outline
-                        : Icons.track_changes,
-                    title: StringsFil.todayPractice,
-                    headline: c.practiceDoneToday
-                        ? StringsFil.practiceDone
-                        : due == 0
-                        ? StringsFil.practiceNotYet
-                        : StringsFil.practiceQuestions(due),
-                    sub: canPractice
-                        ? StringsFil.practiceMinutes(c.practiceMinutes)
-                        : null,
-                    trailing: canPractice
-                        ? SmallPill(
-                            label: StringsFil.simulan,
-                            onPressed: () => _openSanayin(context),
-                          )
-                        : null,
-                  ),
+                ListCard(
+                  icon: c.practiceDoneToday
+                      ? AlalayGlyph.check
+                      : AlalayGlyph.target,
+                  title: StringsFil.todayPractice,
+                  headline: c.practiceDoneToday
+                      ? StringsFil.practiceDone
+                      : due == 0
+                      ? StringsFil.practiceNotYet
+                      : StringsFil.practiceQuestions(due),
+                  sub: canPractice
+                      ? StringsFil.practiceMinutes(c.practiceMinutes)
+                      : null,
+                  trailing: canPractice
+                      ? SmallPill(
+                          label: StringsFil.simulan,
+                          onPressed: () => _openSanayin(context),
+                        )
+                      : null,
                 ),
               ],
             ),

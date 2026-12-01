@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
-import 'motion/press_scale.dart';
+import 'alalay_icons.dart';
 
 /// Beige list card from the design refs (Home, Features): white icon disc,
 /// small title, medium headline, optional subtitle and a trailing widget
@@ -17,7 +17,7 @@ class ListCard extends StatelessWidget {
     this.onTap,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final String? title;
   final String headline;
   final String? sub;
@@ -36,11 +36,15 @@ class ListCard extends StatelessWidget {
             child: Container(
               width: AlalayTheme.discSm,
               height: AlalayTheme.discSm,
-              decoration: const BoxDecoration(
-                color: AlalayTheme.surface,
+              decoration: BoxDecoration(
+                color: context.colors.surface,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 24, color: AlalayTheme.ink),
+              child: AlalayIcon(
+                icon,
+                size: AlalayTheme.listGlyph,
+                color: context.colors.ink,
+              ),
             ),
           ),
           const SizedBox(width: AlalayTheme.space12 + 1),
@@ -52,15 +56,16 @@ class ListCard extends StatelessWidget {
                   Text(
                     title!,
                     style: text.bodySmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                      color: context.colors.inkMuted,
                     ),
                   ),
                 Text(headline, style: text.titleMedium),
                 if (sub != null)
                   Text(
                     sub!,
-                    style: text.bodySmall?.copyWith(
-                      color: AlalayTheme.inkMuted,
+                    style: text.bodyMedium?.copyWith(
+                      fontSize: AlalayTheme.listSub,
+                      color: context.colors.inkMuted,
                     ),
                   ),
               ],
@@ -76,13 +81,11 @@ class ListCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
       child: Material(
-        color: AlalayTheme.card,
+        color: context.colors.card,
         borderRadius: radius,
         child: onTap == null
             ? body
-            : PressScale(
-                child: InkWell(borderRadius: radius, onTap: onTap, child: body),
-              ),
+            : InkWell(borderRadius: radius, onTap: onTap, child: body),
       ),
     );
   }
@@ -102,28 +105,27 @@ class SmallPill extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: PressScale(
-        child: Material(
-          color: AlalayTheme.accent,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onPressed,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AlalayTheme.pillHeight,
-                minWidth: 98,
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AlalayTheme.space20,
-                  ),
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
+      child: Material(
+        color: AlalayTheme.accent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AlalayTheme.pillHeight,
+              minWidth: 98,
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AlalayTheme.space20,
+                ),
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: AlalayTheme.onAccent),
                 ),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
+import 'alalay_icons.dart';
 
 /// A round icon marker used on cards, the lock screen and the reminder
 /// alert. Decorative, so it is not read.
@@ -15,7 +16,7 @@ class IconDisc extends StatelessWidget {
     this.soft = false,
   });
 
-  final IconData icon;
+  final AlalayGlyph icon;
   final double size;
   final bool soft;
 
@@ -26,13 +27,13 @@ class IconDisc extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         // Soft: the white disc of list rows in the design refs.
-        color: soft ? AlalayTheme.surface : AlalayTheme.inkDark,
+        color: soft ? context.colors.surface : context.colors.inkDark,
         shape: BoxShape.circle,
       ),
-      child: Icon(
+      child: AlalayIcon(
         icon,
         size: size * (soft ? 0.45 : 0.55),
-        color: soft ? AlalayTheme.inkDark : AlalayTheme.accent,
+        color: soft ? context.colors.inkDark : AlalayTheme.accent,
       ),
     ),
   );

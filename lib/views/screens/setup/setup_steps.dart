@@ -14,6 +14,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/option_tile.dart';
 import '../../widgets/pill_chip.dart';
 import '../../widgets/pill_segments.dart';
+import '../../widgets/alalay_icons.dart';
 
 /// The body of the current Setup step.
 class SetupStepBody extends StatelessWidget {
@@ -39,6 +40,14 @@ class SetupStepBody extends StatelessWidget {
 
 String _clock(int hour, int minute) =>
     ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, hour, minute));
+
+/// [style] without its colour, so a choice card can colour it (ink on the
+/// yellow selected card in both themes).
+TextStyle _plain(TextStyle? style) => TextStyle(
+  fontSize: style?.fontSize,
+  fontWeight: style?.fontWeight,
+  height: style?.height,
+);
 
 /// A large choice card with a check mark when selected (never colour only).
 class _ChoiceCard extends StatelessWidget {
@@ -127,7 +136,7 @@ class _ConsentStepState extends State<_ConsentStep> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check, size: 18),
+          const AlalayIcon(AlalayGlyph.check, size: 18),
           const SizedBox(width: 12),
           Expanded(child: Text(s, style: text.bodyMedium)),
         ],
@@ -142,7 +151,7 @@ class _ConsentStepState extends State<_ConsentStep> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AlalayTheme.card,
+            color: context.colors.card,
             borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
           ),
           child: Column(
@@ -234,7 +243,7 @@ class _PhoneStepState extends State<_PhoneStep> {
           selected: !c.sharedPhone,
           semanticLabel: StringsFil.ownPhone,
           onTap: () => c.setSharedPhone(false),
-          child: Text(StringsFil.ownPhone, style: text.titleMedium),
+          child: Text(StringsFil.ownPhone, style: _plain(text.titleMedium)),
         ),
         const SizedBox(height: 12),
         _ChoiceCard(
@@ -242,7 +251,7 @@ class _PhoneStepState extends State<_PhoneStep> {
           semanticLabel: StringsFil.sharedPhone,
           onTap: () => c.setSharedPhone(true),
           subtitle: StringsFil.sharedPhoneHint,
-          child: Text(StringsFil.sharedPhone, style: text.titleMedium),
+          child: Text(StringsFil.sharedPhone, style: _plain(text.titleMedium)),
         ),
         if (c.sharedPhone) ...[
           const SizedBox(height: 20),
@@ -252,7 +261,10 @@ class _PhoneStepState extends State<_PhoneStep> {
               semanticLabel: StringsFil.lockFingerprint,
               onTap: () => c.chooseLock(LockMethod.fingerprint),
               subtitle: StringsFil.lockFingerprintHint,
-              child: Text(StringsFil.lockFingerprint, style: text.titleMedium),
+              child: Text(
+                StringsFil.lockFingerprint,
+                style: _plain(text.titleMedium),
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -260,7 +272,10 @@ class _PhoneStepState extends State<_PhoneStep> {
             selected: c.lockMethod == LockMethod.pin,
             semanticLabel: StringsFil.lockPinOnly,
             onTap: () => c.chooseLock(LockMethod.pin),
-            child: Text(StringsFil.lockPinOnly, style: text.titleMedium),
+            child: Text(
+              StringsFil.lockPinOnly,
+              style: _plain(text.titleMedium),
+            ),
           ),
           if (c.lockMethod != LockMethod.none) ...[
             const SizedBox(height: 16),
@@ -332,7 +347,7 @@ class _ReadingStep extends StatelessWidget {
                 onTap: () => c.chooseTextSize(size),
                 child: Text(
                   StringsFil.readingSample,
-                  style: base.copyWith(fontSize: base.fontSize! * size),
+                  style: _plain(base).copyWith(fontSize: base.fontSize! * size),
                 ),
               ),
             ),
@@ -361,7 +376,7 @@ class _ListeningStep extends StatelessWidget {
           label: StringsFil.pakinggan,
           excludeSemantics: true,
           child: Material(
-            color: AlalayTheme.card,
+            color: context.colors.card,
             shape: const StadiumBorder(),
             child: InkWell(
               customBorder: const StadiumBorder(),
@@ -373,11 +388,15 @@ class _ListeningStep extends StatelessWidget {
                     Container(
                       width: 48,
                       height: 48,
+                      alignment: Alignment.center,
                       decoration: const BoxDecoration(
                         color: AlalayTheme.accent,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.play_arrow),
+                      child: const AlalayIcon(
+                        AlalayGlyph.play,
+                        color: AlalayTheme.onAccent,
+                      ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -396,7 +415,7 @@ class _ListeningStep extends StatelessWidget {
         Text(StringsFil.volumeLabel, style: text.titleSmall),
         Row(
           children: [
-            const Icon(Icons.volume_down, size: 20),
+            const AlalayIcon(AlalayGlyph.volume, size: 20),
             Expanded(
               child: Slider(
                 value: s.volume.clamp(0.0, 1.0),
@@ -404,7 +423,7 @@ class _ListeningStep extends StatelessWidget {
                 onChangeEnd: (_) => c.playSample(),
               ),
             ),
-            const Icon(Icons.volume_up, size: 20),
+            const AlalayIcon(AlalayGlyph.volume, size: 20),
           ],
         ),
         const SizedBox(height: 12),
@@ -454,9 +473,11 @@ class _VoiceCheckStep extends StatelessWidget {
         _StatusRow(label: StringsFil.offlinePack, value: v.offlinePack),
         const SizedBox(height: 16),
         ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: AlalayTheme.confirm),
-          icon: Icon(
-            c.testingSpeech ? Icons.hearing : Icons.mic,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: context.colors.confirm,
+          ),
+          icon: AlalayIcon(
+            c.testingSpeech ? AlalayGlyph.volume : AlalayGlyph.mic,
             color: AlalayTheme.onPrimary,
           ),
           label: Text(
@@ -489,16 +510,20 @@ class _StatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, word, color) = switch (value) {
-      true => (Icons.check_circle, StringsFil.meron, AlalayTheme.confirm),
-      false => (Icons.cancel, StringsFil.wala, AlalayTheme.danger),
-      null => (Icons.help_outline, StringsFil.hindiPaAlam, AlalayTheme.outline),
+      true => (AlalayGlyph.check, StringsFil.meron, context.colors.confirm),
+      false => (AlalayGlyph.close, StringsFil.wala, context.colors.danger),
+      null => (
+        AlalayGlyph.info,
+        StringsFil.hindiPaAlam,
+        context.colors.outline,
+      ),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 32),
+          AlalayIcon(icon, color: color, size: 32),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -595,14 +620,17 @@ class _MedicinesStepState extends State<_MedicinesStep> {
             selected: false,
             semanticLabel: StringsFil.yesTakeMeds,
             onTap: () => setState(() => _taking = true),
-            child: Text(StringsFil.yesTakeMeds, style: text.titleMedium),
+            child: Text(
+              StringsFil.yesTakeMeds,
+              style: _plain(text.titleMedium),
+            ),
           ),
           const SizedBox(height: 12),
           _ChoiceCard(
             selected: false,
             semanticLabel: StringsFil.walaAkongGamot,
             onTap: c.skipMedicines,
-            child: Text(StringsFil.noMeds, style: text.titleMedium),
+            child: Text(StringsFil.noMeds, style: _plain(text.titleMedium)),
           ),
         ],
       );
@@ -627,7 +655,7 @@ class _MedicinesStepState extends State<_MedicinesStep> {
         ],
         for (final m in c.schedules)
           ListRow(
-            icon: Icons.medication_outlined,
+            icon: AlalayGlyph.medicine,
             title: m.name,
             subtitle:
                 '${m.times.map((t) => _clock(t.hour, t.minute)).join(', ')} · '
@@ -704,7 +732,7 @@ class _MedicinesStepState extends State<_MedicinesStep> {
           ],
         ),
         TextButton.icon(
-          icon: const Icon(Icons.schedule),
+          icon: const AlalayIcon(AlalayGlyph.clock),
           label: const Text(StringsFil.addTime),
           onPressed: _pickTime,
         ),
@@ -733,7 +761,7 @@ class _MedicinesStepState extends State<_MedicinesStep> {
         if (c.medicineError != null) ...[
           Text(
             c.medicineError!,
-            style: text.bodyLarge?.copyWith(color: AlalayTheme.danger),
+            style: text.bodyLarge?.copyWith(color: context.colors.danger),
           ),
           const SizedBox(height: 12),
         ],
@@ -770,11 +798,11 @@ class _SlotTile extends StatelessWidget {
       label: '$name, $time',
       excludeSemantics: true,
       child: Material(
-        color: selected ? AlalayTheme.accent : AlalayTheme.card,
+        color: selected ? AlalayTheme.accent : context.colors.card,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
           side: BorderSide(
-            color: selected ? AlalayTheme.ink : AlalayTheme.card,
+            color: selected ? context.colors.selectedEdge : context.colors.card,
             width: 2,
           ),
         ),
@@ -787,15 +815,31 @@ class _SlotTile extends StatelessWidget {
               children: [
                 Icon(
                   selected ? Icons.check_box : Icons.check_box_outline_blank,
-                  color: selected ? AlalayTheme.ink : AlalayTheme.outlineSoft,
+                  color: selected
+                      ? AlalayTheme.onAccent
+                      : context.colors.outlineSoft,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: text.titleSmall),
-                      Text(time, style: text.bodySmall),
+                      Text(
+                        name,
+                        style: text.titleSmall?.copyWith(
+                          color: selected
+                              ? AlalayTheme.onAccent
+                              : context.colors.ink,
+                        ),
+                      ),
+                      Text(
+                        time,
+                        style: text.bodySmall?.copyWith(
+                          color: selected
+                              ? AlalayTheme.onAccent
+                              : context.colors.ink,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -843,7 +887,7 @@ class _PracticeStep extends StatelessWidget {
             onTap: () => c.setPracticeTime(h, m),
             child: Text(
               '$name · ${StringsFil.clockLabel(DateTime(2000, 1, 1, h, m))}',
-              style: text.titleMedium,
+              style: _plain(text.titleMedium),
             ),
           ),
           const SizedBox(height: 12),
@@ -855,7 +899,7 @@ class _PracticeStep extends StatelessWidget {
             style: text.titleMedium,
           ),
         TextButton.icon(
-          icon: const Icon(Icons.schedule),
+          icon: const AlalayIcon(AlalayGlyph.clock),
           label: const Text(StringsFil.changeTime),
           onPressed: pick,
         ),
@@ -1025,7 +1069,7 @@ class _DoneStep extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AlalayTheme.card,
+            color: context.colors.card,
             borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
           ),
           child: Column(
@@ -1033,7 +1077,10 @@ class _DoneStep extends StatelessWidget {
             children: [
               Text(StringsFil.doneTryLabel, style: text.bodySmall),
               const SizedBox(height: 4),
-              Text('“${StringsFil.doneTryPhrase}”', style: text.titleMedium),
+              Text(
+                '“${StringsFil.doneTryPhrase}”',
+                style: _plain(text.titleMedium),
+              ),
             ],
           ),
         ),

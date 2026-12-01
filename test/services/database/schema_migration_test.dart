@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/repositories/settings_repository.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/services/database/schema.dart';
@@ -154,5 +155,8 @@ void main() {
 
     // v5: the senior-name column exists and is empty after the upgrade.
     expect(settings.seniorName, isNull);
+
+    // v6: the look follows the phone until the senior picks one.
+    expect(settings.themeMode, AppThemeMode.system);
   });
 }

@@ -32,6 +32,19 @@ enum LockMethod {
       values.firstWhere((m) => m.dbValue == value, orElse: () => none);
 }
 
+/// Light or dark look ("Itsura ng app"). [system] follows the phone.
+enum AppThemeMode {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const AppThemeMode(this.dbValue);
+  final String dbValue;
+
+  static AppThemeMode fromDb(String? value) =>
+      values.firstWhere((m) => m.dbValue == value, orElse: () => system);
+}
+
 /// The single settings row. Values come from Setup and Profile.
 class AppSettings {
   const AppSettings({
@@ -58,6 +71,7 @@ class AppSettings {
     this.participantCode,
     this.setupDone = false,
     this.testMode = false,
+    this.themeMode = AppThemeMode.system,
   });
 
   /// Text scale factor applied through the app's `textScaler`.
@@ -144,6 +158,9 @@ class AppSettings {
   /// Researcher test mode: ai_interactions may store text while on.
   final bool testMode;
 
+  /// Light, dark, or follow the phone.
+  final AppThemeMode themeMode;
+
   bool get hasConsent => consentDate != null && consentVersion != null;
 
   /// True when the Library and Pamilya need the fingerprint or PIN.
@@ -220,6 +237,7 @@ class AppSettings {
     String? participantCode,
     bool? setupDone,
     bool? testMode,
+    AppThemeMode? themeMode,
   }) {
     return AppSettings(
       language: language ?? this.language,
@@ -245,6 +263,7 @@ class AppSettings {
       participantCode: participantCode ?? this.participantCode,
       setupDone: setupDone ?? this.setupDone,
       testMode: testMode ?? this.testMode,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 
@@ -290,6 +309,7 @@ class AppSettings {
     'participant_code': DbCodec.emptyToNull(participantCode),
     'setup_done': DbCodec.fromBool(setupDone),
     'test_mode': DbCodec.fromBool(testMode),
+    'theme_mode': themeMode.dbValue,
   };
 
   factory AppSettings.fromMap(Map<String, Object?> map) {
@@ -331,6 +351,7 @@ class AppSettings {
       participantCode: map['participant_code'] as String?,
       setupDone: flag('setup_done'),
       testMode: flag('test_mode'),
+      themeMode: AppThemeMode.fromDb(map['theme_mode'] as String?),
     );
   }
 }

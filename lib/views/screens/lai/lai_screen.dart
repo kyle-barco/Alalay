@@ -14,8 +14,8 @@ import '../../widgets/confirm_card.dart';
 import '../../widgets/lai_icon.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
-import '../../widgets/motion/listening_pulse.dart';
-import '../../widgets/motion/phase_switcher.dart';
+import '../../widgets/alalay_icons.dart';
+import '../../widgets/mic_bar.dart';
 
 /// The Lai tab (Lai, LaiAsk, LaiGuard, LaiSaved, LaiListen in the design
 /// refs): the chat so far, an Oo/Hindi question before anything is saved,
@@ -82,28 +82,23 @@ class _LaiScreenState extends State<LaiScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LaiController>();
-    return PhaseSwitcher(
-      child: c.listening
-          ? _Listening(key: const ValueKey('listening'), c: c)
-          : _chat(context, c),
-    );
-  }
-
-  Widget _chat(BuildContext context, LaiController c) {
+    if (c.listening) return _Listening(c: c);
     return Scaffold(
-      key: const ValueKey('chat'),
       body: Column(
         children: [
-          const PageHeader(
+          PageHeader(
             title: StringsFil.laiTitle,
             caption: StringsFil.laiStatus,
             captionDot: true,
             centerTitle: false,
-            leading: HeaderDisc(
+            leading: const HeaderDisc(
               filled: true,
-              child: LaiIcon(size: 22, color: AlalayTheme.ink),
+              child: LaiIcon(
+                size: AlalayTheme.laiAvatarGlyph,
+                color: AlalayTheme.onAccent,
+              ),
             ),
-            trailing: HeaderDisc(icon: Icons.volume_up_outlined),
+            trailing: HeaderDisc(icon: AlalayGlyph.volume),
           ),
           Expanded(
             // Reversed like a chat: anchored at the bottom so the newest
@@ -119,14 +114,10 @@ class _LaiScreenState extends State<LaiScreen> {
               AlalayTheme.gutter,
               AlalayTheme.space8,
               AlalayTheme.gutter,
-              // Clears the raised Lai button of the tab bar below.
-              AlalayTheme.space16 + AlalayTheme.laiRaise,
+              // The tab bar's raised Lai button already has its own room.
+              AlalayTheme.space8,
             ),
-            child: ElevatedButton.icon(
-              onPressed: c.listen,
-              icon: const Icon(Icons.mic_none),
-              label: const Text(StringsFil.pressToSpeak),
-            ),
+            child: MicBar(onPressed: c.listen),
           ),
         ],
       ),
@@ -157,7 +148,13 @@ class _LaiScreenState extends State<LaiScreen> {
     if (c.pendingQuestion != null) {
       out
         ..add(gap)
-        ..add(StackedAnswers(onYes: c.confirm, onNo: c.cancel));
+        ..add(
+          StackedAnswers(
+            onYes: c.confirm,
+            onNo: c.cancel,
+            indent: AlalayTheme.answerIndent,
+          ),
+        );
     }
     return out;
   }
@@ -179,18 +176,18 @@ class _LaiScreenState extends State<LaiScreen> {
         runSpacing: AlalayTheme.space8,
         children: [
           PillButton(
-            icon: Icons.sync,
+            icon: AlalayGlyph.refresh,
             label: StringsFil.ulitin,
             onPressed: c.repeatCaption,
           ),
           PillButton(
-            icon: Icons.speed,
+            icon: AlalayGlyph.gauge,
             label: StringsFil.masMabagal,
             onPressed: c.repeatSlower,
           ),
           if (m.kind == LaiMessageKind.saved)
             PillButton(
-              icon: Icons.undo,
+              icon: AlalayGlyph.undo,
               label: StringsFil.mali,
               onPressed: c.undoLastSave,
             ),
@@ -198,19 +195,19 @@ class _LaiScreenState extends State<LaiScreen> {
       ),
       if (m.kind == LaiMessageKind.guard)
         const NoteBox(
-          icon: Icons.verified_user_outlined,
+          icon: AlalayGlyph.shieldCheck,
           text: StringsFil.laiGuardNote,
         ),
     ];
   }
 
-  IconData _iconFor(MemoryCategory c) => switch (c) {
-    MemoryCategory.itemLocation => Icons.visibility_outlined,
-    MemoryCategory.homeCheck => Icons.door_front_door_outlined,
-    MemoryCategory.medicineLog => Icons.medication_outlined,
-    MemoryCategory.conversationNote => Icons.chat_bubble_outline,
-    MemoryCategory.personalInfo => Icons.person_outline,
-    MemoryCategory.document => Icons.description_outlined,
+  AlalayGlyph _iconFor(MemoryCategory c) => switch (c) {
+    MemoryCategory.itemLocation => AlalayGlyph.glasses,
+    MemoryCategory.homeCheck => AlalayGlyph.door,
+    MemoryCategory.medicineLog => AlalayGlyph.medicine,
+    MemoryCategory.conversationNote => AlalayGlyph.chat,
+    MemoryCategory.personalInfo => AlalayGlyph.user,
+    MemoryCategory.document => AlalayGlyph.document,
   };
 }
 
@@ -218,7 +215,7 @@ class _LaiScreenState extends State<LaiScreen> {
 /// a yellow mic in rings, "Nakikinig po...", the words so far, "Tapos na"
 /// and "Kanselahin".
 class _Listening extends StatelessWidget {
-  const _Listening({super.key, required this.c});
+  const _Listening({required this.c});
 
   final LaiController c;
 
@@ -228,7 +225,7 @@ class _Listening extends StatelessWidget {
     final heard = c.heard;
     const mic = AlalayTheme.listenMic;
     return Scaffold(
-      backgroundColor: AlalayTheme.inkDark,
+      backgroundColor: context.colors.inkDark,
       body: SafeArea(
         child: Column(
           children: [
@@ -243,7 +240,7 @@ class _Listening extends StatelessWidget {
                     width: AlalayTheme.minButtonHeight,
                     height: AlalayTheme.minButtonHeight,
                     child: HeaderDisc(
-                      icon: Icons.close,
+                      icon: AlalayGlyph.close,
                       light: true,
                       label: StringsFil.kanselahin,
                       onTap: c.cancelListening,
@@ -269,45 +266,43 @@ class _Listening extends StatelessWidget {
                   child: Column(
                     children: [
                       ExcludeSemantics(
-                        child: ListeningPulse(
-                          child: SizedBox(
-                            width: mic * 2.4,
-                            height: mic * 2.4,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                for (final (scale, alpha) in const [
-                                  (2.4, 0.12),
-                                  (1.9, 0.22),
-                                  (1.45, 0.38),
-                                ])
-                                  Container(
-                                    width: mic * scale,
-                                    height: mic * scale,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AlalayTheme.accent.withValues(
-                                          alpha: alpha,
-                                        ),
+                        child: SizedBox(
+                          width: mic * 2.4,
+                          height: mic * 2.4,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              for (final (scale, alpha) in const [
+                                (2.4, 0.12),
+                                (1.9, 0.22),
+                                (1.45, 0.38),
+                              ])
+                                Container(
+                                  width: mic * scale,
+                                  height: mic * scale,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AlalayTheme.accent.withValues(
+                                        alpha: alpha,
                                       ),
                                     ),
                                   ),
-                                Container(
-                                  width: mic,
-                                  height: mic,
-                                  decoration: const BoxDecoration(
-                                    color: AlalayTheme.accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.mic_none,
-                                    size: 36,
-                                    color: AlalayTheme.ink,
-                                  ),
                                 ),
-                              ],
-                            ),
+                              Container(
+                                width: mic,
+                                height: mic,
+                                decoration: const BoxDecoration(
+                                  color: AlalayTheme.accent,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: AlalayIcon(
+                                  AlalayGlyph.mic,
+                                  size: 36,
+                                  color: context.colors.ink,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -328,7 +323,7 @@ class _Listening extends StatelessWidget {
                         Text(
                           StringsFil.narinigKoPo,
                           style: text.labelSmall?.copyWith(
-                            color: AlalayTheme.onDarkSoft,
+                            color: context.colors.onDarkSoft,
                           ),
                         ),
                         const SizedBox(height: AlalayTheme.space4),
@@ -345,7 +340,7 @@ class _Listening extends StatelessWidget {
                         StringsFil.stopsWhenQuiet,
                         textAlign: TextAlign.center,
                         style: text.bodySmall?.copyWith(
-                          color: AlalayTheme.onDarkSoft,
+                          color: context.colors.onDarkSoft,
                         ),
                       ),
                     ],

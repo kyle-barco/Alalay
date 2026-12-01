@@ -283,10 +283,19 @@ class _AlalayMaterialApp extends StatelessWidget {
     final textScale = context.select<SettingsController, double>(
       (s) => s.textScale,
     );
+    final themeMode = context.select<SettingsController, AppThemeMode>(
+      (s) => s.settings.themeMode,
+    );
     return MaterialApp(
       title: StringsFil.appName,
       debugShowCheckedModeBanner: false,
       theme: AlalayTheme.light(),
+      darkTheme: AlalayTheme.dark(),
+      themeMode: switch (themeMode) {
+        AppThemeMode.system => ThemeMode.system,
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+      },
       navigatorKey: AppRoutes.navigatorKey,
       initialRoute: AppRoutes.initialRoute(setupDone: setupDone),
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,

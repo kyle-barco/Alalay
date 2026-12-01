@@ -68,4 +68,22 @@ void main() {
     await controller.reload();
     expect(controller.setupDone, isTrue);
   });
+
+  test('setThemeMode saves the look and notifies', () async {
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    expect(controller.settings.themeMode, AppThemeMode.system);
+    expect(await controller.setThemeMode(AppThemeMode.dark), isTrue);
+    expect(controller.settings.themeMode, AppThemeMode.dark);
+    expect((await repository.load()).themeMode, AppThemeMode.dark);
+    expect(notified, 1);
+  });
+
+  test('setThemeMode keeps the old look when saving fails', () async {
+    await database.close();
+    expect(await controller.setThemeMode(AppThemeMode.dark), isFalse);
+    expect(controller.settings.themeMode, AppThemeMode.system);
+    database = await openTestDatabase();
+  });
 }
