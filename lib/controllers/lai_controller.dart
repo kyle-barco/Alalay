@@ -2,63 +2,35 @@ import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
 import '../config/prompts.dart';
+import '../models/lai_message.dart';
 import '../models/memory.dart';
 import '../models/parsed_intent.dart';
 import '../models/reminder.dart';
 import '../models/validation_exception.dart';
+import '../repositories/chat_repository.dart';
 import '../repositories/family_repository.dart';
 import '../repositories/memory_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/ai/ai_service.dart';
+import '../services/ai/gemini_client.dart';
 import '../services/ai/null_ai_service.dart';
 import '../services/call_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
+import '../services/nlp/local_questions.dart';
+import '../services/nlp/name_mask.dart';
 import '../services/nlp/offline_intent_parser.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/permission_service.dart';
 import '../services/speech_service.dart';
 import '../services/tts_service.dart';
+import '../utils/logger.dart';
 import '../utils/reply_templates.dart';
 import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
 
-/// What a chat entry is, so the screen can draw the right extras under it.
-enum LaiMessageKind {
-  /// What the senior said.
-  user,
-
-  /// A normal Lai reply.
-  reply,
-
-  /// A refusal to give medical advice (LaiGuard).
-  guard,
-
-  /// A confirmed save, with the saved memory (LaiSaved).
-  saved,
-
-  /// A repeat-back question waiting for Oo or Hindi (LaiAsk).
-  ask,
-}
-
-/// One entry of the chat on the Lai tab. Kept in memory only, so closing
-/// the app clears it; nothing the senior said is stored here.
-class LaiMessage {
-  const LaiMessage({
-    required this.kind,
-    required this.text,
-    required this.at,
-    this.saved,
-  });
-
-  final LaiMessageKind kind;
-  final String text;
-  final DateTime at;
-  final Memory? saved;
-
-  bool get isUser => kind == LaiMessageKind.user;
-}
+export '../models/lai_message.dart';
 
 /// One change waiting for the senior's "Oo" (CC-03). Nothing is written
 /// until [apply] runs.
@@ -69,15 +41,17 @@ class _Pending {
   final bool isSave;
 }
 
-/// Lai: push-to-talk, then the offline rules (CH-12). Safety rules run
-/// first (CH-11, CC-05). Every save, edit, delete and reminder is repeated
-/// back and happens only after "Oo" (CC-03). The online Gemini path is added
-/// later; this controller already works in airplane mode.
+/// Lai: push-to-talk or typed messages. Safety rules run first (CH-11,
+/// CC-05), then questions the phone can answer itself, then Gemini when it
+/// can be reached and the offline rules when it cannot (CH-12). Every save,
+/// edit, delete and reminder is repeated back and happens only after "Oo"
+/// (CC-03). The chat is kept in the encrypted database.
 class LaiController extends ChangeNotifier with SpokenReplyMixin {
   LaiController({
     required this._memories,
     required this._reminders,
     required this._family,
+    required this._chat,
     required this._settings,
     required this._paalala,
     required this._permissions,
@@ -89,7 +63,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     required this.tts,
     required this.feedback,
     this.ai = const NullAiService(),
-  });
+  }) {
+    _ready = _loadHistory();
+  }
 
   @override
   final TtsService tts;
@@ -99,6 +75,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   final MemoryRepository _memories;
   final ReminderRepository _reminders;
   final FamilyRepository _family;
+  final ChatRepository _chat;
   final SettingsController _settings;
   final PaalalaController _paalala;
   final PermissionService _permissions;
@@ -111,7 +88,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   static final RegExp _yes = RegExp(r'^(oo|opo|sige|yes|tama)(\s+po)?$');
   static final RegExp _no = RegExp(r'^(hindi|hindi po|ayoko|no|wag|huwag)$');
 
+  late final Future<void> _ready;
   bool _listening = false;
+  bool _busy = false;
+  bool _thinking = false;
+  bool _online = false;
   bool _urgent = false;
   String _heard = '';
   String? _familyPhone;
@@ -120,12 +101,24 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   bool _cancelListen = false;
   final List<LaiMessage> _messages = [];
 
-  static const int _maxMessages = 50;
+  /// Set while a turn is answered by the rules because Gemini was wanted
+  /// but could not be used; the replies get the "Offline na sagot" tag.
+  bool _turnFallback = false;
 
   /// The memory "Mali" and "Burahin" refer to: the last one saved or recalled.
   Memory? _lastMemory;
 
   bool get listening => _listening;
+
+  /// True from the senior's message until Lai answers; new messages wait.
+  bool get busy => _busy;
+
+  /// True until Lai's first reply to the current message appears, for
+  /// the "Nag-iisip po" bubble.
+  bool get thinking => _thinking;
+
+  /// Whether Gemini answered or could be reached at the last check.
+  bool get online => _online;
 
   /// The chat so far, oldest first.
   List<LaiMessage> get messages => List.unmodifiable(_messages);
@@ -140,9 +133,31 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   AppScreen? get screenRequest => _screenRequest;
   bool get hasFamilyPhone => (_familyPhone ?? '').isNotEmpty;
 
+  Future<void> _loadHistory() async {
+    try {
+      _messages.insertAll(0, await _chat.recent());
+      safeNotify();
+    } catch (e, stack) {
+      AppLogger.error('Lai history unavailable', e, stack);
+    }
+  }
+
+  /// Checks whether Gemini can be used now, for the header status.
+  Future<bool> refreshStatus() async {
+    var online = false;
+    if (_settings.settings.onlineAi) {
+      try {
+        online = await ai.reachable();
+      } catch (_) {}
+    }
+    _online = online;
+    safeNotify();
+    return online;
+  }
+
   /// CH-01: one tap, listen until a short silence, then act on the text.
   Future<void> listen() async {
-    if (_listening) return;
+    if (_listening || _busy) return;
     await stopSpeaking();
     var mic = await _permissions.status(AppPermission.microphone);
     if (mic != PermissionState.granted) {
@@ -190,21 +205,75 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     await _speech.stop();
   }
 
+  /// A typed message from the text box.
+  Future<void> send(String typed) async {
+    final text = typed.trim();
+    if (text.isEmpty) return;
+    await stopSpeaking();
+    await handle(text);
+  }
+
   /// Acts on one utterance. Never throws: a failure becomes a spoken reply.
+  /// Ignored while an earlier message is still being answered.
   Future<void> handle(String text) async {
+    if (_busy) return;
+    _busy = true;
+    _thinking = true;
     _heard = text;
-    _add(LaiMessage(kind: LaiMessageKind.user, text: text, at: _clock.now()));
     safeNotify();
     try {
-      await _handle(text);
-    } on ValidationException {
-      await _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
-    } catch (_) {
-      await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+      await _ready;
+      final user = await _add(
+        LaiMessage.safe(
+          kind: LaiMessageKind.user,
+          text: text,
+          at: _clock.now(),
+        ),
+      );
+      await _respond(text, before: _messages.indexOf(user));
+    } finally {
+      _busy = false;
+      safeNotify();
     }
   }
 
-  Future<void> _handle(String text) async {
+  /// "Subukan ulit" on a reply Lai could not give: asks again, without
+  /// repeating the senior's message in the chat.
+  Future<void> retry(LaiMessage failed) async {
+    if (_busy || !failed.failed) return;
+    final at = _messages.indexOf(failed);
+    if (at < 0) return;
+    final userAt = _messages.lastIndexWhere((m) => m.isUser, at);
+    if (userAt < 0) return;
+    _busy = true;
+    safeNotify();
+    try {
+      await _replace(failed, failed.copyWith(failed: false));
+      await _respond(_messages[userAt].text, before: userAt);
+    } finally {
+      _busy = false;
+      safeNotify();
+    }
+  }
+
+  Future<void> _respond(String text, {required int before}) async {
+    _turnFallback = false;
+    _thinking = true;
+    safeNotify();
+    try {
+      await _handle(text, before);
+    } on ValidationException {
+      await _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+    } catch (e, stack) {
+      AppLogger.error('Lai failed to answer', e, stack);
+      await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+    } finally {
+      _turnFallback = false;
+      _thinking = false;
+    }
+  }
+
+  Future<void> _handle(String text, int before) async {
     final said = SafetyRules.normalize(text);
     if (_pending != null) {
       if (_yes.hasMatch(said)) return confirm();
@@ -226,35 +295,46 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         break;
     }
 
-    final now = _clock.now();
-
-    // Prepare context turns for AI multi-turn follow-ups (CH-06)
-    final historyTurns = <String>[];
-    for (final m
-        in _messages.reversed
-            .take(AppConfig.chatContextTurns * 2)
-            .toList()
-            .reversed) {
-      if (m.isUser) {
-        historyTurns.add('Senior: ${m.text}');
-      } else {
-        historyTurns.add('Alalay: ${m.text}');
-      }
+    // Clock, reminders, greetings: the phone knows these, online or not.
+    final local = LocalQuestions.match(text);
+    if (local != null) {
+      _pending = null;
+      return _answerLocal(local);
     }
 
-    // Try AI intent extraction first if online AI is enabled
+    final now = _clock.now();
+    final wantAi = _settings.settings.onlineAi;
+    final online = wantAi && await refreshStatus();
+    final mask = NameMask([
+      _settings.settings.seniorName,
+      ..._settings.settings.namesToMask,
+    ]);
+    final history = _history(before);
+
+    // Online: Gemini reads the sentence with the chat so far (CH-06).
     ParsedIntent? intent;
-    if (_settings.settings.onlineAi) {
+    if (online) {
       try {
-        intent = await ai.extractIntent(
-          IntentRequest(transcript: text, now: now, history: historyTurns),
+        intent = _unmask(
+          await ai.extractIntent(
+            IntentRequest(
+              transcript: mask.mask(text),
+              now: now,
+              history: [
+                for (final t in history)
+                  '${t.fromUser ? 'Senior' : 'Alalay'}: ${mask.mask(t.text)}',
+              ],
+            ),
+          ),
+          mask,
         );
       } catch (_) {
         intent = null;
       }
     }
 
-    // Fall back to offline parser if AI returns null or times out (CH-12, CC-07)
+    // Offline, or Gemini failed: the rules answer (CH-12, CC-07).
+    _turnFallback = wantAi && intent == null;
     intent ??= _parser.parse(text, now: now);
 
     _pending = null;
@@ -276,16 +356,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
-        if (_settings.settings.onlineAi) {
-          try {
-            final reply = await ai.phraseEverydayReply(text);
-            if (reply != null && reply.trim().isNotEmpty) {
-              await _lai(reply);
-              return;
-            }
-          } catch (_) {}
-        }
-        return _lai(ReplyTemplates.needInternet);
+        return _everyday(text, history, mask, online: online);
       case IntentType.openScreen:
         final screen = intent.screen;
         if (screen == null || screen == AppScreen.lai) {
@@ -296,9 +367,134 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         return _lai(ReplyTemplates.openingScreen);
       case IntentType.medicalAdvice:
       case IntentType.urgent:
-      case IntentType.unknown:
         return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+      case IntentType.unknown:
+        if (!_turnFallback) {
+          return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+        }
+        // The rules could not tell; Gemini may, once it can be reached.
+        return _lai(
+          online ? ReplyTemplates.aiFailed : ReplyTemplates.offlineNeedInternet,
+          pattern: FeedbackPattern.error,
+          failed: true,
+        );
     }
+  }
+
+  /// CH-10: Gemini answers with the chat as context; if that fails the
+  /// reply offers "Subukan ulit".
+  Future<void> _everyday(
+    String text,
+    List<GeminiTurn> history,
+    NameMask mask, {
+    required bool online,
+  }) async {
+    String? reply;
+    if (online) {
+      try {
+        reply = await ai.phraseEverydayReply(
+          mask.mask(text),
+          history: [
+            for (final t in history)
+              GeminiTurn(fromUser: t.fromUser, text: mask.mask(t.text)),
+          ],
+        );
+      } catch (_) {
+        reply = null;
+      }
+    }
+    if (reply != null && reply.trim().isNotEmpty) {
+      return _lai(mask.unmask(reply));
+    }
+    return _lai(
+      online ? ReplyTemplates.aiFailed : ReplyTemplates.offlineNeedInternet,
+      pattern: FeedbackPattern.error,
+      failed: true,
+    );
+  }
+
+  /// The turns before message [before], oldest first, for Gemini. Failed
+  /// replies and questions waiting for Oo add nothing and are left out.
+  List<GeminiTurn> _history(int before) {
+    final turns = <GeminiTurn>[];
+    for (var i = before - 1; i >= 0; i--) {
+      final m = _messages[i];
+      if (m.failed || m.kind == LaiMessageKind.ask) continue;
+      turns.insert(0, GeminiTurn(fromUser: m.isUser, text: m.text));
+      if (turns.length >= AppConfig.chatContextTurns * 2) break;
+    }
+    return turns;
+  }
+
+  static ParsedIntent? _unmask(ParsedIntent? p, NameMask mask) => p?.copyWith(
+    item: mask.unmaskOrNull(p.item),
+    place: mask.unmaskOrNull(p.place),
+    medicineName: mask.unmaskOrNull(p.medicineName),
+    content: mask.unmaskOrNull(p.content),
+  );
+
+  Future<void> _answerLocal(LocalQuestion q) async {
+    final now = _clock.now();
+    final text = switch (q) {
+      LocalQuestion.time => ReplyTemplates.localTime(now),
+      LocalQuestion.date => ReplyTemplates.localDate(now),
+      LocalQuestion.remindersToday => ReplyTemplates.remindersToday(
+        await _reminders.pendingBetween(
+          now,
+          DateTime(now.year, now.month, now.day + 1),
+        ),
+      ),
+      LocalQuestion.nextReminder => ReplyTemplates.nextReminder(
+        await _reminders.nextPending(now),
+      ),
+      LocalQuestion.help => ReplyTemplates.localHelp,
+      LocalQuestion.greeting => ReplyTemplates.localGreeting,
+      LocalQuestion.thanks => ReplyTemplates.localThanks,
+    };
+    return _lai(text);
+  }
+
+  // ---- Chat history ----
+
+  /// Adds a chat entry at once and saves it; a database failure is logged
+  /// and the chat carries on in memory.
+  Future<LaiMessage> _add(LaiMessage m) async {
+    _messages.add(m);
+    if (!m.isUser) _thinking = false;
+    if (_messages.length > AppConfig.chatHistoryLimit) _messages.removeAt(0);
+    safeNotify();
+    try {
+      final saved = await _chat.insert(m);
+      final i = _messages.indexOf(m);
+      if (i >= 0) _messages[i] = saved;
+      return saved;
+    } catch (e, stack) {
+      AppLogger.error('Lai message not saved', e, stack);
+      return m;
+    }
+  }
+
+  Future<void> _replace(LaiMessage old, LaiMessage next) async {
+    final i = _messages.indexOf(old);
+    if (i >= 0) _messages[i] = next;
+    safeNotify();
+    if (next.id == null) return;
+    try {
+      await _chat.update(next);
+    } catch (e, stack) {
+      AppLogger.error('Lai message not updated', e, stack);
+    }
+  }
+
+  /// "Bagong usapan": clears the chat after the usual Oo / Hindi.
+  Future<void> askClearChat() async {
+    if (_busy) return;
+    await _ask(ReplyTemplates.confirmClearChat, () async {
+      await _chat.clear();
+      _messages.clear();
+      safeNotify();
+      return ReplyTemplates.chatCleared;
+    });
   }
 
   // ---- Confirm-first changes (CC-03) ----
@@ -322,16 +518,20 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     String text, {
     FeedbackPattern pattern = FeedbackPattern.reply,
     LaiMessageKind kind = LaiMessageKind.reply,
-    Memory? saved,
-  }) {
-    _add(LaiMessage(kind: kind, text: text, at: _clock.now(), saved: saved));
-    return say(text, pattern: pattern);
-  }
-
-  void _add(LaiMessage m) {
-    _messages.add(m);
-    if (_messages.length > _maxMessages) _messages.removeAt(0);
-    safeNotify();
+    MemoryCategory? savedCategory,
+    bool failed = false,
+  }) async {
+    await _add(
+      LaiMessage.safe(
+        kind: kind,
+        text: text,
+        at: _clock.now(),
+        savedCategory: savedCategory,
+        fallback: _turnFallback,
+        failed: failed,
+      ),
+    );
+    await say(text, pattern: pattern);
   }
 
   /// "Oo": runs the pending change.
@@ -346,7 +546,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         reply,
         pattern: FeedbackPattern.success,
         kind: p.isSave ? LaiMessageKind.saved : LaiMessageKind.reply,
-        saved: p.isSave ? _lastMemory : null,
+        savedCategory: p.isSave ? _lastMemory?.category : null,
       );
     } catch (_) {
       await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);

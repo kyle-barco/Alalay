@@ -12,6 +12,7 @@ import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/lai_icon.dart';
+import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/urgent_alert_sheet.dart';
 import '../../widgets/alalay_icons.dart';
@@ -29,18 +30,31 @@ class LaiScreen extends StatefulWidget {
 
 class _LaiScreenState extends State<LaiScreen> {
   late final LaiController _c = context.read<LaiController>();
+  final TextEditingController _input = TextEditingController();
   bool _sheetOpen = false;
+
+  /// The bottom row shows the text box instead of the mic bar.
+  bool _typing = false;
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_onChange);
+    _c.refreshStatus();
   }
 
   @override
   void dispose() {
     _c.removeListener(_onChange);
+    _input.dispose();
     super.dispose();
+  }
+
+  void _send() {
+    final text = _input.text;
+    if (text.trim().isEmpty) return;
+    _input.clear();
+    _c.send(text);
   }
 
   /// "Buksan ang Paalala": switches tab or pushes the screen, once.
@@ -88,8 +102,10 @@ class _LaiScreenState extends State<LaiScreen> {
         children: [
           PageHeader(
             title: StringsFil.laiTitle,
-            caption: StringsFil.laiStatus,
-            captionDot: true,
+            caption: c.online
+                ? StringsFil.laiStatusOnline
+                : StringsFil.laiStatusOffline,
+            captionDot: c.online,
             centerTitle: false,
             leading: const HeaderDisc(
               filled: true,
@@ -98,7 +114,11 @@ class _LaiScreenState extends State<LaiScreen> {
                 color: AlalayTheme.onAccent,
               ),
             ),
-            trailing: HeaderDisc(icon: AlalayGlyph.volume),
+            trailing: HeaderDisc(
+              icon: AlalayGlyph.refresh,
+              label: StringsFil.bagongUsapan,
+              onTap: c.busy ? null : c.askClearChat,
+            ),
           ),
           Expanded(
             // Reversed like a chat: anchored at the bottom so the newest
@@ -117,7 +137,27 @@ class _LaiScreenState extends State<LaiScreen> {
               // The tab bar's raised Lai button already has its own room.
               AlalayTheme.space8,
             ),
-            child: MicBar(onPressed: c.listen),
+            // One row either way, so large text still leaves room for the chat.
+            child: _typing
+                ? _TypeBox(
+                    controller: _input,
+                    enabled: !c.busy,
+                    onSend: _send,
+                    onClose: () => setState(() => _typing = false),
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: MicBar(onPressed: c.busy ? null : c.listen),
+                      ),
+                      const SizedBox(width: AlalayTheme.space8),
+                      _RoundButton(
+                        glyph: AlalayGlyph.chat,
+                        tooltip: StringsFil.magType,
+                        onPressed: () => setState(() => _typing = true),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -141,9 +181,33 @@ class _LaiScreenState extends State<LaiScreen> {
         out.add(UserBubble(text: m.text, time: StringsFil.clockLabel(m.at)));
       } else {
         out.add(
-          LaiBubble(text: m.text, below: latest ? _below(c, m) : const []),
+          LaiBubble(
+            text: m.text,
+            below: [
+              if (m.fallback && m.kind != LaiMessageKind.ask)
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: TagPill(label: StringsFil.offlineAnswerTag),
+                ),
+              if (m.failed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: PillButton(
+                    icon: AlalayGlyph.refresh,
+                    label: StringsFil.subukanUlit,
+                    onPressed: c.busy ? null : () => c.retry(m),
+                  ),
+                ),
+              if (latest) ..._below(c, m),
+            ],
+          ),
         );
       }
+    }
+    if (c.thinking) {
+      out
+        ..add(gap)
+        ..add(const LaiBubble(text: '${StringsFil.laiThinking}…'));
     }
     if (c.pendingQuestion != null) {
       out
@@ -163,12 +227,12 @@ class _LaiScreenState extends State<LaiScreen> {
   /// guard note or the saved card.
   List<Widget> _below(LaiController c, LaiMessage m) {
     if (m.kind == LaiMessageKind.ask) return const [];
-    final saved = m.saved;
+    final saved = m.savedCategory;
     return [
       if (m.kind == LaiMessageKind.saved && saved != null)
         SavedCard(
-          icon: _iconFor(saved.category),
-          title: StringsFil.savedCardTitle(saved.category),
+          icon: _iconFor(saved),
+          title: StringsFil.savedCardTitle(saved),
           subtitle: StringsFil.savedAt(m.at),
         ),
       Wrap(
@@ -377,6 +441,89 @@ class _Listening extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Mag-type dito", a send button, and a mic button to go back to speaking.
+class _TypeBox extends StatelessWidget {
+  const _TypeBox({
+    required this.controller,
+    required this.enabled,
+    required this.onSend,
+    required this.onClose,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback onSend;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            autofocus: true,
+            minLines: 1,
+            maxLines: 3,
+            textInputAction: TextInputAction.send,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (_) => onSend(),
+            decoration: const InputDecoration(
+              hintText: StringsFil.typeMessageHint,
+            ),
+          ),
+        ),
+        const SizedBox(width: AlalayTheme.space8),
+        _RoundButton(
+          glyph: AlalayGlyph.send,
+          tooltip: StringsFil.sendAnswer,
+          onPressed: enabled ? onSend : null,
+        ),
+        const SizedBox(width: AlalayTheme.space8),
+        _RoundButton(
+          glyph: AlalayGlyph.mic,
+          tooltip: StringsFil.pressToSpeak,
+          onPressed: onClose,
+          filled: false,
+        ),
+      ],
+    );
+  }
+}
+
+/// A 64 dp round icon button with a spoken label (the tooltip).
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.glyph,
+    required this.tooltip,
+    required this.onPressed,
+    this.filled = true,
+  });
+
+  final AlalayGlyph glyph;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        backgroundColor: filled ? AlalayTheme.accent : context.colors.card,
+        minimumSize: const Size.square(AlalayTheme.minButtonHeight),
+      ),
+      icon: AlalayIcon(
+        glyph,
+        size: AlalayTheme.micGlyph,
+        color: filled ? AlalayTheme.onAccent : context.colors.ink,
       ),
     );
   }

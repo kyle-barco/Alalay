@@ -11,7 +11,8 @@ import 'alalay_icons.dart';
 class MicBar extends StatelessWidget {
   const MicBar({super.key, required this.onPressed, this.label});
 
-  final VoidCallback onPressed;
+  /// Null while Lai is busy: the bar is shown but disabled.
+  final VoidCallback? onPressed;
 
   /// Defaults to [StringsFil.pressToSpeak].
   final String? label;
@@ -23,6 +24,7 @@ class MicBar extends StatelessWidget {
     final text = label ?? StringsFil.pressToSpeak;
     return Semantics(
       button: true,
+      enabled: onPressed != null,
       label: text,
       excludeSemantics: true,
       child: Material(

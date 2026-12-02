@@ -1,13 +1,12 @@
-import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'config/app_config.dart';
 import 'repositories/ai_interaction_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
 import 'services/ai/ai_service.dart';
+import 'services/ai/gemini_client.dart';
 import 'services/ai/gemini_service.dart';
 import 'services/ai/null_ai_service.dart';
 import 'services/clock.dart';
@@ -15,7 +14,7 @@ import 'services/database/app_database.dart';
 import 'services/notification_service.dart';
 import 'utils/logger.dart';
 
-/// Startup: open the encrypted database, load settings, initialize Firebase + App Check,
+/// Startup: open the encrypted database, load settings, pick the AI service,
 /// set up reminders, then run the app.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,24 +30,19 @@ Future<void> main() async {
       AppLogger.error('Notifications failed to start', e, stack);
     }
 
-    // Initialize Firebase + App Check safely.
-    // If not configured, gracefully falls back to NullAiService.
+    // Gemini only when a key was passed at build time
+    // (--dart-define-from-file=secrets.json); otherwise offline rules only.
     AiService aiService = const NullAiService();
-    try {
-      await Firebase.initializeApp();
-      await FirebaseAppCheck.instance.activate(
-        providerAndroid: kReleaseMode
-            ? const AndroidPlayIntegrityProvider()
-            : const AndroidDebugProvider(),
-      );
+    if (AppConfig.geminiApiKey.isNotEmpty) {
       final aiLogRepo = AiInteractionRepository(database, const SystemClock());
       aiService = GeminiAiService(
+        client: HttpGeminiClient(AppConfig.geminiApiKey),
         onLog: aiLogRepo.record,
         countCallsToday: aiLogRepo.aiCallsToday,
         testMode: settings.testMode,
       );
-    } catch (e) {
-      AppLogger.warn('Firebase AI unavailable; using offline rules: $e');
+    } else {
+      AppLogger.warn('No GEMINI_API_KEY; Lai uses offline rules only.');
     }
 
     runApp(

@@ -108,7 +108,7 @@ New services must have an abstract class and a concrete implementation:
 abstract class MyService { ... }
 class ConcreteMyService implements MyService { ... }
 ```
-Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
+Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
 Test fakes extend or implement the service directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
 
 ### Views (`lib/views/`)
@@ -194,9 +194,9 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v6 (10 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v7 (11 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
-Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`.
+Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat, newest 100, doses blanked).
 
 Rules:
 - Dates stored as `INTEGER` (milliseconds epoch). Booleans as `0`/`1`. Use `DbCodec`.
@@ -219,13 +219,16 @@ Rules:
 
 ---
 
-## Firebase / Gemini (not yet active)
+## Gemini (REST, developer API key)
 
-`firebase_core`, `firebase_ai`, and `firebase_app_check` are in `pubspec.yaml` but are **not initialized**. There is no `google-services.json` and no `firebase_options.dart` in the project.
+Lai and Basahin call the Gemini REST API through `HttpGeminiClient` (`lib/services/ai/gemini_client.dart`, `dart:io` only) wrapped by `GeminiAiService`. There is no Firebase in the project.
 
-**Do not call `Firebase.initializeApp()` or any Firebase API until these files exist.** When wiring Firebase, follow standard FlutterFire setup: add `google-services.json` to `android/app/`, run `flutterfire configure`, add `firebase_options.dart` to `lib/`.
+- **Key**: `AppConfig.geminiApiKey` = `String.fromEnvironment('GEMINI_API_KEY')`. Put it in `secrets.json` (gitignored; copy `secrets.example.json`) and run `flutter run --dart-define-from-file=secrets.json`. Never hardcode, log or commit the key. It is sent only in the `x-goog-api-key` header.
+- **No key** (CI, tests, a plain `flutter run`): `main.dart` uses `NullAiService`, and Lai and Basahin run on offline rules only.
+- A key inside an APK can be extracted. Restrict it to the Generative Language API with a quota. Firebase AI Logic + App Check is the hardening path before a public release.
+- Every AI method returns null on failure, timeout or the daily cap; controllers then use offline rules. `AiService.reachable()` (2 s DNS check) decides online/offline per message.
 
-Gemini config: `AppConfig.geminiModel`, `AppConfig.aiTimeout`, `AppConfig.dailyAiRequestCap`, `AppConfig.aiTemperature` (all in `lib/config/app_config.dart`).
+Gemini config: `AppConfig.geminiModel`, `AppConfig.aiTimeout`, `AppConfig.dailyAiRequestCap`, `AppConfig.aiTemperature`, `AppConfig.chatContextTurns`, `AppConfig.chatHistoryLimit` (all in `lib/config/app_config.dart`). Bump `AppConfig.promptVersion` when `prompts.dart` changes.
 
 ---
 
@@ -287,7 +290,7 @@ flutter build apk --release
 
 ## Dependencies
 
-Do not add a dependency for functionality already covered by an installed package or the Dart/Flutter SDK. Current installs cover: encrypted SQLite, Provider, TTS, STT, camera, OCR, local notifications, secure storage, biometrics, permissions, vibration, URL launching, internationalization, and Firebase AI.
+Do not add a dependency for functionality already covered by an installed package or the Dart/Flutter SDK. Current installs cover: encrypted SQLite, Provider, TTS, STT, camera, OCR, local notifications, secure storage, biometrics, permissions, vibration, URL launching, and internationalization. Gemini is called over `dart:io` HTTP (no SDK package).
 
 Before adding any package:
 1. Search `pubspec.yaml` for existing coverage.
@@ -347,11 +350,10 @@ Every feature is planned in `PLAN/` before it is built. **Read [PLAN/README.md](
 ## Sprint 2 stubs
 
 Do not implement these without a feature plan (see [PLAN/README.md](PLAN/README.md)):
-- `LaiScreen` (`/lai`) — stub, no controller; conversational AI, needs Firebase initialization
 - `/researcher` — routed to `ComingSoonScreen` (no dedicated screen class yet). Pairing and sharing with a family app (the Fam*, PairCode and UrgentSeen/Sent refs) need a server and are not built. Researcher is meant to unlock via 7 taps on the version label in `ProfileController`.
 - `FeaturesScreen` (`/features`) is a launcher tab with buttons into Basahin/Paalala/Sanayin/Pamilya, not a stub.
 
-Paalala (reminders, `NotificationService`, notification-tap routing via `AppRoutes.navigatorKey`) is built; see `PLAN/paalala/AI_HANDOFF.md`.
+Paalala (reminders, `NotificationService`, notification-tap routing via `AppRoutes.navigatorKey`) is built; see `PLAN/paalala/AI_HANDOFF.md`. Lai (chat, online Gemini + offline rules, saved history) is built; see `PLAN/lai/AI_HANDOFF.md`.
 
 ---
 
@@ -371,4 +373,4 @@ Paalala (reminders, `NotificationService`, notification-tap routing via `AppRout
 
 ## Known issues
 
-- **Firebase not wired**: packages installed but `Firebase.initializeApp()` is not called and config files are absent. Any Firebase API call will crash at runtime.
+- **Gemini key in the APK**: the developer key is compiled in when `--dart-define-from-file=secrets.json` is used and can be extracted. Restrict it in Google Cloud and move to Firebase AI Logic + App Check before a public release.

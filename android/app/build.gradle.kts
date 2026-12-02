@@ -18,8 +18,8 @@ android {
 
     defaultConfig {
         applicationId = "com.alalayai.alalay"
-        // Android 10 and above, as the proposal states (AlalAi concept §13).
-        minSdk = 29
+        // Android 11 and above: flutter_edge_ai (offline Lai, LiteRT-LM) needs 30.
+        minSdk = 30
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

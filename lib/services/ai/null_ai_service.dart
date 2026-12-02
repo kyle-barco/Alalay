@@ -2,12 +2,16 @@ import '../../config/prompts.dart';
 import '../../models/document_answer.dart';
 import '../../models/parsed_intent.dart';
 import 'ai_service.dart';
+import 'gemini_client.dart';
 
-/// No-op fallback implementation of [AiService] when Firebase is not configured,
-/// disabled, or offline. Always returns null, cleanly directing controllers to
-/// their offline rule-based paths.
+/// No-op fallback implementation of [AiService] when no Gemini API key is
+/// set or online AI is disabled. Always returns null, cleanly directing
+/// controllers to their offline rule-based paths.
 class NullAiService implements AiService {
   const NullAiService();
+
+  @override
+  Future<bool> reachable() async => false;
 
   @override
   Future<ParsedIntent?> extractIntent(IntentRequest req) async => null;
@@ -19,5 +23,8 @@ class NullAiService implements AiService {
   ) async => null;
 
   @override
-  Future<String?> phraseEverydayReply(String question) async => null;
+  Future<String?> phraseEverydayReply(
+    String question, {
+    List<GeminiTurn> history = const [],
+  }) async => null;
 }

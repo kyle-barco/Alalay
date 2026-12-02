@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 6;
+  static const int version = 7;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -22,6 +22,7 @@ abstract final class Schema {
   static const String familyMessages = 'family_messages';
   static const String settings = 'settings';
   static const String aiInteractions = 'ai_interactions';
+  static const String chatMessages = 'chat_messages';
 
   /// All tables, children first (safe order for deleting everything).
   static const List<String> allTables = [
@@ -31,6 +32,7 @@ abstract final class Schema {
     reminders,
     medicines,
     aiInteractions,
+    chatMessages,
     familyMessages,
     familyLink,
     memories,
@@ -108,8 +110,27 @@ abstract final class Schema {
           "DEFAULT 'system'",
         );
       }
+      if (oldVersion < 7) {
+        // Lai keeps the chat across restarts. New table, keeps all data.
+        await db.execute(_chatMessagesTable);
+      }
     }
   }
+
+  /// The Lai chat. Text has doses blanked out before it is written; no
+  /// foreign keys, so erasing memories never breaks the chat.
+  static const String _chatMessagesTable =
+      '''
+      CREATE TABLE $chatMessages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('user', 'reply', 'guard', 'saved',
+          'ask')),
+        text TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        saved_category TEXT,
+        fallback INTEGER NOT NULL DEFAULT 0,
+        failed INTEGER NOT NULL DEFAULT 0
+      )''';
 
   /// The current (latest) table definitions, used by onCreate and by the
   /// destructive v1 rebuild.
@@ -272,5 +293,7 @@ abstract final class Schema {
         test_input TEXT,
         test_output TEXT
       )''');
+
+    batch.execute(_chatMessagesTable);
   }
 }

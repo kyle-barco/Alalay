@@ -57,7 +57,8 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Basahin: ask about the document | `basahin` | BA-06 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |
 | Mga Alaala | `library` | MA-01, MA-02 | 2 | Built, check pending | none |
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
-| Alalay Chatbot (Tandaan / Itanong) | `lai` | CH-01–CH-12, CC-03–CC-05 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |
+| Alalay Chatbot (Tandaan / Itanong) | `lai` | CH-01–CH-12, CC-03–CC-05 | 3 | **Built, check pending** (Gemini REST + offline answers, saved chat; phone check with a real key open) | [lai/](lai/AI_HANDOFF.md) |
+| Offline Lai (on-device AI for everyday questions) | `offline-lai` | CH-10 (extended), CH-11, CH-12, CC-05 | 3 | **Draft** (awaiting PRD approval) | [offline-lai/](offline-lai/AI_HANDOFF.md) |
 | UI redesign v2 (match the Light design refs) | `ui-redesign` | presentation only (see handoff) | — | **Built, check pending** (setup bodies, dark theme and phone check open) | [ui-redesign/](ui-redesign/AI_HANDOFF.md) |
 | Brand logo + dark theme (match Light and Dark refs) | `brand-dark` | SE-01, NF-05 (theme mode is an ASSUMPTION) | — | **Built, check pending** (fidelity pass for remaining screens open) | [brand-dark/](brand-dark/AI_HANDOFF.md) |
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |

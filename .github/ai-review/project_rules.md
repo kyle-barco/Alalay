@@ -20,11 +20,11 @@ Alalay: a voice-first memory-support Android app (Flutter, Dart 3.13, minSdk 29)
 
 - NEVER store medicine doses: no dose field, column or parsing anywhere (`dosePattern` guard in `validation_exception.dart`).
 - Home, Lai and reminders must never be behind the PIN/biometric lock; only Library and Pamilya may be locked. Anything that can stop or hide a medication reminder is CRITICAL.
-- Replace the senior's and family names with `[PANGALAN]` (names-to-mask setting) before any Gemini/AI call. AI calls are text-only and fall back to offline rules on failure/timeout.
+- Replace the senior's and family names with `[PANGALANn]` tokens (`NameMask`, names-to-mask setting) before any Gemini/AI call. AI calls are text-only and fall back to offline rules on failure/timeout.
 - Delete captured photos right after OCR, also on failure. Never persist audio.
 - DB key and PIN live only in Android Keystore via `flutter_secure_storage`; never log, print or store them in plaintext. PIN must match `^\d{4}$`.
 - No `CALL_PHONE` permission; `CallService` only opens a `tel:` URI in the dialer.
-- Firebase is NOT initialized (no `google-services.json`/`firebase_options.dart`): any new `Firebase.initializeApp()` or Firebase API call crashes at runtime.
+- Gemini is called over REST with a developer key from `--dart-define-from-file=secrets.json` (`AppConfig.geminiApiKey`). The key must never be hardcoded, logged, put in a URL or committed (`secrets.json` is gitignored). No Firebase in the project.
 - Adding a DB column requires updating `Schema` and bumping the version with a migration. `SettingsRepository.eraseAllData()` deletes rows in dependency order; no shortcuts.
 
 ## Tests

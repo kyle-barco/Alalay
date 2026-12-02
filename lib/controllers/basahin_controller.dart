@@ -19,6 +19,7 @@ import '../services/camera_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
+import '../services/nlp/name_mask.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/nlp/text_matcher.dart';
 import '../services/ocr_service.dart';
@@ -582,9 +583,16 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     if (_settings.settings.onlineAi) {
       try {
         final fullOcr = doc.lines.map((l) => l.text).join('\n');
-        final aiAnswer = await ai.answerDocumentQuestion(fullOcr, question);
+        final mask = NameMask([
+          _settings.settings.seniorName,
+          ..._settings.settings.namesToMask,
+        ]);
+        final aiAnswer = await ai.answerDocumentQuestion(
+          mask.mask(fullOcr),
+          mask.mask(question),
+        );
         if (aiAnswer != null && aiAnswer.found && aiAnswer.quotedLine != null) {
-          final quoted = aiAnswer.quotedLine!.trim();
+          final quoted = mask.unmask(aiAnswer.quotedLine!.trim());
           // Anti-hallucination check: line must match some line in the document fuzzily
           final matchedLine = doc.lines.any(
             (l) =>

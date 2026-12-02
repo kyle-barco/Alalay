@@ -2,35 +2,41 @@
 
 | | |
 |---|---|
-| **Status** | Built, check pending (Offline + Online Gemini AI Layer implemented with safe fallback) |
-| **Last updated** | 2026-11-30 |
+| **Status** | Built, check pending (Gemini REST + offline answers, saved chat; phone check with a real key open) |
+| **Last updated** | 2026-12-02 |
 
 ## Done
-- [lai_controller.dart](../../lib/controllers/lai_controller.dart): push-to-talk, safety rules first, then the offline parser. Every save, edit, delete and reminder is repeated back and written only after "Oo" (CC-03). Covers CH-01–05, CH-07–09, CH-11, CH-12, CC-04, CC-05.
-- Online Gemini AI integration: `CH-06` (contextual follow-ups like *"Eh yung susi?"*), `CH-10` (everyday questions phrased with "po", $\le 3$ sentences, offline fallback warning).
-- Basahin Q&A integration: `BA-06` (natural-language questions on document content with anti-hallucination quote verification `TextMatcher.lineCoverage >= 0.7`).
-- [lai_screen.dart](../../lib/views/screens/lai/lai_screen.dart): the Oo/Hindi card is pinned on top, the mic button at the bottom, and the caption sits above "Narinig ko po".
-- AI Core Layer:
-  - `AiService` interface and `NullAiService` safe fallback.
-  - `GeminiAiService` using `firebase_ai` 5.2.0, App Check, strict 8s timeout, 60 calls/day rate limit.
-  - `AiJsonValidator` enforcing strict schema, dose rejection, valid datetimes, and valid intent enums.
-  - `AiInteractionRepository` and `AiInteraction` SQLite model logging tasks and latency to `ai_interactions` table without personal data or medical doses.
-- DI Wiring:
-  - Initialized safely in `main.dart` (tries Firebase initialization; falls back seamlessly to `NullAiService` if `google-services.json` is missing).
-  - Provided via Provider in `app.dart`.
-  - Architecture tests strictly respected (Service layer decoupled from Repositories using callbacks).
-- Tests: `test/services/ai/ai_json_validator_test.dart`, `test/repositories/ai_interaction_repository_test.dart`, `test/controllers/lai_controller_test.dart`, `test/controllers/basahin_controller_test.dart`.
-- `flutter analyze` clean (0 issues) and `flutter test` at 414 passing (1 skipped visual render test, 0 failures).
+- Offline core (CH-01–05, CH-07–09, CH-11, CH-12, CC-03–CC-05): [lai_controller.dart](../../lib/controllers/lai_controller.dart). Safety rules first, then local questions, then Gemini or the offline parser. Every save, edit, delete, reminder and "Bagong usapan" is repeated back and done only after "Oo".
+- **Online (phase 6, 2026-12-02):** [gemini_client.dart](../../lib/services/ai/gemini_client.dart) calls the Gemini REST API with the developer key (`x-goog-api-key` header). [gemini_service.dart](../../lib/services/ai/gemini_service.dart) keeps the 8 s timeout, the 60/day cap, `ai_interactions` logging and null-on-failure. Firebase packages and init are removed.
+- **Context:** intent extraction gets the last 3 turns as text; everyday replies get them as real multi-turn `contents`. Offline turns are included, so the chat resumes on Gemini without losing context.
+- **Offline answers:** [local_questions.dart](../../lib/services/nlp/local_questions.dart) answers clock, date, today's and next reminder, help, greeting and thanks from the phone, online or offline. General questions offline get `offlineNeedInternet` + "Subukan ulit".
+- **Chat UX:** "Nag-iisip po si Lai…" bubble, one message at a time (`busy`), "Offline na sagot" tag, "Subukan ulit" (`retry`), Online/Offline status in the header, "Mag-type" row (text box swaps in for the mic bar, so large text still fits), "Bagong usapan" in the header.
+- **History:** schema v7 `chat_messages` ([DATA_MODEL.md](DATA_MODEL.md)), newest 100, doses blanked, wiped with "Burahin lahat".
+- **Privacy:** [name_mask.dart](../../lib/services/nlp/name_mask.dart) masks the senior's and family names as `[PANGALANn]` before every Gemini call (Lai and Basahin) and restores them in what is saved. This was missing before.
+- `flutter analyze` clean; `flutter test` 487 passing, 2 skipped.
 
 ## Decisions
-- PRD treated as approved when the user said "implement it". Open question 1 resolved as CC-03: even new saves get a repeat-back and "Oo". `autoSave` is ignored by Lai.
-- Spoken "oo/opo/sige" and "hindi" answer a pending question, as do the buttons.
-- Named the AI document model `AiDocumentAnswer` to avoid collision with offline `DocumentAnswer` in `document_rules.dart`.
-- Anti-hallucination guard: `TextMatcher.lineCoverage(quoted, line) >= 0.7` ensures Gemini only quotes lines genuinely present in the scanned OCR text.
-- Architecture clean seam: `GeminiAiService` communicates log writes and daily limit checks through typedef callbacks (`AiLogCallback`, `DailyAiCountQuery`), strictly satisfying `test/architecture/mvc_imports_test.dart`.
+- 2026-12-02 (user): Gemini via REST with the developer API key from `--dart-define-from-file=secrets.json`; chat saved in the encrypted DB; offline = rules + local data (no on-device model); add a text box. Plan approval counts as PRD/AC approval for the addendum.
+- Connectivity is checked by a 2 s DNS lookup of the Gemini host (`reachable()`), with no new package. Airplane mode fails at once, so offline turns do not wait for the 8 s timeout.
+- "Offline na sagot" tags only answers from the rules while online AI is switched on but Gemini could not be used. Safety and local answers are never tagged.
+- `LaiMessage` stores the saved memory's category, not the memory. "Mali" after a restart says nothing was found (no `_lastMemory`).
+- The decorative volume disc in the Lai header is now "Bagong usapan" (refresh glyph); there is no trash glyph in the design set.
+- Earlier: CC-03 for every save; spoken "oo/hindi" answers a pending question; `AiDocumentAnswer` name; Basahin quote check `lineCoverage >= 0.7`.
 
-## External Setup Still Required
-- Real Firebase deployment requires placing `android/app/google-services.json` and configuring App Check (SafetyNet / Play Integrity / Debug token). Until provided, the app automatically runs in offline fallback mode using `NullAiService` with zero runtime crashes.
+## Setup for a developer
+1. Copy `secrets.example.json` to `secrets.json` (gitignored) and paste the key.
+2. `flutter run --dart-define-from-file=secrets.json` (same flag for `flutter build apk`).
+3. In Google Cloud Console, restrict the key to the Generative Language API and set a daily quota. The key is inside the APK and can be extracted; Firebase AI Logic + App Check is the hardening path before a public release.
 
 ## Next action
-- Physical phone verification (microphone, speech-to-text, Gemini response latency, and phone verification checklist).
+Phone check with a real key:
+- an everyday question online;
+- airplane mode: time, reminders, save and recall;
+- a general question showing "Offline na sagot" + "Subukan ulit";
+- airplane mode off, then Subukan ulit gives a Gemini answer;
+- restart: the chat is still there.
+
+Then run `alalay-acceptance-check`.
+
+## Known flake
+`library_profile_screen_test.dart` ("Library lists memories by day …") failed once in a full parallel run and passed alone 4/4 (also on `main`). It is timing-based, not related to this change.
