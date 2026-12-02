@@ -598,4 +598,19 @@ abstract final class StringsFil {
   static const String babala = 'Babala';
   static const String sanayinSubtitle = '3 maikling tanong · mga 2 minuto';
   static const String tanongNgSa = 'Tanong';
+
+  // Pakinggan (CH-13): continuous caption mode.
+  static const String pakingganTitle = 'Pakinggan';
+  static const String pakingganSubtitle =
+      'Malaking teksto habang nagsasalita ang kausap';
+  static const String pakingganHint =
+      'Pindutin ang Simulan para makita ang sinasabi ng kausap.';
+  static const String pakingganPause = 'Ihinto muna';
+  static const String pakingganResume = 'Ituloy';
+  static const String pakingganClear = 'Burahin';
+  static const String pakingganSaved = 'Nai-save na po ang usapan.';
+  static const String pakingganNothingToSave =
+      'Wala pa pong naisulat na usapan.';
+  static const String pakingganDoseBlocked =
+      'Hindi po puwedeng i-save ang usapan na may dose ng gamot.';
 }

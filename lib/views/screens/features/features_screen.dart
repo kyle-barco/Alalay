@@ -67,6 +67,13 @@ class FeaturesScreen extends StatelessWidget {
                   icon: AlalayGlyph.target,
                   onPressed: () => open(AppRoutes.sanayin),
                 ),
+                gap,
+                FeatureRow(
+                  label: StringsFil.pakingganTitle,
+                  hint: StringsFil.pakingganSubtitle,
+                  icon: AlalayGlyph.mic,
+                  onPressed: () => open(AppRoutes.pakinggan),
+                ),
                 const SizedBox(height: AlalayTheme.space16),
                 Text(
                   StringsFil.featuresFooter,
