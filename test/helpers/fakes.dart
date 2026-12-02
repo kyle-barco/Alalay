@@ -7,6 +7,7 @@ import 'package:alalay/models/parsed_intent.dart';
 import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/services/ai/ai_service.dart';
+import 'package:alalay/services/ai/gemini_client.dart';
 import 'package:alalay/services/call_service.dart';
 import 'package:alalay/services/camera_guidance.dart';
 import 'package:alalay/services/camera_service.dart';
@@ -321,6 +322,8 @@ class FakePermissions extends PermissionService {
 
 /// Fake AI service for testing intent extraction, multi-turn, and document Q&A.
 class FakeAiService implements AiService {
+  /// What [reachable] answers: false acts like airplane mode.
+  bool online = true;
   ParsedIntent? nextIntent;
   AiDocumentAnswer? nextDocumentAnswer;
   String? nextEverydayReply;
@@ -328,10 +331,16 @@ class FakeAiService implements AiService {
   String? lastOcrText;
   String? lastDocumentQuestion;
   String? lastEverydayQuestion;
+  List<GeminiTurn>? lastEverydayHistory;
+  int intentCalls = 0;
   bool shouldThrow = false;
 
   @override
+  Future<bool> reachable() async => online;
+
+  @override
   Future<ParsedIntent?> extractIntent(IntentRequest req) async {
+    intentCalls++;
     lastIntentRequest = req;
     if (shouldThrow) throw Exception('AI error');
     return nextIntent;
@@ -349,8 +358,12 @@ class FakeAiService implements AiService {
   }
 
   @override
-  Future<String?> phraseEverydayReply(String question) async {
+  Future<String?> phraseEverydayReply(
+    String question, {
+    List<GeminiTurn> history = const [],
+  }) async {
     lastEverydayQuestion = question;
+    lastEverydayHistory = history;
     if (shouldThrow) throw Exception('AI error');
     return nextEverydayReply;
   }

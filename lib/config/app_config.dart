@@ -9,9 +9,14 @@ abstract final class AppConfig {
   // record it in Chapter III.
   static const String geminiModel = 'gemini-3.1-flash-lite';
 
+  /// Developer Gemini API key, passed at build time with
+  /// `--dart-define-from-file=secrets.json` (gitignored). Empty means no
+  /// online AI: Lai and Basahin use their offline rules only.
+  static const String geminiApiKey = String.fromEnvironment('GEMINI_API_KEY');
+
   /// Bump whenever a system instruction or response schema in prompts.dart
   /// changes. Logged with every AI call in ai_interactions.
-  static const String promptVersion = 'p1';
+  static const String promptVersion = 'p2';
 
   /// Every Gemini call gives up after this and falls back to offline rules.
   static const Duration aiTimeout = Duration(seconds: 8);
@@ -25,6 +30,9 @@ abstract final class AppConfig {
   /// Version of the consent form shown in Setup (saved as consent_version).
   static const String consentVersion = 'v1-2026-11';
 
-  /// Turns before the current one sent with intent extraction.
+  /// Turns before the current one sent to Gemini as context.
   static const int chatContextTurns = 3;
+
+  /// Chat messages kept on the phone; older ones are deleted.
+  static const int chatHistoryLimit = 100;
 }

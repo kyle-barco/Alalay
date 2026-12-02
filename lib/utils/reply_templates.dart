@@ -194,6 +194,47 @@ abstract final class ReplyTemplates {
   static const String laiError =
       'Pasensya na po, may problema. Pakisubukan po ulit.';
 
+  // ---- Lai online / offline ----
+  static const String offlineNeedInternet =
+      'Wala pong internet ngayon, kaya hindi ko pa po ito masagot. '
+      'Pindutin po ang Subukan ulit kapag may internet na.';
+  static const String aiFailed =
+      'Hindi ko po makuha ang sagot ngayon. Pindutin po ang Subukan ulit.';
+  static const String confirmClearChat =
+      'Buburahin ko po ang buong usapan natin. Tama po ba?';
+  static const String chatCleared = 'Nabura ko na po ang usapan.';
+
+  // ---- Lai answers from the phone (online or offline) ----
+  static String localTime(DateTime now) => 'Ngayon po ay ${clockPhrase(now)}.';
+  static String localDate(DateTime now) =>
+      'Ngayon po ay ${dayName(now)}, ${now.year}.';
+  static const String localHelp =
+      'Kaya ko pong tandaan kung saan ninyo inilagay ang mga gamit, at '
+      'ipaalala ang gamot at lakad. Itanong lang po, gaya ng '
+      '"Nasaan ang salamin ko?"';
+  static const String localGreeting =
+      'Mabuti po, salamat. Ano po ang maitutulong ko?';
+  static const String localThanks = 'Walang anuman po.';
+  static const String noRemindersToday =
+      'Wala na po kayong paalala ngayong araw.';
+  static const String noNextReminder = 'Wala pa po kayong susunod na paalala.';
+
+  /// "May 2 paalala pa po kayo ngayong araw: inom ng gamot, 3:00 ng hapon;
+  /// lakad, 5:00 ng hapon." Lists at most three, in one sentence.
+  static String remindersToday(List<Reminder> list) {
+    if (list.isEmpty) return noRemindersToday;
+    final items = list
+        .take(3)
+        .map((r) => '${r.title}, ${clockPhrase(r.dueAt)}')
+        .join('; ');
+    return 'May ${list.length} paalala pa po kayo ngayong araw: $items.';
+  }
+
+  static String nextReminder(Reminder? r) => r == null
+      ? noNextReminder
+      : 'Ang susunod po ay sa ${dayName(r.dueAt)}, ${clockPhrase(r.dueAt)}: '
+            '${r.title}.';
+
   // ---- Recall ----
   /// "Kaninang 8:15 ng umaga po, itinala ninyo. Ang salamin po ay nasa ..."
   /// plus an age note when the record is more than 3 days old.

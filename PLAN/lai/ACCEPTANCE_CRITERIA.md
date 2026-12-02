@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Approved (2026-11-27, offline layer built) |
-| **Last updated** | 2026-11-27 |
+| **Last updated** | 2026-12-02 |
 
 ## PRD requirements
 
@@ -26,6 +26,22 @@
 | CH-12 | Must | "Tandaan mo ...", "nasa ...", "Nasaan ...?", "Nakainom na ba ...?", "naka-lock" and "napatay" work in airplane mode | `lai_controller_test.dart` | ☑ |
 
 CH-06 and CH-10 AI layer implemented with offline rules fallback.
+
+## Addendum 2026-12-02 checks (not PRD rows; see PRD addendum)
+
+| Check | Evidence | Status |
+|---|---|---|
+| Gemini REST request: key in header only, roles, schema; 4xx/5xx/blocked throw | `gemini_client_test.dart` | ☑ |
+| Timeout, daily cap, bad JSON and unsafe replies (no "po", dose) return null; replies cut to 3 sentences | `gemini_service_test.dart` | ☑ |
+| Clock, date, reminders, help, greeting and thanks answered without Gemini, online or offline | `lai_controller_test.dart`, `name_mask_and_local_questions_test.dart` | ☑ |
+| Offline general question: "Subukan ulit"; after reconnecting, retry gets a Gemini answer with the earlier (offline) turns as context, no duplicate user bubble | `lai_controller_test.dart` | ☑ |
+| Rule answers while Gemini is unreachable carry the "Offline na sagot" tag; Gemini answers do not | `lai_controller_test.dart`, `lai_screen_test.dart` | ☑ |
+| One message at a time (second send ignored while busy) | `lai_controller_test.dart` | ☑ |
+| Chat survives a restart, newest 100 kept, cleared by Bagong usapan (after Oo) and Burahin lahat | `lai_controller_test.dart`, `chat_repository_test.dart` | ☑ |
+| Doses never stored in the chat | `chat_repository_test.dart`, `lai_controller_test.dart` | ☑ |
+| Names masked before Gemini, restored on the phone | `lai_controller_test.dart`, `name_mask_and_local_questions_test.dart` | ☑ |
+| Typed message, thinking bubble, offline tag and retry at 360×740 and 2.2× text, no overflow | `lai_screen_test.dart` | ☑ |
+| Online answer with a real key on a phone; airplane-mode switch and back | phone check | ☐ |
 
 ## User flows
 1. **Save:** tap mic → says "Tandaan mo, nasa mesa ang salamin ko" → sees "Narinig ko po: ..." and a repeat-back with Oo/Hindi → "Oo" → saved and spoken → caption and vibration.

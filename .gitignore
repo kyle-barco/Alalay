@@ -56,3 +56,6 @@ android/key.properties
 # Researcher exports
 *.csv
 
+
+# Gemini API key for --dart-define-from-file (never commit)
+secrets.json

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Approved (2026-11-30) |
 | **Requires** | PRD.md and ACCEPTANCE_CRITERIA.md at **Approved** before Phase 1 starts |
-| **Last updated** | 2026-11-30 |
+| **Last updated** | 2026-12-02 |
 
 ## Phase overview
 
@@ -15,6 +15,7 @@
 | 3 | Lai Controller Multi-turn & Everyday Questions Integration | Completed | 2 | CH-06, CH-10, CC-03, CC-04 |
 | 4 | Basahin Document Q&A Integration | Completed | 2 | BA-06, CC-05 |
 | 5 | DI Wiring, App Configuration & System Verification | Completed | 3, 4 | NF-14 |
+| 6 | Online/offline chat: Gemini REST, saved history, chat UX | Completed (phone check open) | 5 | CH-06, CH-10, CH-12, CC-04–CC-06, NF-02, NF-07 |
 
 ---
 
@@ -111,3 +112,22 @@
 - [x] 5.3 Update test fakes in `test/helpers/fakes.dart`.
 - [x] 5.4 Run `flutter analyze` (assert 0 issues) and `flutter test` (assert all passing).
 - [x] 5.5 Update `PLAN/lai/AI_HANDOFF.md` and `PLAN/README.md`.
+
+---
+
+## Phase 6: Online/offline chat (2026-12-02)
+
+**Objective:** Make Lai reach Gemini with the developer API key, keep working offline with answers from the phone, and keep the conversation across restarts and network changes. Replaces the Firebase path of phases 2 and 5.
+
+**Files:** `lib/services/ai/gemini_client.dart` (new), `lib/services/nlp/{name_mask,local_questions}.dart` (new), `lib/models/lai_message.dart` (new), `lib/repositories/chat_repository.dart` (new), `lib/services/ai/{ai_service,gemini_service,null_ai_service,ai_json_validator}.dart`, `lib/config/{prompts,app_config}.dart`, `lib/services/database/schema.dart`, `lib/controllers/{lai_controller,basahin_controller}.dart`, `lib/views/screens/lai/lai_screen.dart`, `lib/views/widgets/mic_bar.dart`, `lib/utils/{strings_fil,reply_templates}.dart`, `lib/{main,app}.dart`, `pubspec.yaml`, `.gitignore`, `secrets.example.json`.
+
+**Tasks:**
+- [x] 6.1 `HttpGeminiClient` (dart:io, key in `x-goog-api-key`), `GeminiAiService` on top of it; schemas as plain JSON; Firebase packages and init removed.
+- [x] 6.2 `AiService.reachable()`; everyday replies get the chat as multi-turn context; reply guard (po, no dose, ≤ 3 sentences).
+- [x] 6.3 `NameMask` used before every Gemini call in Lai and Basahin.
+- [x] 6.4 `LocalQuestions` answered from the clock and reminders, online or offline.
+- [x] 6.5 Schema v7 `chat_messages`, `LaiMessage` model, `ChatRepository` (newest 100, wiped with everything else).
+- [x] 6.6 Controller: busy guard, thinking flag, fallback tag, failed + retry, Bagong usapan, history load.
+- [x] 6.7 Screen: Online/Offline status, thinking bubble, offline tag, Subukan ulit, Mag-type row.
+- [x] 6.8 Tests: client, service, mask, local questions, repository, migration, controller, screen at 2.2×.
+- [ ] 6.9 Phone check with a real key (see AI_HANDOFF).

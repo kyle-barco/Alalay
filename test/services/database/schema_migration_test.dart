@@ -158,5 +158,8 @@ void main() {
 
     // v6: the look follows the phone until the senior picks one.
     expect(settings.themeMode, AppThemeMode.system);
+
+    // v7: the Lai chat table exists and starts empty.
+    expect(await v3.query(Schema.chatMessages), isEmpty);
   });
 }

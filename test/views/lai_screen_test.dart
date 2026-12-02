@@ -43,4 +43,33 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'typing offline shows Lai thinking, then an offline reply with retry',
+    (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(setupDone: true, textSize: 2.2),
+      );
+      await tester.tap(find.text(StringsFil.tabLai).last);
+      await tester.pumpAndSettle();
+      // No API key in tests, so Lai runs offline.
+      expect(find.text(StringsFil.laiStatusOffline), findsOneWidget);
+
+      await tester.tap(find.byTooltip(StringsFil.magType));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'Uulan ba bukas?');
+      await tester.tap(find.byTooltip(StringsFil.sendAnswer));
+      await tester.pump();
+      expect(find.text('${StringsFil.laiThinking}…'), findsOneWidget);
+
+      await settleUntil(tester, find.text(StringsFil.subukanUlit));
+      expect(find.text(ReplyTemplates.offlineNeedInternet), findsOneWidget);
+      expect(find.text(StringsFil.offlineAnswerTag), findsOneWidget);
+      expect(find.text(StringsFil.subukanUlit), findsOneWidget);
+      expect(find.text('${StringsFil.laiThinking}…'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

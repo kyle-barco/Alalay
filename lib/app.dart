@@ -15,6 +15,7 @@ import 'controllers/setup_controller.dart';
 import 'controllers/shell_controller.dart';
 import 'models/app_settings.dart';
 import 'repositories/ai_interaction_repository.dart';
+import 'repositories/chat_repository.dart';
 import 'repositories/family_repository.dart';
 import 'repositories/medicine_repository.dart';
 import 'repositories/memory_repository.dart';
@@ -141,6 +142,9 @@ class AlalayApp extends StatelessWidget {
         Provider<PracticeRepository>(
           create: (c) => PracticeRepository(c.read<AppDatabase>()),
         ),
+        Provider<ChatRepository>(
+          create: (c) => ChatRepository(c.read<AppDatabase>()),
+        ),
         Provider<FamilyRepository>(
           create: (c) => FamilyRepository(c.read<AppDatabase>()),
         ),
@@ -242,6 +246,7 @@ class AlalayApp extends StatelessWidget {
             memories: c.read<MemoryRepository>(),
             reminders: c.read<ReminderRepository>(),
             family: c.read<FamilyRepository>(),
+            chat: c.read<ChatRepository>(),
             settings: c.read<SettingsController>(),
             paalala: c.read<PaalalaController>(),
             permissions: c.read<PermissionService>(),
