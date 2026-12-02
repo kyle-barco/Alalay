@@ -8,6 +8,7 @@ import '../views/screens/kasaysayan/kasaysayan_screen.dart';
 import '../views/screens/library/memory_edit_screen.dart';
 import '../views/screens/pamilya/pamilya_screen.dart';
 import '../views/screens/paalala/paalala_screen.dart';
+import '../views/screens/pakinggan/pakinggan_screen.dart';
 import '../views/screens/sanayin/sanayin_screen.dart';
 import '../views/screens/settings/settings_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
@@ -28,6 +29,7 @@ abstract final class AppRoutes {
   static const String basahin = '/basahin';
   static const String paalala = '/paalala';
   static const String sanayin = '/sanayin';
+  static const String pakinggan = '/pakinggan';
   static const String pamilya = '/pamilya';
   static const String researcher = '/researcher';
   static const String settings = '/settings';
@@ -54,6 +56,7 @@ abstract final class AppRoutes {
         reminderId: route.arguments is int ? route.arguments as int : null,
       ),
       sanayin => const SanayinScreen(),
+      pakinggan => const PakingganScreen(),
       settings => const SettingsScreen(),
       kasaysayan => const KasaysayanScreen(),
       memoryEdit => MemoryEditScreen(memory: route.arguments! as Memory),
