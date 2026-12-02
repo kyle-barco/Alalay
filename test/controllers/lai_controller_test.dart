@@ -3,6 +3,8 @@ import 'package:alalay/controllers/paalala_controller.dart';
 import 'package:alalay/controllers/settings_controller.dart';
 import 'package:alalay/models/memory.dart';
 import 'package:alalay/models/parsed_intent.dart';
+import 'package:alalay/models/reminder.dart';
+import 'package:alalay/repositories/chat_repository.dart';
 import 'package:alalay/repositories/family_repository.dart';
 import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/memory_repository.dart';
@@ -32,6 +34,7 @@ void main() {
   late FakeCalls calls;
   late LaiController c;
   late FamilyRepository cFamily;
+  late ChatRepository chat;
   late SettingsController cSettings;
   late PaalalaController cPaalala;
   late FakePermissions cPermissions;
@@ -49,6 +52,7 @@ void main() {
     cFeedback = FakeFeedback();
     cPermissions = FakePermissions();
     cFamily = FamilyRepository(database);
+    chat = ChatRepository(database);
     final settingsRepo = SettingsRepository(database);
     cSettings = SettingsController(
       settingsRepo,
@@ -70,6 +74,7 @@ void main() {
       memories: memories,
       reminders: reminders,
       family: cFamily,
+      chat: chat,
       settings: cSettings,
       paalala: cPaalala,
       permissions: cPermissions,
@@ -225,7 +230,7 @@ void main() {
       expect(c.messages.last.kind, LaiMessageKind.ask);
       await c.confirm();
       expect(c.messages.last.kind, LaiMessageKind.saved);
-      expect(c.messages.last.saved?.item, contains('salamin'));
+      expect(c.messages.last.savedCategory, MemoryCategory.itemLocation);
       expect(c.lastMemory, isNotNull);
     },
   );
@@ -244,11 +249,12 @@ void main() {
     expect(c.caption, ReplyTemplates.notFound);
   });
 
-  test('the chat keeps at most 50 entries', () async {
-    for (var i = 0; i < 30; i++) {
+  test('the chat keeps at most 100 entries, also on disk', () async {
+    for (var i = 0; i < 60; i++) {
       await c.handle('Nasaan ang susi ko?');
     }
-    expect(c.messages, hasLength(50));
+    expect(c.messages, hasLength(100));
+    expect(await chat.recent(limit: 500), hasLength(100));
   });
 
   LaiController createLaiWithAi(FakeAiService fakeAi) {
@@ -256,6 +262,7 @@ void main() {
       memories: memories,
       reminders: reminders,
       family: cFamily,
+      chat: chat,
       settings: cSettings,
       paalala: cPaalala,
       permissions: cPermissions,
@@ -337,7 +344,7 @@ void main() {
 
       final laiWithAi = createLaiWithAi(fakeAi);
 
-      // When AI phraseEverydayReply fails or throws, controller falls back to ReplyTemplates.needInternet
+      // When phraseEverydayReply fails, Lai says so and offers a retry.
       fakeAi.shouldThrow = false;
       fakeAi.nextIntent = const ParsedIntent(
         intent: IntentType.everydayQuestion,
@@ -348,7 +355,139 @@ void main() {
           null; // AI returns null (offline / failed to phrase)
 
       await laiWithAi.handle('Uulan ba ngayon?');
-      expect(laiWithAi.caption, ReplyTemplates.needInternet);
+      expect(laiWithAi.caption, ReplyTemplates.aiFailed);
+      expect(laiWithAi.messages.last.failed, isTrue);
     },
   );
+
+  group('online and offline', () {
+    test('the phone answers the time without Gemini, even offline', () async {
+      final fakeAi = FakeAiService()..online = false;
+      final lai = createLaiWithAi(fakeAi);
+      await lai.handle('Anong oras na po?');
+      expect(lai.caption, ReplyTemplates.localTime(clock.now()));
+      expect(fakeAi.intentCalls, 0);
+      expect(lai.messages.last.fallback, isFalse);
+    });
+
+    test("today's reminders are read from the phone", () async {
+      await reminders.insert(
+        Reminder(
+          type: ReminderType.appointment,
+          title: 'magpa-check-up',
+          dueAt: DateTime(2026, 11, 23, 15),
+        ),
+      );
+      await c.handle('Ano ang paalala ko ngayon?');
+      expect(c.caption, contains('magpa-check-up'));
+    });
+
+    test('offline rules answer and the reply is tagged as offline', () async {
+      final fakeAi = FakeAiService()..online = false;
+      final lai = createLaiWithAi(fakeAi);
+      await lai.handle('Nasaan ang susi ko?');
+      expect(lai.caption, ReplyTemplates.notFound);
+      expect(lai.messages.last.fallback, isTrue);
+      expect(lai.online, isFalse);
+      expect(fakeAi.intentCalls, 0);
+    });
+
+    test('online answers from Gemini are not tagged', () async {
+      final fakeAi = FakeAiService()
+        ..nextIntent = const ParsedIntent(
+          intent: IntentType.everydayQuestion,
+          originalText: 'Uulan ba bukas?',
+          path: IntentPath.ai,
+        )
+        ..nextEverydayReply = 'Hindi ko po alam ang panahon bukas.';
+      final lai = createLaiWithAi(fakeAi);
+      await lai.handle('Uulan ba bukas?');
+      expect(lai.online, isTrue);
+      expect(lai.messages.last.fallback, isFalse);
+      expect(lai.messages.last.failed, isFalse);
+    });
+
+    test('an offline question can be retried once online, with the chat as context', () async {
+      final fakeAi = FakeAiService()..online = false;
+      final lai = createLaiWithAi(fakeAi);
+      await lai.handle('Nasaan ang susi ko?');
+      await lai.handle('Uulan ba bukas?');
+      final failed = lai.messages.last;
+      expect(failed.text, ReplyTemplates.offlineNeedInternet);
+      expect(failed.failed, isTrue);
+
+      // The connection comes back.
+      fakeAi
+        ..online = true
+        ..nextIntent = const ParsedIntent(
+          intent: IntentType.everydayQuestion,
+          originalText: 'Uulan ba bukas?',
+          path: IntentPath.ai,
+        )
+        ..nextEverydayReply = 'Hindi ko po alam ang panahon bukas.';
+      await lai.retry(failed);
+
+      expect(lai.caption, 'Hindi ko po alam ang panahon bukas.');
+      expect(lai.messages.where((m) => m.isUser), hasLength(2));
+      expect(lai.messages.any((m) => m.failed), isFalse);
+      expect(fakeAi.lastEverydayQuestion, 'Uulan ba bukas?');
+      expect(
+        fakeAi.lastEverydayHistory?.map((t) => t.text),
+        contains('Nasaan ang susi ko?'),
+      );
+    });
+
+    test('a second message while Lai is answering is ignored', () async {
+      final first = c.handle('Nasaan ang susi ko?');
+      final second = c.handle('Nasaan ang salamin ko?');
+      await Future.wait([first, second]);
+      expect(c.messages.where((m) => m.isUser), hasLength(1));
+      expect(c.busy, isFalse);
+    });
+
+    test('the chat survives a restart, oldest first', () async {
+      await c.handle('Nasaan ang susi ko?');
+      final restarted = createLaiWithAi(FakeAiService()..online = false);
+      await restarted.handle('Salamat po');
+      expect(restarted.messages.map((m) => m.text), [
+        'Nasaan ang susi ko?',
+        ReplyTemplates.notFound,
+        'Salamat po',
+        ReplyTemplates.localThanks,
+      ]);
+    });
+
+    test('Bagong usapan clears the chat only after Oo', () async {
+      await c.handle('Nasaan ang susi ko?');
+      await c.askClearChat();
+      expect(await chat.recent(), isNotEmpty);
+      await c.confirm();
+      expect(c.messages.single.text, ReplyTemplates.chatCleared);
+      expect(await chat.recent(), hasLength(1));
+    });
+
+    test('names are masked for Gemini and kept on the phone', () async {
+      await cSettings.update((s) => s.copyWith(seniorName: 'Lola Rosa'));
+      final fakeAi = FakeAiService()
+        ..nextIntent = const ParsedIntent(
+          intent: IntentType.savePersonalInfo,
+          item: 'anak ko',
+          content: 'si [PANGALAN1]',
+          originalText: 'Tandaan mo, ang anak ko ay si [PANGALAN1]',
+          path: IntentPath.ai,
+        );
+      final lai = createLaiWithAi(fakeAi);
+      await lai.handle('Tandaan mo, ang anak ko ay si Rosa');
+      expect(fakeAi.lastIntentRequest?.transcript, isNot(contains('Rosa')));
+      expect(fakeAi.lastIntentRequest?.transcript, contains('[PANGALAN1]'));
+      await lai.confirm();
+      expect((await memories.listActive()).single.content, contains('Rosa'));
+    });
+
+    test('a spoken dose never reaches the chat history', () async {
+      await c.handle('Nakainom na ako ng 2 tableta');
+      final stored = await chat.recent();
+      expect(stored.first.text, isNot(contains('2 tableta')));
+    });
+  });
 }

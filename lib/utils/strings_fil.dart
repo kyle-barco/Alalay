@@ -525,7 +525,14 @@ abstract final class StringsFil {
 
   // Redesign (assets/design-reference)
   static const String speakingAloud = 'Binabasa nang malakas';
-  static const String laiStatus = 'Nakahanda · Filipino';
+  static const String laiStatusOnline = 'Online · Filipino';
+  static const String laiStatusOffline = 'Offline · Filipino';
+  static const String offlineAnswerTag = 'Offline na sagot';
+  static const String subukanUlit = 'Subukan ulit';
+  static const String laiThinking = 'Nag-iisip po si Lai';
+  static const String typeMessageHint = 'Mag-type dito';
+  static const String magType = 'Mag-type';
+  static const String bagongUsapan = 'Bagong usapan';
   static const String laiGuardNote =
       'Hindi ako nagbibigay ng diagnosis o payo sa gamot.';
   static const String taposNa = 'Tapos na';

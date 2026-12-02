@@ -22,6 +22,23 @@ abstract final class AiJsonValidator {
     return text.trim();
   }
 
+  /// Checks a Call 3 everyday reply before it is spoken: null when it is
+  /// empty, has no "po" or names a dose; otherwise at most three sentences,
+  /// with markdown marks removed because it is read aloud.
+  static String? reply(String? raw) {
+    final text = (raw ?? '')
+        .replaceAll(RegExp(r'[*_#`]'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.isEmpty || dosePattern.hasMatch(text)) return null;
+    if (!RegExp(r'\b(po|opo)\b', caseSensitive: false).hasMatch(text)) {
+      return null;
+    }
+    final sentences = RegExp(r'[^.!?]+[.!?]*').allMatches(text).toList();
+    if (sentences.length <= 3) return text;
+    return sentences.take(3).map((m) => m.group(0)!.trim()).join(' ');
+  }
+
   /// Parses and validates Call 1 (intent extraction).
   static ParsedIntent intent(String? rawJson, {required DateTime now}) {
     if (rawJson == null || rawJson.trim().isEmpty) {

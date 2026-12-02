@@ -7,7 +7,7 @@
 | **PRD IDs** | CH-01–CH-12, CC-03, CC-04, CC-05 (BA-06 is a later step; see Scope) |
 | **Sprint / phase** | 3 |
 | **Code name** | `lai` (`LaiController`, `/lai`) |
-| **Last updated** | 2026-11-27 |
+| **Last updated** | 2026-12-02 (online/offline chat addendum) |
 
 ## Overview
 The senior taps one button on the Lai screen, speaks, and Lai saves, recalls, reminds or answers in short Filipino replies with "po". The offline rules path comes first and covers the core phrases; Gemini sits on top of it later. "Magsalita" on Home opens it (HO-01).
@@ -48,7 +48,7 @@ The senior (primary). The researcher reads `ai_interactions` logs later (RE-xx, 
 **Out:** Pakinggan caption mode (CH-13), the Pamilya tab, doses anywhere, and BA-06 until the AI layer exists. Doses are never stored.
 
 ## Dependencies and constraints
-- Online path blocked until `google-services.json` and `firebase_options.dart` exist (CLAUDE.md). Do not call Firebase before then.
+- Online path uses the Gemini REST API with a developer key passed at build time (`--dart-define-from-file=secrets.json`, gitignored). No key means offline rules only. Firebase is no longer used.
 - Lai is never PIN-locked (CLAUDE.md privacy rule 4).
 - Mask names as `[PANGALAN]` before any AI call. No audio is stored.
 - `CALL_PHONE` is not held, so urgent calls open the dialer through `CallService` only.
@@ -62,4 +62,12 @@ Reuse: [parsed_intent.dart](../../lib/models/parsed_intent.dart), [offline_inten
 
 ## Open questions
 1. Confirm the CC-03 versus "Level 2a" decision above. Owner: user. It blocks the controller's confirm flow.
-2. Who configures the Firebase project and App Check? Owner: user. It blocks the AI layer only.
+2. ~~Who configures the Firebase project and App Check?~~ Resolved 2026-12-02: Gemini REST with an API key instead (user decision). Firebase AI Logic + App Check stays the hardening path before a public release.
+
+## Addendum 2026-12-02: online/offline chat
+Approved by the user with the plan on 2026-12-02 (decisions: REST + API key, chat saved in the encrypted DB, offline answers from rules + local data, a text box).
+
+**In:** Gemini over REST; the chat history saved in `chat_messages` (newest 100, cleared by "Burahin lahat" and "Bagong usapan" after Oo); a "Nag-iisip po" bubble; one message at a time; "Subukan ulit" on replies Lai could not give; an "Offline na sagot" tag on rule answers given while Gemini was wanted but unreachable; an Online/Offline header status; typed messages; name masking before every Gemini call (Lai and Basahin); clock, date, today's and next reminder, help, greeting and thanks answered from the phone online or offline.
+
+- ASSUMPTION: Saving the chat is allowed by CC-06 and NF-09 because it stays in the encrypted database on the phone and has doses blanked out. The old in-memory-only choice is replaced.
+- ASSUMPTION: CH-10's offline wording ("the app says internet is needed") is kept for general questions; the reply now also offers "Subukan ulit", which asks Gemini again once online.
