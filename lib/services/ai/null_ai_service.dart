@@ -14,6 +14,9 @@ class NullAiService implements AiService {
   Future<bool> reachable() async => false;
 
   @override
+  AiFailure? get lastFailure => AiFailure.notConfigured;
+
+  @override
   Future<ParsedIntent?> extractIntent(IntentRequest req) async => null;
 
   @override

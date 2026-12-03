@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import '../../config/app_config.dart';
 import '../../config/prompts.dart';
@@ -42,8 +43,28 @@ class GeminiAiService implements AiService {
   final DailyAiCountQuery? _countCallsToday;
   final bool _testMode;
 
+  AiFailure? _lastFailure;
+
+  @override
+  AiFailure? get lastFailure => _lastFailure;
+
   @override
   Future<bool> reachable() => _client.reachable();
+
+  static AiFailure _classify(Object e) {
+    if (e is TimeoutException) return AiFailure.timeout;
+    if (e is GeminiHttpException) {
+      if (e.statusCode == 401 ||
+          e.statusCode == 403 ||
+          e.reason == 'API_KEY_INVALID') {
+        return AiFailure.rejected;
+      }
+      return e.statusCode == 429 ? AiFailure.limited : AiFailure.failed;
+    }
+    // SocketException, HandshakeException, dropped connections.
+    if (e is IOException) return AiFailure.offline;
+    return AiFailure.failed;
+  }
 
   @override
   Future<ParsedIntent?> extractIntent(IntentRequest req) => _call(
@@ -112,12 +133,14 @@ class GeminiAiService implements AiService {
       AppLogger.warn(
         'Daily AI cap reached (${AppConfig.dailyAiRequestCap}). Falling back to offline rules.',
       );
+      _lastFailure = AiFailure.limited;
       return null;
     }
     final sw = Stopwatch()..start();
     try {
       final text = await request().timeout(AppConfig.aiTimeout);
       final parsed = parse(text);
+      _lastFailure = null;
       await _onLog?.call(
         task: task,
         path: AiPath.ai,
@@ -130,7 +153,9 @@ class GeminiAiService implements AiService {
       );
       return parsed;
     } catch (e, st) {
-      AppLogger.error('AI ${task.name} failed: $e', e, st);
+      final failure = _lastFailure = _classify(e);
+      // A 403 usually means the key is restricted (Android app / IP) in Google Cloud.
+      AppLogger.error('AI ${task.name} failed (${failure.name}): $e', e, st);
       await _onLog?.call(
         task: task,
         path: AiPath.ai,

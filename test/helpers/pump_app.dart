@@ -1,5 +1,6 @@
 import 'package:alalay/app.dart';
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/services/ai/ai_service.dart';
 import 'package:alalay/services/clock.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,7 @@ Future<TestDevices> pumpAlalay(
   required AppSettings settings,
   Size size = const Size(360, 740),
   TestDevices? devices,
+  AiService? ai,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -66,6 +68,7 @@ Future<TestDevices> pumpAlalay(
       lock: d.lock,
       calls: d.calls,
       notifications: d.notifications,
+      ai: ai,
     ),
   );
   await tester.pump();

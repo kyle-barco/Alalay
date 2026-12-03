@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/home_controller.dart';
+import '../../../controllers/lai_controller.dart';
 import '../../../controllers/library_controller.dart';
 import '../../../controllers/paalala_controller.dart';
 import '../../../controllers/profile_controller.dart';
@@ -62,6 +63,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       context.read<LibraryController>().relock();
     } else if (state == AppLifecycleState.resumed) {
       _syncReminders();
+      // Wi-Fi or data may have changed while the app was away.
+      if (_shown == AppTab.lai) _onEnter(AppTab.lai);
     }
   }
 
@@ -83,6 +86,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       case AppTab.profile:
         context.read<ProfileController>().load();
       case AppTab.lai:
+        context.read<LaiController>().refreshStatus();
       case AppTab.features:
         break;
     }

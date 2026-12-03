@@ -8,6 +8,7 @@ import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/services/ai/ai_service.dart';
 import 'package:alalay/services/ai/gemini_client.dart';
+import 'package:alalay/services/ai/local_llm_service.dart';
 import 'package:alalay/services/call_service.dart';
 import 'package:alalay/services/camera_guidance.dart';
 import 'package:alalay/services/camera_service.dart';
@@ -320,6 +321,55 @@ class FakePermissions extends PermissionService {
   }
 }
 
+/// Fake on-device model: settable answer, records what it was asked.
+class FakeLocalLlm implements LocalLlmService {
+  FakeLocalLlm({this.isAvailable = true, this.isInstalled = true});
+
+  bool isAvailable;
+  bool isInstalled;
+  String? nextReply;
+  bool downloadResult = true;
+  bool shouldThrow = false;
+  final List<String> questions = [];
+  int downloads = 0;
+  int removals = 0;
+  int cancels = 0;
+
+  @override
+  bool get available => isAvailable;
+
+  @override
+  Future<bool> installed() async => isInstalled;
+
+  @override
+  Future<bool> download({void Function(double progress)? onProgress}) async {
+    downloads++;
+    onProgress?.call(0.5);
+    if (shouldThrow) throw Exception('download failed');
+    isInstalled = downloadResult;
+    return downloadResult;
+  }
+
+  @override
+  void cancelDownload() => cancels++;
+
+  @override
+  Future<void> remove() async {
+    removals++;
+    isInstalled = false;
+  }
+
+  @override
+  Future<String?> reply(
+    String question, {
+    List<GeminiTurn> history = const [],
+  }) async {
+    questions.add(question);
+    if (shouldThrow) throw Exception('model failed');
+    return nextReply;
+  }
+}
+
 /// Fake AI service for testing intent extraction, multi-turn, and document Q&A.
 class FakeAiService implements AiService {
   /// What [reachable] answers: false acts like airplane mode.
@@ -335,6 +385,12 @@ class FakeAiService implements AiService {
   int intentCalls = 0;
   bool shouldThrow = false;
 
+  /// Forces a failure reason; otherwise [online] false means [AiFailure.offline].
+  AiFailure? failure;
+
+  @override
+  AiFailure? get lastFailure => failure ?? (online ? null : AiFailure.offline);
+
   @override
   Future<bool> reachable() async => online;
 
@@ -343,7 +399,7 @@ class FakeAiService implements AiService {
     intentCalls++;
     lastIntentRequest = req;
     if (shouldThrow) throw Exception('AI error');
-    return nextIntent;
+    return lastFailure == null ? nextIntent : null;
   }
 
   @override
@@ -365,6 +421,6 @@ class FakeAiService implements AiService {
     lastEverydayQuestion = question;
     lastEverydayHistory = history;
     if (shouldThrow) throw Exception('AI error');
-    return nextEverydayReply;
+    return lastFailure == null ? nextEverydayReply : null;
   }
 }

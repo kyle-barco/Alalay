@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-02) |
 | **Tier** | L |
 | **PRD IDs** | CH-10, CH-11, CH-12, CC-04, CC-05, CC-06, NF-01, NF-09 |
 | **Sprint / phase** | 3 (extends Lai) |

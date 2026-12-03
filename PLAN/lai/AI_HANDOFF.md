@@ -17,7 +17,7 @@
 
 ## Decisions
 - 2026-12-02 (user): Gemini via REST with the developer API key from `--dart-define-from-file=secrets.json`; chat saved in the encrypted DB; offline = rules + local data (no on-device model); add a text box. Plan approval counts as PRD/AC approval for the addendum.
-- Connectivity is checked by a 2 s DNS lookup of the Gemini host (`reachable()`), with no new package. Airplane mode fails at once, so offline turns do not wait for the 8 s timeout.
+- (Changed 2026-12-03, see [../2026-12-03-lai-online-fix.md](../2026-12-03-lai-online-fix.md).) The real Gemini request decides online or offline each turn; `AiService.lastFailure` gives the reason. `reachable()` (DNS, 5 s) only drives the header, refreshed on opening the Lai tab and on app resume. No new package.
 - "Offline na sagot" tags only answers from the rules while online AI is switched on but Gemini could not be used. Safety and local answers are never tagged.
 - `LaiMessage` stores the saved memory's category, not the memory. "Mali" after a restart says nothing was found (no `_lastMemory`).
 - The decorative volume disc in the Lai header is now "Bagong usapan" (refresh glyph); there is no trash glyph in the design set.

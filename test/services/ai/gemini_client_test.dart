@@ -104,6 +104,31 @@ void main() {
     });
   }
 
+  test('an invalid key reports Google\'s reason code, not the body', () async {
+    status = 400;
+    reply = jsonEncode({
+      'error': {
+        'message': 'API key not valid: test-key',
+        'status': 'INVALID_ARGUMENT',
+        'details': [
+          {'reason': 'API_KEY_INVALID'},
+        ],
+      },
+    });
+    await expectLater(
+      client.generate(
+        system: 'S',
+        turns: const [GeminiTurn(fromUser: true, text: 'Q')],
+      ),
+      throwsA(
+        isA<GeminiHttpException>()
+            .having((e) => e.statusCode, 'status', 400)
+            .having((e) => e.reason, 'reason', 'API_KEY_INVALID')
+            .having((e) => e.message, 'message', isNot(contains('test-key'))),
+      ),
+    );
+  });
+
   test('a blocked prompt (no candidates) throws', () {
     expect(
       () => HttpGeminiClient.replyText('{"promptFeedback": {}}'),

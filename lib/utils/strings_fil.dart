@@ -273,6 +273,19 @@ abstract final class StringsFil {
   static const String settingsOnlineAi = 'Gamitin ang online AI';
   static const String settingsOnlineAiHint =
       'Kapag naka-off, sa telepono lang gagana si Lai at Basahin.';
+  static const String offlineModelTitle = 'Offline na Lai';
+  static const String offlineModelHint =
+      'I-download nang isang beses para masagot ni Lai ang mga tanong kahit '
+      'walang internet. Mas mabuting Wi-Fi ang gamitin.';
+  static String offlineModelSize(int megabytes) => 'Mga $megabytes MB';
+  static const String offlineModelDownload = 'I-download';
+  static const String offlineModelCancel = 'Ihinto';
+  static const String offlineModelReady = 'Handa na po';
+  static const String offlineModelRemove = 'Burahin ang model';
+  static const String offlineModelRemoveQuestion =
+      'Buburahin ko po ang offline na Lai sa telepono. Tama po ba?';
+  static const String offlineModelFailed =
+      'Hindi po natapos ang pag-download. Subukan po ulit.';
   static const String settingsPractice = 'Oras ng pagsasanay';
   static const String settingsFamilyPhone = 'Numero ng kapamilya';
   static const String settingsPrivacy = 'Kasunduan at Privacy';
@@ -527,6 +540,7 @@ abstract final class StringsFil {
   static const String speakingAloud = 'Binabasa nang malakas';
   static const String laiStatusOnline = 'Online · Filipino';
   static const String laiStatusOffline = 'Offline · Filipino';
+  static const String laiStatusNoAi = 'Walang online AI · Filipino';
   static const String offlineAnswerTag = 'Offline na sagot';
   static const String subukanUlit = 'Subukan ulit';
   static const String laiThinking = 'Nag-iisip po si Lai';

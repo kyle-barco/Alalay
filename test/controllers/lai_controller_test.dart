@@ -10,6 +10,7 @@ import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/memory_repository.dart';
 import 'package:alalay/repositories/reminder_repository.dart';
 import 'package:alalay/repositories/settings_repository.dart';
+import 'package:alalay/services/ai/ai_service.dart';
 import 'package:alalay/services/call_service.dart';
 import 'package:alalay/services/clock.dart';
 import 'package:alalay/services/database/app_database.dart';
@@ -389,8 +390,46 @@ void main() {
       expect(lai.caption, ReplyTemplates.notFound);
       expect(lai.messages.last.fallback, isTrue);
       expect(lai.online, isFalse);
-      expect(fakeAi.intentCalls, 0);
     });
+
+    test(
+      'the real request decides: a failed DNS check does not block Gemini',
+      () async {
+        final fakeAi = FakeAiService()
+          ..nextIntent = const ParsedIntent(
+            intent: IntentType.everydayQuestion,
+            originalText: 'Uulan ba bukas?',
+            path: IntentPath.ai,
+          )
+          ..nextEverydayReply = 'Hindi ko po alam ang panahon bukas.';
+        final lai = createLaiWithAi(fakeAi);
+        await lai.refreshStatus();
+        await lai.handle('Uulan ba bukas?');
+        expect(fakeAi.intentCalls, 1);
+        expect(lai.caption, 'Hindi ko po alam ang panahon bukas.');
+        expect(lai.online, isTrue);
+      },
+    );
+
+    test(
+      'each failure gets its own reply, and a rejected key is not "offline"',
+      () async {
+        final expected = {
+          AiFailure.timeout: ReplyTemplates.aiSlow,
+          AiFailure.notConfigured: ReplyTemplates.aiNotConfigured,
+          AiFailure.rejected: ReplyTemplates.aiKeyProblem,
+          AiFailure.limited: ReplyTemplates.aiBusy,
+        };
+        for (final entry in expected.entries) {
+          final fakeAi = FakeAiService()..failure = entry.key;
+          final lai = createLaiWithAi(fakeAi);
+          await lai.handle('Uulan ba bukas?');
+          expect(lai.caption, entry.value, reason: entry.key.name);
+          expect(lai.messages.last.failed, isTrue);
+          expect(lai.online, entry.key.serverReached, reason: entry.key.name);
+        }
+      },
+    );
 
     test('online answers from Gemini are not tagged', () async {
       final fakeAi = FakeAiService()
@@ -488,6 +527,90 @@ void main() {
       await c.handle('Nakainom na ako ng 2 tableta');
       final stored = await chat.recent();
       expect(stored.first.text, isNot(contains('2 tableta')));
+    });
+  });
+
+  group('offline model on the phone (CH-10)', () {
+    late FakeAiService fakeAi;
+    late FakeLocalLlm model;
+    late LaiController lai;
+
+    setUp(() {
+      fakeAi = FakeAiService()..online = false;
+      model = FakeLocalLlm()
+        ..nextReply = 'Mainit po ang tag-init sa Pilipinas.';
+      lai = LaiController(
+        memories: memories,
+        reminders: reminders,
+        family: cFamily,
+        chat: chat,
+        settings: cSettings,
+        paalala: cPaalala,
+        permissions: cPermissions,
+        speech: speech,
+        calls: calls,
+        safety: const SafetyRules(),
+        parser: const OfflineIntentParser(DateParser()),
+        clock: clock,
+        tts: tts,
+        feedback: cFeedback,
+        ai: fakeAi,
+        local: model,
+      );
+    });
+
+    test(
+      'an everyday question offline is answered by the model, tagged',
+      () async {
+        await lai.handle('Uulan ba bukas?');
+        expect(lai.caption, 'Mainit po ang tag-init sa Pilipinas.');
+        expect(lai.messages.last.fallback, isTrue);
+        expect(lai.messages.last.failed, isFalse);
+        expect(model.questions, ['Uulan ba bukas?']);
+      },
+    );
+
+    test('with online AI switched off the model still answers', () async {
+      await cSettings.setOnlineAi(false);
+      await lai.handle('Uulan ba bukas?');
+      expect(lai.caption, 'Mainit po ang tag-init sa Pilipinas.');
+    });
+
+    test('Gemini failing (not offline) falls back to the model', () async {
+      fakeAi
+        ..online = true
+        ..failure = AiFailure.failed;
+      await lai.handle('Uulan ba bukas?');
+      expect(lai.caption, 'Mainit po ang tag-init sa Pilipinas.');
+    });
+
+    test(
+      'no usable model answer keeps the old internet-needed reply',
+      () async {
+        model.nextReply = null;
+        await lai.handle('Uulan ba bukas?');
+        expect(lai.messages.last.text, ReplyTemplates.offlineNeedInternet);
+        expect(lai.messages.last.failed, isTrue);
+      },
+    );
+
+    test('a model that throws keeps the old reply', () async {
+      model.shouldThrow = true;
+      await lai.handle('Uulan ba bukas?');
+      expect(lai.messages.last.text, ReplyTemplates.offlineNeedInternet);
+    });
+
+    test('urgent and medical words never reach the model', () async {
+      await lai.handle('Masakit ang dibdib ko');
+      await lai.handle('Ilang tableta ng Losartan ang iinumin ko?');
+      expect(model.questions, isEmpty);
+    });
+
+    test('save, recall and time stay on the rules', () async {
+      await lai.handle('Tandaan mo, nasa mesa ang salamin ko');
+      await lai.handle('Nasaan ang susi ko?');
+      await lai.handle('Anong oras na po?');
+      expect(model.questions, isEmpty);
     });
   });
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:alalay/config/app_config.dart';
 import 'package:alalay/config/prompts.dart';
 import 'package:alalay/models/ai_interaction.dart';
 import 'package:alalay/models/parsed_intent.dart';
 import 'package:alalay/services/ai/ai_json_validator.dart';
+import 'package:alalay/services/ai/ai_service.dart';
 import 'package:alalay/services/ai/gemini_client.dart';
 import 'package:alalay/services/ai/gemini_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,11 +87,34 @@ void main() {
     expect(await ai.phraseEverydayReply('Uulan ba?'), isNull);
   });
 
+  test('failures are classified and cleared by the next success', () async {
+    final cases = <Object, AiFailure>{
+      const SocketException('no route'): AiFailure.offline,
+      TimeoutException('slow'): AiFailure.timeout,
+      GeminiHttpException(403, 'PERMISSION_DENIED'): AiFailure.rejected,
+      GeminiHttpException(400, 'API_KEY_INVALID'): AiFailure.rejected,
+      GeminiHttpException(429, null): AiFailure.limited,
+      GeminiHttpException(503, null): AiFailure.failed,
+      const FormatException('bad'): AiFailure.failed,
+    };
+    for (final c in cases.entries) {
+      client.error = c.key;
+      expect(await ai.phraseEverydayReply('Uulan ba?'), isNull);
+      expect(ai.lastFailure, c.value, reason: '${c.key}');
+    }
+    client
+      ..error = null
+      ..next = 'Opo.';
+    expect(await ai.phraseEverydayReply('Uulan ba?'), 'Opo.');
+    expect(ai.lastFailure, isNull);
+  });
+
   test('the daily cap stops calls before they are sent', () async {
     callsToday = AppConfig.dailyAiRequestCap;
     client.next = 'Opo.';
     expect(await ai.phraseEverydayReply('Uulan ba?'), isNull);
     expect(client.turns, isNull);
+    expect(ai.lastFailure, AiFailure.limited);
   });
 
   // testWidgets runs on fake time, so the 8 s timeout passes at once.

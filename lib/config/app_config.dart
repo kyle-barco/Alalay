@@ -21,6 +21,10 @@ abstract final class AppConfig {
   /// Every Gemini call gives up after this and falls back to offline rules.
   static const Duration aiTimeout = Duration(seconds: 8);
 
+  /// Time allowed to open the connection (and for the DNS status check),
+  /// so a dead network fails fast instead of using the whole [aiTimeout].
+  static const Duration aiConnectTimeout = Duration(seconds: 5);
+
   /// Maximum Gemini requests per day on one phone (cost and abuse limit).
   static const int dailyAiRequestCap = 60;
 
@@ -35,4 +39,16 @@ abstract final class AppConfig {
 
   /// Chat messages kept on the phone; older ones are deleted.
   static const int chatHistoryLimit = 100;
+
+  /// Where the offline Lai model (a Gemma `.litertlm` file) is downloaded
+  /// from, its SHA-256 (hex) and its size in bytes, from secrets.json. Empty
+  /// URL or checksum means no offline model: the Settings row is hidden.
+  static const String localModelUrl = String.fromEnvironment('LOCAL_MODEL_URL');
+  static const String localModelSha256 = String.fromEnvironment(
+    'LOCAL_MODEL_SHA256',
+  );
+  static const int localModelBytes = int.fromEnvironment('LOCAL_MODEL_BYTES');
+
+  /// The on-device model gives up after this and Lai says internet is needed.
+  static const Duration localAiTimeout = Duration(seconds: 15);
 }
