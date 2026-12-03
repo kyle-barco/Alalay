@@ -444,6 +444,10 @@ abstract final class ReplyTemplates {
       ? 'Ano po ang naitala ninyong usapan?'
       : 'Ano po ang naitala ninyo tungkol sa $item?';
 
+  static const String scamWarning =
+      'Mag-ingat po. May nakita pong posibleng scam sa mensaheng ito. '
+      'Huwag po ibigay ang inyong PIN o OTP.';
+
   static String _withNasa(String place) {
     final lower = place.toLowerCase();
     if (lower.startsWith('nasa ') || lower.startsWith('sa ')) {

@@ -620,4 +620,12 @@ abstract final class StringsFil {
       'Wala pa pong naisulat na usapan.';
   static const String pakingganDoseBlocked =
       'Hindi po puwedeng i-save ang usapan na may dose ng gamot.';
+
+  // Scam & Fraud Shield (BA-11).
+  static const String scamWarningTitle = 'Babala: Posibleng Scam';
+  static const String scamWarningBody =
+      'May nakita pong kahina-hinalang mensahe (PIN/OTP, link, o premyo). '
+      'Huwag po ibigay ang inyong impormasyon.';
+  static const String scamDismiss = 'Huwag basahin';
+  static const String scamProceed = 'Basahin pa rin';
 }

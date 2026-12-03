@@ -1,3 +1,4 @@
+import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/controllers/basahin_controller.dart';
 import 'package:alalay/controllers/paalala_controller.dart';
 import 'package:alalay/controllers/settings_controller.dart';
@@ -180,10 +181,13 @@ void main() {
     test('a gallery screenshot is read like a photo', () async {
       await c.start();
       camera.galleryPath = '/cache/screenshot.png';
-      ocr.queue.add(docOf(['Your OTP is 123456. Do not share.']));
+      ocr.queue.add(docOf(['Your appointment is tomorrow at 9 AM.']));
       await c.pickFromGallery();
       expect(ocr.deletedPaths, ['/cache/screenshot.png']);
-      expect(tts.spoken, contains('Your OTP is 123456. Do not share.'));
+      expect(
+        tts.spoken,
+        contains('Your appointment is tomorrow at 9 AM.'),
+      );
     });
 
     test('Mas mabagal reads again slower; Tigil stops', () async {
@@ -548,6 +552,58 @@ void main() {
         expect(tts.spoken, contains(ReplyTemplates.askNotFoundOffline));
       },
     );
+  });
+
+  group('Scam & Fraud Shield (BA-11)', () {
+    test('flags scam document before reading aloud', () async {
+      final scamDoc = ScannedDocument(
+        lines: [
+          TextLine(
+            text: 'Nanalo ka ng P50,000! Ibigay ang OTP sa http://bit.ly/win',
+            top: 0,
+            left: 0,
+          ),
+        ],
+        capturedAt: DateTime(2026, 12, 3),
+      );
+
+      await c.showDocument(scamDoc);
+
+      expect(c.isScamFlagged, isTrue);
+      expect(c.reading, isFalse);
+      expect(tts.spoken, [ReplyTemplates.scamWarning]);
+    });
+
+    test('proceedReadingFlagged clears flag and reads document', () async {
+      final scamDoc = ScannedDocument(
+        lines: [
+          TextLine(text: 'Ibigay ang iyong OTP ngayon.', top: 0, left: 0),
+        ],
+        capturedAt: DateTime(2026, 12, 3),
+      );
+
+      await c.showDocument(scamDoc);
+      tts.spoken.clear();
+
+      await c.proceedReadingFlagged();
+
+      expect(c.isScamFlagged, isFalse);
+      expect(tts.spoken, contains('Ibigay ang iyong OTP ngayon.'));
+    });
+
+    test('dismissScamWarning returns to aiming phase', () async {
+      final scamDoc = ScannedDocument(
+        lines: [
+          TextLine(text: 'Ibigay ang iyong PIN.', top: 0, left: 0),
+        ],
+        capturedAt: DateTime(2026, 12, 3),
+      );
+
+      await c.showDocument(scamDoc);
+      await c.dismissScamWarning();
+
+      expect(c.phase, BasahinPhase.aiming);
+    });
   });
 
   test('stop releases the camera', () async {

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Tier** | M |
 | **PRD IDs** | BA-11, CC-01, CC-02, CC-06, CC-07 |
 | **Sprint / phase** | Unassigned (Could — needs assessment) |

@@ -2,35 +2,26 @@
 
 | | |
 |---|---|
-| **Status** | Draft (awaiting PRD & Acceptance Criteria approval) |
-| **Current phase** | Planning / Requirements review |
-| **Last updated** | 2026-12-02 |
+| **Status** | Built, check pending |
+| **Current phase** | Phases 1–3 completed; awaiting physical phone verification |
+| **Last updated** | 2026-12-03 |
 
 ## Progress
-- Completed Discovery of `BasahinController`, `DocumentRules`, `SafetyRules`, and canonical PRD (`BA-11`).
-- Selected **Tier M** (`PRD.md`, `ACCEPTANCE_CRITERIA.md`, `IMPLEMENTATION_PLAN.md`, `AI_HANDOFF.md`) because BA-11 extends the existing Basahin flow across NLP rules, controller, and view without adding a new DB table, plugin, or background service.
-- Created Draft planning documents in `PLAN/scam-shield/`.
+- **Phase 1:** Created `ScamDetector` (`lib/services/nlp/scam_detector.dart`) and unit tests (`test/services/nlp/scam_detector_test.dart`, 7/7 passed).
+- **Phase 2:** Added `ReplyTemplates.scamWarning` (`lib/utils/reply_templates.dart`), integrated `ScamDetector` into `BasahinController.showDocument()`, and added controller tests (`test/controllers/basahin_controller_test.dart`, 32/32 passed).
+- **Phase 3:** Added `StringsFil` scam warning strings (`lib/utils/strings_fil.dart`) and `_ScamWarningCard` in `BasahinScreen` (`lib/views/screens/basahin/basahin_screen.dart`) with `Semantics` and `AlalayTheme.minButtonHeight` buttons.
+- Ran `dart format lib/ test/`, `flutter analyze --no-pub`, and `flutter test --no-pub` (503 passed, 2 pre-existing visual render skips).
 
 ## Next recommended action
-- Present `PRD.md` and `ACCEPTANCE_CRITERIA.md` to the user for review and approval.
-- Do **not** write feature code until the user approves.
-
-## Decisions
-- Selected Tier M over Tier L / +data (no DB schema change, no new plugin or background work).
-
-## Blockers / Open questions
-1. Should a flagged message allow the senior to proceed with reading aloud ("Basahin pa rin"), or block reading?
-2. Are there specific Filipino/Taglish scam phrases or trusted domains from the needs assessment to include/exclude?
+- Verify BA-11 on a physical phone (scan/pick a message with an OTP, unknown link, or prize claim) and confirm before marking **Done** in `PLAN/README.md`.
 
 ## Files touched
-- `PLAN/scam-shield/PRD.md`
-- `PLAN/scam-shield/ACCEPTANCE_CRITERIA.md`
-- `PLAN/scam-shield/IMPLEMENTATION_PLAN.md`
-- `PLAN/scam-shield/AI_HANDOFF.md`
-- `PLAN/README.md` (index row updated to Draft)
-
-## Validation commands
-- `dart format lib/ test/`
-- `flutter analyze`
-- `flutter test`
-- `python .claude/skills/alalay-safety-and-voice/scripts/check_replies.py`
+- `lib/services/nlp/scam_detector.dart`
+- `lib/controllers/basahin_controller.dart`
+- `lib/utils/reply_templates.dart`
+- `lib/utils/strings_fil.dart`
+- `lib/views/screens/basahin/basahin_screen.dart`
+- `test/services/nlp/scam_detector_test.dart`
+- `test/controllers/basahin_controller_test.dart`
+- `PLAN/scam-shield/*`
+- `PLAN/README.md`

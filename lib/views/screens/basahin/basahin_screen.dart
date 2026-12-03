@@ -508,6 +508,13 @@ class _Showing extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(AlalayTheme.gutterWide),
               children: [
+                if (c.isScamFlagged) ...[
+                  _ScamWarningCard(
+                    onDismiss: c.dismissScamWarning,
+                    onProceed: c.proceedReadingFlagged,
+                  ),
+                  const SizedBox(height: AlalayTheme.space16),
+                ],
                 Row(
                   children: [
                     const AlalayIcon(AlalayGlyph.wifiOff, size: 16),
@@ -610,6 +617,68 @@ class _Showing extends StatelessWidget {
 }
 
 /// Round "A-" / "A+" button next to the document (BasahinRead).
+class _ScamWarningCard extends StatelessWidget {
+  const _ScamWarningCard({
+    required this.onDismiss,
+    required this.onProceed,
+  });
+
+  final VoidCallback onDismiss;
+  final VoidCallback onProceed;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = context.colors;
+    return Semantics(
+      container: true,
+      label: '${StringsFil.scamWarningTitle}. ${StringsFil.scamWarningBody}',
+      child: Container(
+        padding: const EdgeInsets.all(AlalayTheme.space16),
+        decoration: BoxDecoration(
+          color: colors.danger.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
+          border: Border.all(color: colors.danger, width: 2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              StringsFil.scamWarningTitle,
+              style: text.titleLarge?.copyWith(
+                color: colors.danger,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+            Text(StringsFil.scamWarningBody, style: text.bodyLarge),
+            const SizedBox(height: AlalayTheme.space16),
+            SizedBox(
+              height: AlalayTheme.minButtonHeight,
+              child: FilledButton(
+                onPressed: onDismiss,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.danger,
+                  foregroundColor: colors.surface,
+                ),
+                child: Text(StringsFil.scamDismiss),
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+            SizedBox(
+              height: AlalayTheme.minButtonHeight,
+              child: OutlinedButton(
+                onPressed: onProceed,
+                child: Text(StringsFil.scamProceed),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SizeButton extends StatelessWidget {
   const _SizeButton({
     required this.label,

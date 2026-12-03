@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Last updated** | 2026-12-02 |
 
 ## PRD requirements

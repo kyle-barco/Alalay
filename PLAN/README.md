@@ -66,7 +66,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |
 | Researcher screen | `researcher` | RE-01–RE-03 | 5 | Planned | none |
 | Pamilya (family messaging) | `pamilya` | none | — | Deferred: **open question** | none |
-| Scam check | `scam-shield` | BA-11 | — | **Draft** | [scam-shield/](scam-shield/PRD.md) |
+| Scam check | `scam-shield` | BA-11 | — | **Built, check pending** | [scam-shield/](scam-shield/PRD.md) |
 | Pakinggan caption mode | `pakinggan` | CH-13 | — | **Built, check pending** | [pakinggan/](pakinggan/AI_HANDOFF.md) |
 
 **Open question on Pamilya:** the code has a Pamilya tab and `family_link` / `family_messages` tables, but PRD §12 lists "sharing data with family members" as a non-goal. Nobody should plan it until the group decides whether it stays.
