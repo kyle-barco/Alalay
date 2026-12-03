@@ -1,4 +1,4 @@
-Alalay: a voice-first memory-support Android app (Flutter, Dart 3.13, minSdk 29) for Filipino seniors. UI and speech are Filipino; code and comments English. All data is local in an encrypted SQLite DB. No accounts, no server state. Source of truth for these rules: CLAUDE.md.
+Alalay: a voice-first memory-support Android app (Flutter, Dart 3.13, minSdk 30) for Filipino seniors. UI and speech are Filipino; code and comments English. All data is local in an encrypted SQLite DB. No accounts, no server state. Source of truth for these rules: CLAUDE.md.
 
 ## Layers (MVVM + Repository, Provider only)
 

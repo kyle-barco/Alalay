@@ -86,4 +86,73 @@ void main() {
     expect(controller.settings.themeMode, AppThemeMode.system);
     database = await openTestDatabase();
   });
+
+  group('offline model', () {
+    late FakeLocalLlm model;
+    late SettingsController withModel;
+
+    setUp(() async {
+      model = FakeLocalLlm(isInstalled: false);
+      withModel = SettingsController(
+        repository,
+        await repository.load(),
+        tts,
+        feedback,
+        local: model,
+      );
+      await pumpEventQueue();
+    });
+
+    test('starts as not installed and available', () {
+      expect(withModel.modelAvailable, isTrue);
+      expect(withModel.modelInstalled, isFalse);
+      expect(withModel.modelDownloading, isFalse);
+    });
+
+    test('a download reports progress and ends installed', () async {
+      final progress = <double>[];
+      withModel.addListener(() => progress.add(withModel.modelProgress));
+      expect(await withModel.downloadModel(), isTrue);
+      expect(withModel.modelInstalled, isTrue);
+      expect(withModel.modelDownloading, isFalse);
+      expect(withModel.modelFailed, isFalse);
+      expect(progress, contains(0.5));
+    });
+
+    test('a failed download is flagged and tried again cleanly', () async {
+      model.downloadResult = false;
+      expect(await withModel.downloadModel(), isFalse);
+      expect(withModel.modelInstalled, isFalse);
+      expect(withModel.modelFailed, isTrue);
+
+      model.downloadResult = true;
+      expect(await withModel.downloadModel(), isTrue);
+      expect(withModel.modelFailed, isFalse);
+    });
+
+    test('a download that throws is caught', () async {
+      model.shouldThrow = true;
+      expect(await withModel.downloadModel(), isFalse);
+      expect(withModel.modelFailed, isTrue);
+      expect(withModel.modelDownloading, isFalse);
+    });
+
+    test('remove deletes the model', () async {
+      await withModel.downloadModel();
+      await withModel.removeModel();
+      expect(model.removals, 1);
+      expect(withModel.modelInstalled, isFalse);
+    });
+
+    test('nothing to download without a model URL', () async {
+      final none = SettingsController(
+        repository,
+        await repository.load(),
+        tts,
+        feedback,
+      );
+      expect(none.modelAvailable, isFalse);
+      expect(await none.downloadModel(), isFalse);
+    });
+  });
 }

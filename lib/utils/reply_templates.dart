@@ -200,6 +200,17 @@ abstract final class ReplyTemplates {
       'Pindutin po ang Subukan ulit kapag may internet na.';
   static const String aiFailed =
       'Hindi ko po makuha ang sagot ngayon. Pindutin po ang Subukan ulit.';
+  static const String aiSlow =
+      'Matagal po ang sagot ngayon, mahina po yata ang internet. '
+      'Pindutin po ang Subukan ulit.';
+  static const String aiNotConfigured =
+      'Hindi pa po naka-set ang online na sagot sa app na ito. '
+      'Pakisabi po sa gumawa ng app.';
+  static const String aiKeyProblem =
+      'May problema po sa koneksyon ng online na sagot. '
+      'Pakisabi po sa gumawa ng app.';
+  static const String aiBusy =
+      'Marami po ang nagtatanong ngayon. Pindutin po ang Subukan ulit mamaya.';
   static const String confirmClearChat =
       'Buburahin ko po ang buong usapan natin. Tama po ba?';
   static const String chatCleared = 'Nabura ko na po ang usapan.';

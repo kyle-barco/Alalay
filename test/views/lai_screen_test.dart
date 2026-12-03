@@ -7,6 +7,7 @@ import 'package:alalay/utils/strings_fil.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fakes.dart';
 import '../helpers/pump_app.dart';
 import '../helpers/test_database.dart';
 
@@ -51,10 +52,10 @@ void main() {
         tester,
         database: database,
         settings: const AppSettings(setupDone: true, textSize: 2.2),
+        ai: FakeAiService()..online = false,
       );
       await tester.tap(find.text(StringsFil.tabLai).last);
       await tester.pumpAndSettle();
-      // No API key in tests, so Lai runs offline.
       expect(find.text(StringsFil.laiStatusOffline), findsOneWidget);
 
       await tester.tap(find.byTooltip(StringsFil.magType));

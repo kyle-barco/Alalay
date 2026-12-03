@@ -24,7 +24,9 @@ import 'repositories/reminder_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
 import 'services/ai/ai_service.dart';
+import 'services/ai/local_llm_service.dart';
 import 'services/ai/null_ai_service.dart';
+import 'services/ai/null_local_llm_service.dart';
 import 'services/call_service.dart';
 import 'services/camera_service.dart';
 import 'services/clock.dart';
@@ -65,6 +67,7 @@ class AlalayApp extends StatelessWidget {
     this.calls,
     this.notifications,
     this.ai,
+    this.localLlm,
   });
 
   final AppDatabase database;
@@ -80,6 +83,7 @@ class AlalayApp extends StatelessWidget {
   final CallService? calls;
   final NotificationService? notifications;
   final AiService? ai;
+  final LocalLlmService? localLlm;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +122,9 @@ class AlalayApp extends StatelessWidget {
           create: (_) => notifications ?? FlutterNotificationService(),
         ),
         Provider<AiService>(create: (_) => ai ?? const NullAiService()),
+        Provider<LocalLlmService>(
+          create: (_) => localLlm ?? const NullLocalLlmService(),
+        ),
 
         // ---- Repositories (Model) ----
         Provider<AiInteractionRepository>(
@@ -160,6 +167,7 @@ class AlalayApp extends StatelessWidget {
             initialSettings,
             c.read<TtsService>(),
             c.read<FeedbackService>(),
+            local: c.read<LocalLlmService>(),
           ),
         ),
         ChangeNotifierProvider<ShellController>(
@@ -258,6 +266,7 @@ class AlalayApp extends StatelessWidget {
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             ai: c.read<AiService>(),
+            local: c.read<LocalLlmService>(),
           ),
         ),
         ChangeNotifierProvider<SanayinController>(

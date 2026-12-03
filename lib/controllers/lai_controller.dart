@@ -13,7 +13,9 @@ import '../repositories/memory_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/ai/ai_service.dart';
 import '../services/ai/gemini_client.dart';
+import '../services/ai/local_llm_service.dart';
 import '../services/ai/null_ai_service.dart';
+import '../services/ai/null_local_llm_service.dart';
 import '../services/call_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
@@ -63,6 +65,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     required this.tts,
     required this.feedback,
     this.ai = const NullAiService(),
+    this.local = const NullLocalLlmService(),
   }) {
     _ready = _loadHistory();
   }
@@ -72,6 +75,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   @override
   final FeedbackService feedback;
   final AiService ai;
+
+  /// The on-device model: answers everyday questions when Gemini cannot.
+  final LocalLlmService local;
   final MemoryRepository _memories;
   final ReminderRepository _reminders;
   final FamilyRepository _family;
@@ -119,6 +125,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   /// Whether Gemini answered or could be reached at the last check.
   bool get online => _online;
+
+  /// True when this build has no Gemini key at all (not an internet problem).
+  bool get aiMissing => ai.lastFailure == AiFailure.notConfigured;
 
   /// The chat so far, oldest first.
   List<LaiMessage> get messages => List.unmodifiable(_messages);
@@ -304,16 +313,19 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
     final now = _clock.now();
     final wantAi = _settings.settings.onlineAi;
-    final online = wantAi && await refreshStatus();
     final mask = NameMask([
       _settings.settings.seniorName,
       ..._settings.settings.namesToMask,
     ]);
     final history = _history(before);
 
-    // Online: Gemini reads the sentence with the chat so far (CH-06).
+    // Gemini reads the sentence with the chat so far (CH-06). The request
+    // itself decides online or offline: a DNS pre-check can fail on a phone
+    // that has working internet.
     ParsedIntent? intent;
-    if (online) {
+    // Switched off by the senior: reported like "no internet" (as before).
+    AiFailure? failure = wantAi ? null : AiFailure.offline;
+    if (wantAi) {
       try {
         intent = _unmask(
           await ai.extractIntent(
@@ -331,6 +343,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       } catch (_) {
         intent = null;
       }
+      failure = intent == null ? ai.lastFailure ?? AiFailure.failed : null;
+      _online = failure == null || failure.serverReached;
+      safeNotify();
     }
 
     // Offline, or Gemini failed: the rules answer (CH-12, CC-07).
@@ -356,7 +371,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
-        return _everyday(text, history, mask, online: online);
+        return _everyday(text, history, mask, failure: failure);
       case IntentType.openScreen:
         final screen = intent.screen;
         if (screen == null || screen == AppScreen.lai) {
@@ -369,28 +384,43 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.urgent:
         return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
       case IntentType.unknown:
+        // The rules could not tell: an everyday question for the phone's own
+        // model, if the senior downloaded it (CH-10).
+        final onPhone = await _onPhoneAnswer(text, history);
+        if (onPhone != null) return _lai(onPhone);
         if (!_turnFallback) {
           return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
         }
         // The rules could not tell; Gemini may, once it can be reached.
         return _lai(
-          online ? ReplyTemplates.aiFailed : ReplyTemplates.offlineNeedInternet,
+          _failureReply(failure),
           pattern: FeedbackPattern.error,
           failed: true,
         );
     }
   }
 
+  /// The spoken reason a Gemini turn could not be answered.
+  static String _failureReply(AiFailure? failure) => switch (failure) {
+    AiFailure.offline => ReplyTemplates.offlineNeedInternet,
+    AiFailure.timeout => ReplyTemplates.aiSlow,
+    AiFailure.notConfigured => ReplyTemplates.aiNotConfigured,
+    AiFailure.rejected => ReplyTemplates.aiKeyProblem,
+    AiFailure.limited => ReplyTemplates.aiBusy,
+    AiFailure.failed || null => ReplyTemplates.aiFailed,
+  };
+
   /// CH-10: Gemini answers with the chat as context; if that fails the
-  /// reply offers "Subukan ulit".
+  /// reply offers "Subukan ulit". [failure] is why the intent call already
+  /// failed: only a null or an unusable answer is worth a second request.
   Future<void> _everyday(
     String text,
     List<GeminiTurn> history,
     NameMask mask, {
-    required bool online,
+    required AiFailure? failure,
   }) async {
     String? reply;
-    if (online) {
+    if (failure == null || failure == AiFailure.failed) {
       try {
         reply = await ai.phraseEverydayReply(
           mask.mask(text),
@@ -402,15 +432,35 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       } catch (_) {
         reply = null;
       }
+      if (reply == null) failure = ai.lastFailure ?? AiFailure.failed;
     }
     if (reply != null && reply.trim().isNotEmpty) {
+      _online = true;
       return _lai(mask.unmask(reply));
     }
+    _online = failure?.serverReached ?? false;
+    final onPhone = await _onPhoneAnswer(text, history);
+    if (onPhone != null) return _lai(onPhone);
     return _lai(
-      online ? ReplyTemplates.aiFailed : ReplyTemplates.offlineNeedInternet,
+      _failureReply(failure),
       pattern: FeedbackPattern.error,
       failed: true,
     );
+  }
+
+  /// An everyday answer from the model on this phone, tagged "Offline na
+  /// sagot". Null when it is not installed, too slow or its answer is
+  /// unusable; the caller then keeps its usual reply. Nothing leaves the
+  /// phone, so names are not masked.
+  Future<String?> _onPhoneAnswer(String text, List<GeminiTurn> history) async {
+    try {
+      final reply = await local.reply(text, history: history);
+      if (reply == null || reply.trim().isEmpty) return null;
+      _turnFallback = true;
+      return reply;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The turns before message [before], oldest first, for Gemini. Failed

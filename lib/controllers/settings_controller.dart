@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_settings.dart';
 import '../repositories/settings_repository.dart';
+import '../services/ai/local_llm_service.dart';
+import '../services/ai/null_local_llm_service.dart';
 import '../services/feedback_service.dart';
 import '../services/tts_service.dart';
 import '../utils/logger.dart';
@@ -18,11 +20,14 @@ class SettingsController extends ChangeNotifier {
     this._repository,
     AppSettings initial,
     this._tts,
-    this._feedback,
-  ) : _settings = initial {
+    this._feedback, {
+    this._local = const NullLocalLlmService(),
+  }) : _settings = initial {
     unawaited(_apply());
+    unawaited(refreshModel());
   }
 
+  final LocalLlmService _local;
   final SettingsRepository _repository;
   final TtsService _tts;
   final FeedbackService _feedback;
@@ -100,6 +105,65 @@ class SettingsController extends ChangeNotifier {
       AppLogger.error('Theme mode not saved', e, st);
       return false;
     }
+  }
+
+  // ---- "Offline na Lai": the on-device model (CH-10) ----
+
+  bool _modelInstalled = false;
+  bool _modelBusy = false;
+  double _modelProgress = 0;
+  bool _modelFailed = false;
+
+  /// False when this build has no model URL: the Settings row is hidden.
+  bool get modelAvailable => _local.available;
+  bool get modelInstalled => _modelInstalled;
+  bool get modelDownloading => _modelBusy;
+
+  /// 0.0 to 1.0 while [modelDownloading].
+  double get modelProgress => _modelProgress;
+
+  /// The last download or removal failed (cleared by the next try).
+  bool get modelFailed => _modelFailed;
+
+  Future<void> refreshModel() async {
+    final installed = await _local.installed();
+    if (installed == _modelInstalled) return;
+    _modelInstalled = installed;
+    _notify();
+  }
+
+  /// Downloads the model. Returns false (and sets [modelFailed]) on failure.
+  Future<bool> downloadModel() async {
+    if (_modelBusy || !_local.available) return false;
+    _modelBusy = true;
+    _modelFailed = false;
+    _modelProgress = 0;
+    _notify();
+    var ok = false;
+    try {
+      ok = await _local.download(
+        onProgress: (p) {
+          _modelProgress = p;
+          _notify();
+        },
+      );
+    } catch (e, st) {
+      AppLogger.error('Offline model download failed', e, st);
+    }
+    _modelBusy = false;
+    _modelInstalled = ok;
+    _modelFailed = !ok;
+    _notify();
+    return ok;
+  }
+
+  void cancelModelDownload() => _local.cancelDownload();
+
+  Future<void> removeModel() async {
+    if (_modelBusy) return;
+    await _local.remove();
+    _modelFailed = false;
+    await refreshModel();
   }
 
   void _notify() {

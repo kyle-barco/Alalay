@@ -26,6 +26,16 @@ abstract class GeminiClient {
   Future<bool> reachable();
 }
 
+/// A non-200 answer. Carries only the status and Google's fixed error code
+/// (such as `API_KEY_INVALID`), never the body, which may echo the request.
+class GeminiHttpException extends HttpException {
+  GeminiHttpException(this.statusCode, this.reason)
+    : super('Gemini HTTP $statusCode${reason == null ? '' : ' $reason'}');
+
+  final int statusCode;
+  final String? reason;
+}
+
 /// [GeminiClient] over the Gemini REST API with a developer API key.
 ///
 /// The key travels in the `x-goog-api-key` header, never in the URL, so it
@@ -36,7 +46,9 @@ class HttpGeminiClient implements GeminiClient {
     this.baseUrl = 'https://generativelanguage.googleapis.com',
     this.model = AppConfig.geminiModel,
     HttpClient? http,
-  }) : _http = http ?? HttpClient();
+  }) : _http =
+           http ??
+           (HttpClient()..connectionTimeout = AppConfig.aiConnectTimeout);
 
   final String _apiKey;
   final String baseUrl;
@@ -61,10 +73,29 @@ class HttpGeminiClient implements GeminiClient {
     final res = await req.close();
     final text = await res.transform(utf8.decoder).join();
     if (res.statusCode != HttpStatus.ok) {
-      // Only the status: the body may echo the request.
-      throw HttpException('Gemini HTTP ${res.statusCode}');
+      throw GeminiHttpException(res.statusCode, _errorReason(text));
     }
     return replyText(text);
+  }
+
+  /// Google's machine code for an error body (`error.details[].reason` or
+  /// `error.status`). Only UPPER_SNAKE values pass, so free text is never kept.
+  static String? _errorReason(String body) {
+    try {
+      final error = (jsonDecode(body) as Map)['error'];
+      if (error is! Map) return null;
+      final details = error['details'];
+      final codes = [
+        if (details is List)
+          for (final d in details)
+            if (d is Map) d['reason'],
+        error['status'],
+      ];
+      for (final c in codes) {
+        if (c is String && RegExp(r'^[A-Z_]+$').hasMatch(c)) return c;
+      }
+    } catch (_) {}
+    return null;
   }
 
   @override
@@ -72,7 +103,7 @@ class HttpGeminiClient implements GeminiClient {
     try {
       final host = Uri.parse(baseUrl).host;
       final found = await InternetAddress.lookup(host)
-          .timeout(const Duration(seconds: 2));
+          .timeout(AppConfig.aiConnectTimeout);
       return found.isNotEmpty;
     } catch (_) {
       return false;

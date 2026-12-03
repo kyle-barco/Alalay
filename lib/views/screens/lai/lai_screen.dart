@@ -104,6 +104,8 @@ class _LaiScreenState extends State<LaiScreen> {
             title: StringsFil.laiTitle,
             caption: c.online
                 ? StringsFil.laiStatusOnline
+                : c.aiMissing
+                ? StringsFil.laiStatusNoAi
                 : StringsFil.laiStatusOffline,
             captionDot: c.online,
             centerTitle: false,

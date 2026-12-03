@@ -2,7 +2,7 @@
 
 Alalay is a voice-first memory-support assistant for Filipino seniors. All data is local and encrypted. There are no user accounts and no server-side state.
 
-**Platform**: Android only (minSdk 29). No iOS directory. Web scaffold exists but is not developed.  
+**Platform**: Android only (minSdk 30). No iOS directory. Web scaffold exists but is not developed.  
 **Language**: UI and TTS in Filipino (Tagalog). Code and comments in English.  
 **SDK constraint**: Dart `^3.13.7`, Flutter 3.x.
 
@@ -108,7 +108,7 @@ New services must have an abstract class and a concrete implementation:
 abstract class MyService { ... }
 class ConcreteMyService implements MyService { ... }
 ```
-Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
+Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`, `LocalLlmService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
 Test fakes extend or implement the service directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
 
 ### Views (`lib/views/`)
@@ -227,6 +227,8 @@ Lai and Basahin call the Gemini REST API through `HttpGeminiClient` (`lib/servic
 - **No key** (CI, tests, a plain `flutter run`): `main.dart` uses `NullAiService`, and Lai and Basahin run on offline rules only.
 - A key inside an APK can be extracted. Restrict it to the Generative Language API with a quota. Firebase AI Logic + App Check is the hardening path before a public release.
 - Every AI method returns null on failure, timeout or the daily cap; controllers then use offline rules. `AiService.reachable()` (2 s DNS check) decides online/offline per message.
+
+**Offline model (on-device Gemma)**: `LocalLlmService` (`lib/services/ai/local_llm_service.dart`, engine `edge_ai_engine.dart` over `flutter_edge_ai` + `flutter_edge_ai_litertlm`) answers everyday questions when Gemini cannot (offline, failed, or online AI switched off). Safety, save, recall and reminders never use it. The model file is downloaded once from `AppConfig.localModelUrl` (secrets.json: `LOCAL_MODEL_URL`, `LOCAL_MODEL_SHA256`, `LOCAL_MODEL_BYTES`) and checked with SHA-256; no URL or checksum means the Settings row is hidden and `NullLocalLlmService` is used. Needs Android 11+ (minSdk 30) and arm64. Plan: `PLAN/offline-lai/`.
 
 Gemini config: `AppConfig.geminiModel`, `AppConfig.aiTimeout`, `AppConfig.dailyAiRequestCap`, `AppConfig.aiTemperature`, `AppConfig.chatContextTurns`, `AppConfig.chatHistoryLimit` (all in `lib/config/app_config.dart`). Bump `AppConfig.promptVersion` when `prompts.dart` changes.
 
