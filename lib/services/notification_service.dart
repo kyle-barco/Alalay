@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -144,9 +145,10 @@ class FlutterNotificationService implements NotificationService {
     }
   }
 
+  // Web never schedules (below), so there is no exact-alarm limit to report.
   @override
   Future<bool> canScheduleExact() async =>
-      await _android?.canScheduleExactNotifications() ?? false;
+      kIsWeb || (await _android?.canScheduleExactNotifications() ?? false);
 
   @override
   Future<void> schedule({
@@ -157,7 +159,8 @@ class FlutterNotificationService implements NotificationService {
     required String title,
     required String body,
     required bool exact,
-  }) {
+  }) async {
+    if (kIsWeb) return _skipOnWeb();
     final medicine = type == ReminderType.medicine;
     final pattern = medicine
         ? FeedbackPattern.medicine
@@ -194,7 +197,8 @@ class FlutterNotificationService implements NotificationService {
     required String body,
     required bool exact,
     required bool daily,
-  }) {
+  }) async {
+    if (kIsWeb) return _skipOnWeb();
     return _plugin.zonedSchedule(
       id: id,
       scheduledDate: tz.TZDateTime.from(at, tz.local),
@@ -235,6 +239,12 @@ class FlutterNotificationService implements NotificationService {
     if (details?.didNotificationLaunchApp != true) return null;
     return _tapOf(details!.notificationResponse?.payload);
   }
+
+  /// shortcut: browsers have no scheduled notifications (zonedSchedule throws
+  /// UnsupportedError), so alarms are skipped; Chrome dev testing only, never
+  /// ship web.
+  static void _skipOnWeb() =>
+      AppLogger.info('Alarm not scheduled: web has no scheduled alarms.');
 
   static int? _tapOf(String? payload) {
     if (payload == 'practice') return NotificationService.practiceTap;

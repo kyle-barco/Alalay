@@ -184,10 +184,7 @@ void main() {
       ocr.queue.add(docOf(['Your appointment is tomorrow at 9 AM.']));
       await c.pickFromGallery();
       expect(ocr.deletedPaths, ['/cache/screenshot.png']);
-      expect(
-        tts.spoken,
-        contains('Your appointment is tomorrow at 9 AM.'),
-      );
+      expect(tts.spoken, contains('Your appointment is tomorrow at 9 AM.'));
     });
 
     test('Mas mabagal reads again slower; Tigil stops', () async {
@@ -593,9 +590,7 @@ void main() {
 
     test('dismissScamWarning returns to aiming phase', () async {
       final scamDoc = ScannedDocument(
-        lines: [
-          TextLine(text: 'Ibigay ang iyong PIN.', top: 0, left: 0),
-        ],
+        lines: [TextLine(text: 'Ibigay ang iyong PIN.', top: 0, left: 0)],
         capturedAt: DateTime(2026, 12, 3),
       );
 

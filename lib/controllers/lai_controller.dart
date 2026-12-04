@@ -191,6 +191,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     );
     _listening = false;
     safeNotify();
+    AppLogger.info(
+      'Lai speech: hasText=${result.hasText} error=${result.errorCode}',
+    );
     if (_cancelListen) {
       _cancelListen = false;
       _heard = '';
@@ -292,11 +295,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     // CH-11 and CC-05 first: no save, no AI.
     switch (_safety.check(text)) {
       case SafetyVerdict.urgent:
-        _pending = null;
-        _familyPhone ??= (await _family.load()).familyPhone;
-        _urgent = true;
-        safeNotify();
-        return _lai(ReplyTemplates.urgent, pattern: FeedbackPattern.urgent);
+        return _urgentAlert();
       case SafetyVerdict.medical:
         _pending = null;
         return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
@@ -351,6 +350,10 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     // Offline, or Gemini failed: the rules answer (CH-12, CC-07).
     _turnFallback = wantAi && intent == null;
     intent ??= _parser.parse(text, now: now);
+    AppLogger.info(
+      'Lai turn: onlineAi=$wantAi intent=${intent.intent.wireValue} '
+      'path=${intent.path.dbValue} failure=${failure?.name ?? 'none'}',
+    );
 
     _pending = null;
     safeNotify();
@@ -380,9 +383,12 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         _screenRequest = screen;
         safeNotify();
         return _lai(ReplyTemplates.openingScreen);
+      // Gemini catches what the keyword rules miss ("Saket ulo"): handle it
+      // exactly like the rules would (CH-11, CC-05).
       case IntentType.medicalAdvice:
+        return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
       case IntentType.urgent:
-        return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+        return _urgentAlert();
       case IntentType.unknown:
         // The rules could not tell: an everyday question for the phone's own
         // model, if the senior downloaded it (CH-10).
@@ -398,6 +404,15 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
           failed: true,
         );
     }
+  }
+
+  /// CH-11: the urgent reply and the call-family / 911 sheet.
+  Future<void> _urgentAlert() async {
+    _pending = null;
+    _familyPhone ??= (await _family.load()).familyPhone;
+    _urgent = true;
+    safeNotify();
+    return _lai(ReplyTemplates.urgent, pattern: FeedbackPattern.urgent);
   }
 
   /// The spoken reason a Gemini turn could not be answered.

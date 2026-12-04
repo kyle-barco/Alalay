@@ -5,7 +5,7 @@ description: Diagnose and fix Android build or launch failures for the Alalay Fl
 
 # Alalay Android build fix
 
-Environment: Windows, PowerShell, Flutter 3.47 / Dart 3.13, Gradle 9.3.1, AGP 9.1.0, JDK 17, emulator `emulator-5554`. `adb` is NOT on PATH; use `C:\Users\jbarco\AppData\Local\Android\sdk\platform-tools\adb.exe`.
+Environment: Windows, PowerShell, Flutter 3.47 / Dart 3.13, Gradle 9.3.1, AGP 9.1.0, JDK 17, emulator `emulator-5554`. `adb` is NOT on PATH; use `& "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe"`. Run commands from the repo root.
 
 **Diagnose before changing anything. Do not assume a warning is the cause.**
 
@@ -14,21 +14,21 @@ Environment: Windows, PowerShell, Flutter 3.47 / Dart 3.13, Gradle 9.3.1, AGP 9.
 Read the line after `* What went wrong:` in the error. Everything above it is usually a warning.
 
 Known harmless warnings (never the cause):
-- `flutter_tts ... apply Kotlin Gradle Plugin (KGP)`: flutter_tts 4.2.5 is the latest and `android.builtInKotlin=false` is set in `android/gradle.properties`. Future-deprecation notice only. Re-check `flutter pub outdated` for a newer flutter_tts; upgrade only if one exists.
+- `flutter_tts ... apply Kotlin Gradle Plugin (KGP)`: flutter_tts 4.2.5 is the latest and `android.builtInKotlin=false` is set in `android/gradle.properties`. Future-deprecation notice only. Keep `builtInKotlin=false`: flutter_tts and flutter_timezone apply KGP (flutter_timezone behind a guard, so it isn't flagged), and local_auth_android and flutter_edge_ai rely on the Flutter Gradle plugin applying `kotlin-android` for them. Re-check `flutter pub outdated` for a newer flutter_tts; upgrade only if one exists.
 - `F/bluetooth ... hci_layer ... Hardware Error Event 0x42`: emulator virtual Bluetooth, unrelated to Gradle.
 - `SDK XML versions up to 3 ... version 4`: cmdline-tools older than SDK metadata, cosmetic.
 - `flutter doctor`: missing cmdline-tools / licenses / Visual Studio do not block Android debug builds.
 
 ## 2. Common root cause: two Gradle builds at once
 
-Symptoms: `Unable to delete directory ...\apk\debug`, `Could not find EOCD in ...app-debug.apk`, `Failed to install the following SDK components` (two builds installing the same SDK platform), app-debug.apk is 0 bytes.
+Symptoms: `Unable to delete directory ...\apk\debug`, `Could not find EOCD in ...app-debug.apk`, `Failed to install the following SDK components` (two builds installing the same SDK platform), app-debug.apk is 0 bytes, `:app:compileDebugJavaWithJavac` failing with `GeneratedPluginRegistrant.java ... cannot find symbol ...<Name>Plugin` (a plugin's Kotlin output was left half-written; seen with `LocalAuthPlugin` on 2026-12-05, fixed by `--stop` + `flutter clean`).
 
 Cause: VS Code Run, a terminal, or an agent started a second build, or a killed `flutter` left its `gradlew` child running (orphan).
 
 Confirm (read-only):
 ```powershell
 Get-CimInstance Win32_Process -Filter "Name='java.exe'" | % { "{0} | parent {1} | {2}" -f $_.ProcessId,$_.ParentProcessId,$_.CommandLine.Substring(0,[Math]::Min(300,$_.CommandLine.Length)) }
-$f='C:\Users\jbarco\Personal\Alalay AI\build\app\outputs\apk\debug\app-debug.apk'
+$f="$PWD\build\app\outputs\apk\debug\app-debug.apk"
 try { $s=[IO.File]::Open($f,'Open','Read','None'); $s.Close(); 'not locked' } catch { 'LOCKED: '+$_.Exception.Message }
 ```
 Also check `~\.gradle\daemon\9.3.1\daemon-<pid>.out.log` for the timeline of each build. A `GradleWrapperMain` process whose parent `flutter` is gone is an orphan.
@@ -45,10 +45,10 @@ Also check `~\.gradle\daemon\9.3.1\daemon-<pid>.out.log` for the timeline of eac
 ```powershell
 flutter pub get
 flutter analyze
-flutter build apk --debug      # expect build\app\outputs\flutter-apk\app-debug.apk, ~240 MB
+flutter build apk --debug      # expect build\app\outputs\flutter-apk\app-debug.apk, ~320 MB (all ABIs)
 flutter devices
 flutter run -d emulator-5554 --no-resident
-& "C:\Users\jbarco\AppData\Local\Android\sdk\platform-tools\adb.exe" -s emulator-5554 shell pidof com.alalayai.alalay
+& "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe" -s emulator-5554 shell pidof com.alalayai.alalay
 ```
 Optionally `flutter doctor -v`.
 

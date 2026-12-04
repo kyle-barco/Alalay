@@ -317,6 +317,37 @@ void main() {
     },
   );
 
+  test('CC-05: a health complaint Gemini marks medical_advice is refused, '
+      'not answered with Pakiulit', () async {
+    final fakeAi = FakeAiService()
+      ..nextIntent = const ParsedIntent(
+        intent: IntentType.medicalAdvice,
+        originalText: 'Saket ulo',
+        path: IntentPath.ai,
+      );
+    final laiWithAi = createLaiWithAi(fakeAi);
+
+    await laiWithAi.handle('Saket ulo');
+
+    expect(laiWithAi.messages.last.kind, LaiMessageKind.guard);
+    expect(laiWithAi.caption, ReplyTemplates.medicalRefusal);
+  });
+
+  test('CH-11: Gemini urgent intent opens the urgent alert', () async {
+    final fakeAi = FakeAiService()
+      ..nextIntent = const ParsedIntent(
+        intent: IntentType.urgent,
+        originalText: 'Natumba ako sa banyo',
+        path: IntentPath.ai,
+      );
+    final laiWithAi = createLaiWithAi(fakeAi);
+
+    await laiWithAi.handle('Natumba ako sa banyo');
+
+    expect(laiWithAi.urgent, isTrue);
+    expect(laiWithAi.caption, ReplyTemplates.urgent);
+  });
+
   test('CH-10: everyday question returns AI reply when online', () async {
     final fakeAi = FakeAiService();
     fakeAi.nextEverydayReply = 'Medyo maulap po ang panahon ngayon.';
