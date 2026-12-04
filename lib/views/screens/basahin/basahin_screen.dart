@@ -618,10 +618,7 @@ class _Showing extends StatelessWidget {
 
 /// Round "A-" / "A+" button next to the document (BasahinRead).
 class _ScamWarningCard extends StatelessWidget {
-  const _ScamWarningCard({
-    required this.onDismiss,
-    required this.onProceed,
-  });
+  const _ScamWarningCard({required this.onDismiss, required this.onProceed});
 
   final VoidCallback onDismiss;
   final VoidCallback onProceed;

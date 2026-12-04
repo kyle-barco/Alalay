@@ -141,6 +141,7 @@ class GeminiAiService implements AiService {
       final text = await request().timeout(AppConfig.aiTimeout);
       final parsed = parse(text);
       _lastFailure = null;
+      AppLogger.info('AI ${task.name} ok in ${sw.elapsedMilliseconds} ms');
       await _onLog?.call(
         task: task,
         path: AiPath.ai,
@@ -155,7 +156,17 @@ class GeminiAiService implements AiService {
     } catch (e, st) {
       final failure = _lastFailure = _classify(e);
       // A 403 usually means the key is restricted (Android app / IP) in Google Cloud.
-      AppLogger.error('AI ${task.name} failed (${failure.name}): $e', e, st);
+      // Network errors are safe to log in full; others (FormatException)
+      // can echo the model's answer, so only their type.
+      final detail =
+          e is GeminiHttpException || e is IOException || e is TimeoutException
+          ? '$e'
+          : '${e.runtimeType}';
+      AppLogger.error(
+        'AI ${task.name} failed (${failure.name}) after ${sw.elapsedMilliseconds} ms: $detail',
+        e,
+        st,
+      );
       await _onLog?.call(
         task: task,
         path: AiPath.ai,

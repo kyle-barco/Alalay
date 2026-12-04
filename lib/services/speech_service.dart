@@ -59,6 +59,10 @@ class SpeechToTextService implements SpeechService {
   /// Longest single turn.
   static const Duration listenFor = Duration(seconds: 30);
 
+  /// How long after the mic stops to wait for the final words if "done"
+  /// never comes: just over speech_to_text's own 2 s final-result wait.
+  static const Duration finalWait = Duration(milliseconds: 2500);
+
   final SpeechToText _speech;
   Completer<SpeechResult>? _turn;
   String _lastWords = '';
@@ -91,7 +95,10 @@ class SpeechToTextService implements SpeechService {
         onResult: (SpeechRecognitionResult result) {
           _lastWords = result.recognizedWords;
           onPartial?.call(_lastWords);
-          if (result.finalResult) _finish(SpeechResult(text: _lastWords));
+          if (result.finalResult) {
+            AppLogger.info('Speech final: words=${_lastWords.length}');
+            _finish(SpeechResult(text: _lastWords));
+          }
         },
         listenOptions: SpeechListenOptions(
           localeId: localeId,
@@ -132,26 +139,42 @@ class SpeechToTextService implements SpeechService {
   }
 
   void _onError(SpeechRecognitionError error) {
+    AppLogger.info(
+      'Speech error: ${error.errorMsg} permanent=${error.permanent}',
+    );
     _finish(SpeechResult(text: _lastWords, errorCode: error.errorMsg));
   }
 
   void _onStatus(String status) {
-    // When listening ends without a final result, use the last partial.
-    if (status == SpeechToText.doneStatus ||
-        status == SpeechToText.notListeningStatus) {
-      Future<void>.delayed(const Duration(milliseconds: 300), () {
-        _finish(
-          SpeechResult(
-            text: _lastWords,
-            errorCode: _lastWords.isEmpty ? 'error_no_match' : null,
-          ),
-        );
-      });
+    AppLogger.info('Speech status: $status words=${_lastWords.length}');
+    if (status == SpeechToText.doneStatus) {
+      // Sent only after the final words (or none) have arrived.
+      _finishWithLastWords(_turn);
+    } else if (status == SpeechToText.notListeningStatus) {
+      // The mic stopped but an online recognizer may still be sending the
+      // words; ending here dropped real speech as "Pakiulit po?".
+      // shortcut: fallback in case the plugin never sends done; drop it if
+      // done proves reliable on the pilot phones.
+      final turn = _turn;
+      Future<void>.delayed(finalWait, () => _finishWithLastWords(turn));
     }
   }
 
-  Future<void> _finish(SpeechResult result) async {
-    final turn = _turn;
-    if (turn != null && !turn.isCompleted) turn.complete(result);
+  /// Ends [turn] with what was heard (the last partial if no final came).
+  void _finishWithLastWords(Completer<SpeechResult>? turn) => _finish(
+    SpeechResult(
+      text: _lastWords,
+      errorCode: _lastWords.isEmpty ? 'error_no_match' : null,
+    ),
+    turn,
+  );
+
+  /// Completes [turn] (default: the current one) unless it already ended.
+  Future<void> _finish(
+    SpeechResult result, [
+    Completer<SpeechResult>? turn,
+  ]) async {
+    final t = turn ?? _turn;
+    if (t != null && !t.isCompleted) t.complete(result);
   }
 }
