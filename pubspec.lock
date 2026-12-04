@@ -53,10 +53,10 @@ packages:
     dependency: transitive
     description:
       name: camera_android_camerax
-      sha256: daefacb4c2c575426772a83ac312b93e2c49c003224962cddab904426dc04dbc
+      sha256: "5fc27a4825281bbd42120041900542bcb6c1c33a2668c22620c372c6a45713cb"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.6+2"
+    version: "0.7.6+4"
   camera_avfoundation:
     dependency: transitive
     description:
@@ -327,10 +327,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_edge_ai_litertlm
-      sha256: a6a9179998c78dfd7e334dda596ebe0d641c9d6f5874facf8e94d3248c269c3f
+      sha256: c8ac7f21a3fe9f8f1c1fcad21a03c12c6cd098446169960278cf723d918b6a05
       url: "https://pub.dev"
     source: hosted
-    version: "1.22.1"
+    version: "1.22.2"
   flutter_launcher_icons:
     dependency: "direct dev"
     description:
@@ -704,10 +704,10 @@ packages:
     dependency: transitive
     description:
       name: litertlm_dart
-      sha256: c1a0e9912a2a4722cf4b02d471f85465d88b003470397e64137c82bd3c659c40
+      sha256: "88665bc31ce90d34c12f43f5eb773ef51be273129e5225d758395b5e06b146d5"
       url: "https://pub.dev"
     source: hosted
-    version: "0.20.0+3"
+    version: "0.20.0+4"
   local_auth:
     dependency: "direct main"
     description:
@@ -720,10 +720,10 @@ packages:
     dependency: transitive
     description:
       name: local_auth_android
-      sha256: e2ceb84cdecefe1bc0ddd4ac308b0f6525bbfa0a60d0e552082b2970e1fb38c2
+      sha256: f1c2f15c34438c2d6cecd5326713ff6337bb0181fdc21f46e89719f85e87dfb8
       url: "https://pub.dev"
     source: hosted
-    version: "2.3.0"
+    version: "2.3.1"
   local_auth_darwin:
     dependency: transitive
     description:
@@ -960,10 +960,10 @@ packages:
     dependency: transitive
     description:
       name: permission_handler_platform_interface
-      sha256: ed86a61c190258fdd65de395ea0632822e3415c1faec38eae0c31b479c28a531
+      sha256: "5aee1ba1f56fc57a221e13ae3d8bf18084d56ecd6cc4d2db341799da8b26cd52"
       url: "https://pub.dev"
     source: hosted
-    version: "4.4.1"
+    version: "4.5.0"
   permission_handler_windows:
     dependency: transitive
     description:
@@ -1024,10 +1024,10 @@ packages:
     dependency: transitive
     description:
       name: process_run
-      sha256: "3880f5eba132ded718c90f3f8d788284163ac90dde8d0d27cb8a16cb2d5df89d"
+      sha256: "13781dde220748c8b0669a834978c93dfeabbcf68a22845a5f66b3e2f81d921a"
       url: "https://pub.dev"
     source: hosted
-    version: "1.4.4+1"
+    version: "1.4.4+2"
   provider:
     dependency: "direct main"
     description:

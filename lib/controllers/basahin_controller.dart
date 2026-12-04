@@ -21,6 +21,7 @@ import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
 import '../services/nlp/name_mask.dart';
 import '../services/nlp/safety_rules.dart';
+import '../services/nlp/scam_detector.dart';
 import '../services/nlp/text_matcher.dart';
 import '../services/ocr_service.dart';
 import '../services/permission_service.dart';
@@ -71,6 +72,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     this.ai = const NullAiService(),
     this._matcher = const TextMatcher(),
     this._guidance = const GuidanceRules(),
+    this._scamDetector = const ScamDetector(),
   });
 
   @override
@@ -93,6 +95,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   final CallService _calls;
   final Clock _clock;
   final GuidanceRules _guidance;
+  final ScamDetector _scamDetector;
 
   /// Minimum time between two spoken camera hints.
   static const Duration hintGap = Duration(seconds: 4);
@@ -116,6 +119,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   String _heard = '';
   bool _urgent = false;
   String? _familyPhone;
+  ScamCheckResult _scamResult = const ScamCheckResult.safe();
   StreamSubscription<TtsProgress>? _progressSub;
   bool _active = false;
 
@@ -283,12 +287,13 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     await showDocument(doc);
   }
 
-  /// Shows a recognized document and reads it aloud. Public so tests and
-  /// the gallery path share it.
+  /// Shows a recognized document and reads it aloud, unless flagged as a
+  /// potential scam (BA-11). Public so tests and the gallery path share it.
   Future<void> showDocument(ScannedDocument doc) async {
     final now = _clock.now();
     _document = doc;
     _isMedicineLabel = _rules.isMedicineLabel(doc);
+    _scamResult = _scamDetector.check(doc);
     _lastSaved = null;
     _pendingSave = null;
     _dateOffers
@@ -298,8 +303,28 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
       );
     _phase = BasahinPhase.showing;
     safeNotify();
+    if (_scamResult.isScam) {
+      await say(ReplyTemplates.scamWarning, pattern: FeedbackPattern.error);
+      return;
+    }
     await readAloud();
   }
+
+  /// Scam check result for the current document (BA-11).
+  ScamCheckResult get scamResult => _scamResult;
+
+  /// Whether the current document was flagged as a potential scam (BA-11).
+  bool get isScamFlagged => _scamResult.isScam;
+
+  /// Clears the scam warning and reads the flagged document aloud anyway.
+  Future<void> proceedReadingFlagged() async {
+    _scamResult = const ScamCheckResult.safe();
+    safeNotify();
+    await readAloud();
+  }
+
+  /// Dismisses the scam warning and returns to the camera aiming phase.
+  Future<void> dismissScamWarning() => scanAgain();
 
   /// Reads every line, highlighting the current line (and word, when the
   /// voice reports progress). Medicine labels start with "Ayon po sa
