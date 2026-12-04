@@ -4,9 +4,10 @@ abstract final class AppConfig {
   /// Exact, stable Gemini Flash-Lite model code. Never use a "-latest" alias
   /// or a preview model: they change without notice.
   ///
-  // TODO(team): Confirm this exact code on Google's Gemini models page
-  // (https://ai.google.dev/gemini-api/docs/models) before the pilot, and
-  // record it in Chapter III.
+  // Verified 2026-12-04 on Google's Gemini models page
+  // (https://ai.google.dev/gemini-api/docs/models): "gemini-3.1-flash-lite"
+  // is the Stable model code, with no shutdown date announced. Re-check
+  // before the pilot and record it in Chapter III of the thesis.
   static const String geminiModel = 'gemini-3.1-flash-lite';
 
   /// Developer Gemini API key, passed at build time with

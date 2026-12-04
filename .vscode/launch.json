@@ -5,6 +5,21 @@
       "name": "Alalay (with Gemini key)",
       "request": "launch",
       "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file=secrets.json"]
+    },
+    {
+      "name": "Alalay (offline, no secrets)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Alalay (release, with Gemini key)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
       "toolArgs": ["--dart-define-from-file=secrets.json"]
     }
   ]

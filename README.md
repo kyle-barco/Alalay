@@ -5,7 +5,8 @@ A voice-first Android assistant for Filipino senior citizens: it reads printed t
 and offers short recall practice (Sanayin). It is a capstone research project.
 
 The app is offline-first. All data stays in an encrypted SQLite database on the phone. The only
-cloud call is a text-only Gemini request through Firebase AI Logic.
+cloud call is a text-only request to the Gemini REST API, made with a developer key that is set at
+build time (see "Secrets" below).
 
 ## One-time setup (Windows, no Android Studio)
 
@@ -30,6 +31,31 @@ cloud call is a text-only Gemini request through Firebase AI Logic.
    ```powershell
    flutter devices
    ```
+5. **Secrets file.** Create your local `secrets.json` (see "Secrets" below).
+
+## Secrets (Gemini key, offline model)
+
+Build-time values are passed with `--dart-define-from-file=secrets.json` and read through
+`String.fromEnvironment` in `lib/config/app_config.dart`. `secrets.json` is gitignored and must
+never be committed. Each machine creates its own copy from the template:
+
+```powershell
+Copy-Item secrets.example.json secrets.json
+```
+
+| Key | Value | If left empty |
+|-----|-------|---------------|
+| `GEMINI_API_KEY` | Your Gemini developer API key (Google AI Studio). Restrict it to the Generative Language API, with a quota. | Lai and Basahin use offline rules only. |
+| `LOCAL_MODEL_URL` | HTTPS link to the hosted Gemma `.litertlm` file. | The offline-model row in Settings is hidden. |
+| `LOCAL_MODEL_SHA256` | 64-character hex SHA-256 of that file. | Same as above. |
+| `LOCAL_MODEL_BYTES` | File size in bytes, as a string (for example `"1000000000"`). | `"0"` |
+
+If the template is copied without changes, the app still builds and runs offline.
+
+**IDE launch.** VS Code: `.vscode/launch.json` has "Alalay (with Gemini key)" (the default),
+"Alalay (offline, no secrets)" (works without `secrets.json`) and a release config. Android
+Studio: under Run > Edit Configurations > main.dart, set **Additional run args** to
+`--dart-define-from-file=secrets.json`. `.idea/` is not committed, so do this once on each machine.
 
 ## Everyday commands
 
@@ -37,9 +63,12 @@ cloud call is a text-only Gemini request through Firebase AI Logic.
 flutter pub get
 flutter analyze
 flutter test                      # unit, controller, widget and architecture tests
-flutter run                       # debug build on the connected phone
-flutter build apk --release --split-per-abi
+flutter run --dart-define-from-file=secrets.json            # debug build on the connected phone
+flutter run --release --dart-define-from-file=secrets.json  # release build on the phone
+flutter build apk --release --split-per-abi --dart-define-from-file=secrets.json
 ```
+
+A plain `flutter run` without the flag also works, but builds offline only (no Gemini key).
 
 ## Architecture (strict MVC)
 

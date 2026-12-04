@@ -18,16 +18,13 @@ import 'spoken_reply_mixin.dart';
 /// with large, accessible text and one-tap saving as a conversation note.
 class PakingganController extends ChangeNotifier with SpokenReplyMixin {
   PakingganController({
-    required SpeechService speech,
-    required PermissionService permissions,
-    required MemoryRepository memories,
+    required this._speech,
+    required this._permissions,
+    required this._memories,
     required this.tts,
     required this.feedback,
-    Clock clock = const SystemClock(),
-  }) : _speech = speech,
-       _permissions = permissions,
-       _memories = memories,
-       _clock = clock;
+    this._clock = const SystemClock(),
+  });
 
   final SpeechService _speech;
   final PermissionService _permissions;
