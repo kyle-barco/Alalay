@@ -129,4 +129,31 @@ void main() {
     expect(s.title, 'Paalala mula sa Barangay');
     expect(s.content, 'Bakuna sa Sabado; Magdala ng ID');
   });
+
+  group('an AI quote must come from the document', () {
+    test('an exact line', () {
+      expect(rules.quotesDocument('Due Date: Nov 30, 2026', bill), isTrue);
+    });
+
+    test('a line with OCR noise', () {
+      expect(rules.quotesDocument('Due Date: Nov 30 2026', bill), isTrue);
+    });
+
+    test('a quote across two neighbouring lines', () {
+      expect(rules.quotesDocument('Total Amount Due P 1,250.00', bill), isTrue);
+    });
+
+    test('an invented quote', () {
+      expect(rules.quotesDocument('Libre na po ngayong buwan', bill), isFalse);
+    });
+
+    test('a one-letter OCR line does not vouch for any quote', () {
+      final doc = docOf(['MERALCO', 'P', 'Salamat po']);
+      expect(rules.quotesDocument('Libre na po ang bayad', doc), isFalse);
+    });
+
+    test('an empty quote', () {
+      expect(rules.quotesDocument('', bill), isFalse);
+    });
+  });
 }

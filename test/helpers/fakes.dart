@@ -370,6 +370,32 @@ class FakeLocalLlm implements LocalLlmService {
   }
 }
 
+/// Gemini transport that answers with [next], or throws / hangs, and records
+/// what it was sent (to check name masking end to end).
+class FakeGeminiClient implements GeminiClient {
+  String next = '';
+  Object? error;
+  bool hang = false;
+  List<GeminiTurn>? turns;
+  Map<String, Object?>? schema;
+
+  @override
+  Future<String> generate({
+    required String system,
+    required List<GeminiTurn> turns,
+    Map<String, Object?>? schema,
+  }) async {
+    this.turns = turns;
+    this.schema = schema;
+    if (hang) return Completer<String>().future;
+    if (error != null) throw error!;
+    return next;
+  }
+
+  @override
+  Future<bool> reachable() async => true;
+}
+
 /// Fake AI service for testing intent extraction, multi-turn, and document Q&A.
 class FakeAiService implements AiService {
   /// What [reachable] answers: false acts like airplane mode.

@@ -210,7 +210,7 @@ Rules:
 ## Privacy and security rules
 
 1. **No accounts, no network auth.** The app never transmits PII for authentication.
-2. **Name masking**: Replace user names with `[PANGALAN]` before any Gemini/AI call.
+2. **Name masking**: `GeminiAiService` replaces user names with `[PANGALAN]` before any Gemini call and restores them in the answer, and sends nothing when online AI is off. Callers pass raw text; never call Gemini around it.
 3. **Media lifecycle**: Delete captured photos immediately after OCR (even on failure). No audio files are ever persisted.
 4. **Lock scope**: Library and Pamilya tabs may be PIN/biometric-locked. **Home, Lai, and reminders must never be locked** — blocking medication alerts is a safety violation.
 5. **DB key**: Stored in Android Keystore via `flutter_secure_storage`. Never log or expose the key.

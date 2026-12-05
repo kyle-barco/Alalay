@@ -536,24 +536,6 @@ void main() {
       expect(await chat.recent(), hasLength(1));
     });
 
-    test('names are masked for Gemini and kept on the phone', () async {
-      await cSettings.update((s) => s.copyWith(seniorName: 'Lola Rosa'));
-      final fakeAi = FakeAiService()
-        ..nextIntent = const ParsedIntent(
-          intent: IntentType.savePersonalInfo,
-          item: 'anak ko',
-          content: 'si [PANGALAN1]',
-          originalText: 'Tandaan mo, ang anak ko ay si [PANGALAN1]',
-          path: IntentPath.ai,
-        );
-      final lai = createLaiWithAi(fakeAi);
-      await lai.handle('Tandaan mo, ang anak ko ay si Rosa');
-      expect(fakeAi.lastIntentRequest?.transcript, isNot(contains('Rosa')));
-      expect(fakeAi.lastIntentRequest?.transcript, contains('[PANGALAN1]'));
-      await lai.confirm();
-      expect((await memories.listActive()).single.content, contains('Rosa'));
-    });
-
     test('a spoken dose never reaches the chat history', () async {
       await c.handle('Nakainom na ako ng 2 tableta');
       final stored = await chat.recent();

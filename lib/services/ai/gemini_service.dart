@@ -7,6 +7,7 @@ import '../../models/ai_interaction.dart';
 import '../../models/document_answer.dart';
 import '../../models/parsed_intent.dart';
 import '../../utils/logger.dart';
+import '../nlp/name_mask.dart';
 import 'ai_json_validator.dart';
 import 'ai_service.dart';
 import 'gemini_client.dart';
@@ -30,18 +31,28 @@ typedef DailyAiCountQuery = Future<int> Function();
 ///
 /// Returns null on any failure, timeout or when the daily cap is reached,
 /// so controllers fall back cleanly to the offline rules.
+///
+/// Owns privacy rule 2: [names] become `[PANGALAN]` tokens in everything
+/// sent and are put back in every answer, so callers pass raw text. When
+/// [enabled] is false (online AI switched off) nothing is sent and
+/// [lastFailure] is [AiFailure.offline].
 class GeminiAiService implements AiService {
   GeminiAiService({
     required this._client,
     this._onLog,
     this._countCallsToday,
     this._testMode = false,
-  });
+    Iterable<String?> Function()? names,
+    bool Function()? enabled,
+  }) : _names = names ?? (() => const []),
+       _enabled = enabled ?? (() => true);
 
   final GeminiClient _client;
   final AiLogCallback? _onLog;
   final DailyAiCountQuery? _countCallsToday;
   final bool _testMode;
+  final Iterable<String?> Function() _names;
+  final bool Function() _enabled;
 
   AiFailure? _lastFailure;
 
@@ -67,58 +78,91 @@ class GeminiAiService implements AiService {
   }
 
   @override
-  Future<ParsedIntent?> extractIntent(IntentRequest req) => _call(
-    AiTask.intent,
-    input: req.transcript,
-    request: () => _client.generate(
-      system: Prompts.intentSystemInstruction,
-      turns: [GeminiTurn(fromUser: true, text: Prompts.intentUserTurn(req))],
-      schema: Prompts.intentSchema,
-    ),
-    parse: (text) => AiJsonValidator.intent(text, now: req.now),
-    intentOf: (p) => p.intent.wireValue,
-  );
+  Future<ParsedIntent?> extractIntent(IntentRequest req) {
+    final mask = NameMask(_names());
+    final masked = IntentRequest(
+      transcript: mask.mask(req.transcript),
+      now: req.now,
+      history: [for (final h in req.history) mask.mask(h)],
+    );
+    return _call(
+      AiTask.intent,
+      input: masked.transcript,
+      request: () => _client.generate(
+        system: Prompts.intentSystemInstruction,
+        turns: [
+          GeminiTurn(fromUser: true, text: Prompts.intentUserTurn(masked)),
+        ],
+        schema: Prompts.intentSchema,
+      ),
+      parse: (text) {
+        final p = AiJsonValidator.intent(text, now: req.now);
+        return p.copyWith(
+          item: mask.unmaskOrNull(p.item),
+          place: mask.unmaskOrNull(p.place),
+          medicineName: mask.unmaskOrNull(p.medicineName),
+          content: mask.unmaskOrNull(p.content),
+        );
+      },
+      intentOf: (p) => p.intent.wireValue,
+    );
+  }
 
   @override
   Future<AiDocumentAnswer?> answerDocumentQuestion(
     String ocrText,
     String question,
-  ) => _call(
-    AiTask.document,
-    input: question,
-    request: () => _client.generate(
-      system: Prompts.documentSystemInstruction,
-      turns: [
-        GeminiTurn(
-          fromUser: true,
-          text: Prompts.documentUserTurn(ocrText, question),
-        ),
-      ],
-      schema: Prompts.documentSchema,
-    ),
-    parse: AiJsonValidator.document,
-  );
+  ) {
+    final mask = NameMask(_names());
+    final maskedQuestion = mask.mask(question);
+    return _call(
+      AiTask.document,
+      input: maskedQuestion,
+      request: () => _client.generate(
+        system: Prompts.documentSystemInstruction,
+        turns: [
+          GeminiTurn(
+            fromUser: true,
+            text: Prompts.documentUserTurn(mask.mask(ocrText), maskedQuestion),
+          ),
+        ],
+        schema: Prompts.documentSchema,
+      ),
+      parse: (text) {
+        final a = AiJsonValidator.document(text);
+        return a.copyWith(
+          answer: mask.unmaskOrNull(a.answer),
+          quotedLine: mask.unmaskOrNull(a.quotedLine),
+        );
+      },
+    );
+  }
 
   @override
   Future<String?> phraseEverydayReply(
     String question, {
     List<GeminiTurn> history = const [],
-  }) => _call(
-    AiTask.reply,
-    input: question,
-    request: () => _client.generate(
-      system: Prompts.everydayReplyInstruction,
-      turns: _alternating([
-        ...history,
-        GeminiTurn(fromUser: true, text: question),
-      ]),
-    ),
-    parse: (text) {
-      final reply = AiJsonValidator.reply(text);
-      if (reply == null) throw const FormatException('Unsafe or empty reply');
-      return reply;
-    },
-  );
+  }) {
+    final mask = NameMask(_names());
+    final maskedQuestion = mask.mask(question);
+    return _call(
+      AiTask.reply,
+      input: maskedQuestion,
+      request: () => _client.generate(
+        system: Prompts.everydayReplyInstruction,
+        turns: _alternating([
+          for (final t in history)
+            GeminiTurn(fromUser: t.fromUser, text: mask.mask(t.text)),
+          GeminiTurn(fromUser: true, text: maskedQuestion),
+        ]),
+      ),
+      parse: (text) {
+        final reply = AiJsonValidator.reply(text);
+        if (reply == null) throw const FormatException('Unsafe or empty reply');
+        return mask.unmask(reply);
+      },
+    );
+  }
 
   /// Cap check, timeout, validation and logging shared by every call.
   Future<T?> _call<T>(
@@ -128,6 +172,10 @@ class GeminiAiService implements AiService {
     required T Function(String text) parse,
     String? Function(T parsed)? intentOf,
   }) async {
+    if (!_enabled()) {
+      _lastFailure = AiFailure.offline;
+      return null;
+    }
     if (_countCallsToday != null &&
         await _countCallsToday() >= AppConfig.dailyAiRequestCap) {
       AppLogger.warn(
