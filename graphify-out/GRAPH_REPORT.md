@@ -11,7 +11,7 @@
 - Token cost: 639,021 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d7ac00ee`
+- Built from commit: `4d3c0221`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -186,8 +186,8 @@
 6. `dependencies` - 26 edges
 7. `PaalalaController` - 21 edges
 8. `Alalay Brand Mark (gold 'i' person glyph)` - 20 edges
-9. `ProfileController` - 17 edges
-10. `HomeController` - 17 edges
+9. `HomeController` - 17 edges
+10. `ProfileController` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Phase layer order (model -> repository -> service -> controller -> view -> wiring)` --semantically_similar_to--> `Feature checklist (9 steps)`  [INFERRED] [semantically similar]
@@ -198,8 +198,8 @@
   PLAN/_templates/ACCEPTANCE_CRITERIA.md → CLAUDE.md
 - `Data model template` --conceptually_related_to--> `Name masking ([PANGALAN]) in GeminiAiService`  [INFERRED]
   PLAN/_templates/DATA_MODEL.md → CLAUDE.md
-- `main` --references--> `SetupController`  [EXTRACTED]
-  test/visual/render_test.dart → lib/controllers/setup_controller.dart
+- `main` --references--> `HomeController`  [EXTRACTED]
+  test/views/home_screen_test.dart → lib/controllers/home_controller.dart
 
 ## Import Cycles
 - None detected.
@@ -825,21 +825,21 @@ Nodes (4): main, open, _routeReminderTaps, main
   android/app/src/main/res/drawable-xxxhdpi/ic_stat_alalai.png · relation: implements
 
 ## Knowledge Gaps
-- **2977 isolated node(s):** `StringsFil`, `appName`, `assistantName`, `appVersion`, `tabHome` (+2972 more)
+- **2977 isolated node(s):** `npx`, `@playwright/mcp`, `database`, `initialSettings`, `clock` (+2972 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3245 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SettingsController` connect `Library & Profile Tests` to `Setup Controller`, `Basahin Controller`, `Lai Controller`, `Screen & Template Tests`, `AlalayApp`, `Library Controller`, `Paalala Controller`, `Profile Controller`, `setup_controller_test.dart`, `Sanayin Controller`, `App Bootstrap (main/app)`, `ProfileController`, `Gemini AI Service`, `Settings Controller`, `State`, `sanayin_controller_test.dart`, `main_shell.dart`, `basahin_controller_test.dart`, `Lai & Date Parser Tests`, `Pakinggan Screen`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
-- **What connects `StringsFil`, `appName`, `assistantName` to the rest of the system?**
+- **Why does `AppDatabase` connect `Screen & Template Tests` to `sanayin_controller_test.dart`, `render_test.dart`, `Repository & Parser Tests`, `family_repository.dart`, `Practice Repository`, `App Database (SQLCipher)`, `AlalayApp`, `Library & Profile Tests`, `basahin_controller_test.dart`, `paalala_controller_test.dart`, `pakinggan_controller_test.dart`, `setup_controller_test.dart`, `Reminder Repository`, `Medicine Repository`, `Lai & Date Parser Tests`, `App Bootstrap (main/app)`, `family_repository.dart`, `Memory Repository`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **What connects `npx`, `@playwright/mcp`, `database` to the rest of the system?**
   _2977 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `UI Strings (StringsFil)` be split into smaller, more focused modules?**
   _Cohesion score 0.004901960784313725 - nodes in this community are weakly interconnected._
-- **Why does `AppDatabase` connect `Screen & Template Tests` to `sanayin_controller_test.dart`, `render_test.dart`, `Repository & Parser Tests`, `family_repository.dart`, `Practice Repository`, `App Database (SQLCipher)`, `AlalayApp`, `Library & Profile Tests`, `basahin_controller_test.dart`, `paalala_controller_test.dart`, `pakinggan_controller_test.dart`, `setup_controller_test.dart`, `Reminder Repository`, `Medicine Repository`, `Lai & Date Parser Tests`, `App Bootstrap (main/app)`, `family_repository.dart`, `Memory Repository`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `SettingsController` connect `Library & Profile Tests` to `Setup Controller`, `Basahin Controller`, `Lai Controller`, `Screen & Template Tests`, `AlalayApp`, `Library Controller`, `Paalala Controller`, `Profile Controller`, `setup_controller_test.dart`, `Sanayin Controller`, `App Bootstrap (main/app)`, `ProfileController`, `Gemini AI Service`, `Settings Controller`, `State`, `sanayin_controller_test.dart`, `main_shell.dart`, `basahin_controller_test.dart`, `Lai & Date Parser Tests`, `Pakinggan Screen`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Should `Spoken Replies (ReplyTemplates)` be split into smaller, more focused modules?**
   _Cohesion score 0.014492753623188406 - nodes in this community are weakly interconnected._
 
