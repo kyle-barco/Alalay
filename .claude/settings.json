@@ -1,11 +1,4 @@
 {
-  "enabledPlugins": {
-    "document-skills@anthropic-agent-skills": true,
-    "example-skills@anthropic-agent-skills": true,
-    "skill-creator@claude-plugins-official": true,
-    "ponytail@ponytail": true,
-    "ui-ux-pro-max@ui-ux-pro-max-skill": true
-  },
   "hooks": {
     "PreToolUse": [
       {
@@ -41,5 +34,13 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "document-skills@anthropic-agent-skills": true,
+    "example-skills@anthropic-agent-skills": true,
+    "skill-creator@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true,
+    "pstack@cursor-plugins": true
   }
 }

@@ -11,30 +11,7 @@ import 'package:alalay/services/ai/gemini_client.dart';
 import 'package:alalay/services/ai/gemini_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Answers with [next], or throws / hangs, and records what it was sent.
-class FakeGeminiClient implements GeminiClient {
-  String next = '';
-  Object? error;
-  bool hang = false;
-  List<GeminiTurn>? turns;
-  Map<String, Object?>? schema;
-
-  @override
-  Future<String> generate({
-    required String system,
-    required List<GeminiTurn> turns,
-    Map<String, Object?>? schema,
-  }) async {
-    this.turns = turns;
-    this.schema = schema;
-    if (hang) return Completer<String>().future;
-    if (error != null) throw error!;
-    return next;
-  }
-
-  @override
-  Future<bool> reachable() async => true;
-}
+import '../../helpers/fakes.dart';
 
 void main() {
   late FakeGeminiClient client;
@@ -158,6 +135,86 @@ void main() {
         AiJsonValidator.reply('**Opo.** Isa po. Dalawa po. Tatlo po.'),
         'Opo. Isa po. Dalawa po.',
       );
+    });
+  });
+
+  // Privacy rule 2 lives in the adapter: callers pass raw text.
+  group('name masking and the online switch', () {
+    late bool enabled;
+
+    setUp(() {
+      enabled = true;
+      ai = GeminiAiService(
+        client: client,
+        names: () => ['Lola Rosa', null],
+        enabled: () => enabled,
+      );
+    });
+
+    String sent() => client.turns!.map((t) => t.text).join('\n');
+
+    test('intent: names hidden in the request, restored in fields', () async {
+      Future<ParsedIntent?> ask(String json) {
+        client.next = json;
+        return ai.extractIntent(
+          IntentRequest(
+            transcript: 'Tandaan mo, kay Rosa ito',
+            now: now,
+            history: const ['Senior: Si Rosa ay anak ko'],
+          ),
+        );
+      }
+
+      // Each intent keeps different fields, so three answers cover all four.
+      final where = await ask(
+        '{"intent": "save_item_location", "item": "regalo ni [PANGALAN1]", '
+        '"place": "kwarto ni [PANGALAN1]", "originalText": "x"}',
+      );
+      expect(sent(), isNot(contains('Rosa')));
+      expect(sent(), contains('[PANGALAN1]'));
+      expect(where?.item, 'regalo ni Rosa');
+      expect(where?.place, 'kwarto ni Rosa');
+      final med = await ask(
+        '{"intent": "log_medicine", "medicineName": "gamot ni [PANGALAN1]", '
+        '"originalText": "x"}',
+      );
+      expect(med?.medicineName, 'gamot ni Rosa');
+      final info = await ask(
+        '{"intent": "save_personal_info", '
+        '"originalText": "ang anak ko ay si [PANGALAN1]"}',
+      );
+      expect(info?.content, 'ang anak ko ay si Rosa');
+    });
+
+    test('document: OCR and question hidden, quote restored', () async {
+      client.next =
+          '{"found": true, "answer": "Para kay [PANGALAN1]", '
+          '"quotedLine": "Pangalan: [PANGALAN1] Santos"}';
+      final a = await ai.answerDocumentQuestion(
+        'Pangalan: Rosa Santos\nTotal: P 500',
+        'Para kanino ito, Rosa?',
+      );
+      expect(sent(), isNot(contains('Rosa')));
+      expect(a?.answer, 'Para kay Rosa');
+      expect(a?.quotedLine, 'Pangalan: Rosa Santos');
+    });
+
+    test('everyday: question and history hidden, reply restored', () async {
+      client.next = 'Opo, mabait po si [PANGALAN1].';
+      final r = await ai.phraseEverydayReply(
+        'Mabait ba si Rosa?',
+        history: const [GeminiTurn(fromUser: true, text: 'Kilala mo si Rosa?')],
+      );
+      expect(sent(), isNot(contains('Rosa')));
+      expect(r, 'Opo, mabait po si Rosa.');
+    });
+
+    test('switched off: nothing is sent and the reason is offline', () async {
+      enabled = false;
+      client.next = 'Opo.';
+      expect(await ai.phraseEverydayReply('Uulan ba?'), isNull);
+      expect(client.turns, isNull);
+      expect(ai.lastFailure, AiFailure.offline);
     });
   });
 }

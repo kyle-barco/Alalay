@@ -370,185 +370,73 @@ void main() {
       expect(tts.last, ReplyTemplates.documentAnswer('Due Date: Nov 30, 2026'));
     });
 
-    test(
-      'BA-06: answers natural language question via AI quoting document line',
-      () async {
-        final fakeAi = FakeAiService();
-        fakeAi.nextDocumentAnswer = const AiDocumentAnswer(
-          found: true,
-          answer: 'P 1,250.00',
-          quotedLine: 'P 1,250.00',
-        );
-
-        final controllerWithAi = BasahinController(
-          camera: camera,
-          ocr: ocr,
-          rules: const DocumentRules(),
-          safety: const SafetyRules(),
-          memories: memories,
-          reminders: reminders,
-          family: family,
-          settings: settings,
-          paalala: PaalalaController(
-            reminders: reminders,
-            medicines: MedicineRepository(database, clock),
-            notifications: notifications,
-            settings: settings,
-            speech: speech,
-            tts: tts,
-            feedback: feedback,
-            clock: clock,
-          ),
-          permissions: permissions,
-          speech: speech,
-          calls: calls,
-          tts: tts,
-          feedback: feedback,
-          clock: clock,
-          ai: fakeAi,
-        );
-
-        await controllerWithAi.showDocument(bill);
-        await controllerWithAi.ask('Magkano ang babayaran ko sa Meralco?');
-        expect(tts.last, ReplyTemplates.documentAnswer('P 1,250.00'));
-      },
+    BasahinController withAi(FakeAiService fakeAi) => BasahinController(
+      camera: camera,
+      ocr: ocr,
+      rules: const DocumentRules(),
+      safety: const SafetyRules(),
+      memories: memories,
+      reminders: reminders,
+      family: family,
+      settings: settings,
+      paalala: PaalalaController(
+        reminders: reminders,
+        medicines: MedicineRepository(database, clock),
+        notifications: notifications,
+        settings: settings,
+        speech: speech,
+        tts: tts,
+        feedback: feedback,
+        clock: clock,
+      ),
+      permissions: permissions,
+      speech: speech,
+      calls: calls,
+      tts: tts,
+      feedback: feedback,
+      clock: clock,
+      ai: fakeAi,
     );
 
-    test(
-      'BA-06: rejects hallucinated AI quote and falls back to reading',
-      () async {
-        final fakeAi = FakeAiService();
-        // Hallucinated quote that does not appear in bill
-        fakeAi.nextDocumentAnswer = const AiDocumentAnswer(
+    test('BA-06: AI answers what the rules cannot, quoting a line', () async {
+      final fakeAi = FakeAiService()
+        ..nextDocumentAnswer = const AiDocumentAnswer(
+          found: true,
+          answer: 'MERALCO',
+          quotedLine: 'MERALCO',
+        );
+      final ba = withAi(fakeAi);
+      await ba.showDocument(bill);
+      await ba.ask('Sino ang nagpadala nito?');
+      expect(fakeAi.lastDocumentQuestion, 'Sino ang nagpadala nito?');
+      expect(tts.last, ReplyTemplates.documentAnswer('MERALCO'));
+    });
+
+    test('BA-06: rejects an invented AI quote and reads aloud', () async {
+      final fakeAi = FakeAiService()
+        ..nextDocumentAnswer = const AiDocumentAnswer(
           found: true,
           answer: 'Invented answer',
           quotedLine: 'This line is not in the bill at all',
         );
+      final ba = withAi(fakeAi);
+      await ba.showDocument(bill);
+      await ba.ask('Ano ang ibang detalye?');
+      expect(tts.spoken, contains(ReplyTemplates.askNotFoundOffline));
+    });
 
-        final controllerWithAi = BasahinController(
-          camera: camera,
-          ocr: ocr,
-          rules: const DocumentRules(),
-          safety: const SafetyRules(),
-          memories: memories,
-          reminders: reminders,
-          family: family,
-          settings: settings,
-          paalala: PaalalaController(
-            reminders: reminders,
-            medicines: MedicineRepository(database, clock),
-            notifications: notifications,
-            settings: settings,
-            speech: speech,
-            tts: tts,
-            feedback: feedback,
-            clock: clock,
-          ),
-          permissions: permissions,
-          speech: speech,
-          calls: calls,
-          tts: tts,
-          feedback: feedback,
-          clock: clock,
-          ai: fakeAi,
-        );
-
-        await controllerWithAi.showDocument(bill);
-        await controllerWithAi.ask('Ano ang ibang detalye?');
-        // Falls back to askNotFoundOffline and reading aloud
-        expect(tts.spoken, contains(ReplyTemplates.askNotFoundOffline));
-      },
-    );
-
-    test(
-      'BA-06: answers natural language question via AI quoting document line',
-      () async {
-        final fakeAi = FakeAiService();
-        fakeAi.nextDocumentAnswer = const AiDocumentAnswer(
+    test('BA-06: a one-letter OCR line does not vouch for a quote', () async {
+      final fakeAi = FakeAiService()
+        ..nextDocumentAnswer = const AiDocumentAnswer(
           found: true,
-          answer: 'P 1,250.00',
-          quotedLine: 'P 1,250.00',
+          answer: 'Libre',
+          quotedLine: 'Libre na po ang bayad ngayong buwan',
         );
-
-        final controllerWithAi = BasahinController(
-          camera: camera,
-          ocr: ocr,
-          rules: const DocumentRules(),
-          safety: const SafetyRules(),
-          memories: memories,
-          reminders: reminders,
-          family: family,
-          settings: settings,
-          paalala: PaalalaController(
-            reminders: reminders,
-            medicines: MedicineRepository(database, clock),
-            notifications: notifications,
-            settings: settings,
-            speech: speech,
-            tts: tts,
-            feedback: feedback,
-            clock: clock,
-          ),
-          permissions: permissions,
-          speech: speech,
-          calls: calls,
-          tts: tts,
-          feedback: feedback,
-          clock: clock,
-          ai: fakeAi,
-        );
-
-        await controllerWithAi.showDocument(bill);
-        await controllerWithAi.ask('Magkano ang babayaran ko sa Meralco?');
-        expect(tts.last, ReplyTemplates.documentAnswer('P 1,250.00'));
-      },
-    );
-
-    test(
-      'BA-06: rejects hallucinated AI quote and falls back to reading',
-      () async {
-        final fakeAi = FakeAiService();
-        // Hallucinated quote that does not appear in bill
-        fakeAi.nextDocumentAnswer = const AiDocumentAnswer(
-          found: true,
-          answer: 'Invented answer',
-          quotedLine: 'This line is not in the bill at all',
-        );
-
-        final controllerWithAi = BasahinController(
-          camera: camera,
-          ocr: ocr,
-          rules: const DocumentRules(),
-          safety: const SafetyRules(),
-          memories: memories,
-          reminders: reminders,
-          family: family,
-          settings: settings,
-          paalala: PaalalaController(
-            reminders: reminders,
-            medicines: MedicineRepository(database, clock),
-            notifications: notifications,
-            settings: settings,
-            speech: speech,
-            tts: tts,
-            feedback: feedback,
-            clock: clock,
-          ),
-          permissions: permissions,
-          speech: speech,
-          calls: calls,
-          tts: tts,
-          feedback: feedback,
-          clock: clock,
-          ai: fakeAi,
-        );
-
-        await controllerWithAi.showDocument(bill);
-        await controllerWithAi.ask('Ano ang ibang detalye?');
-        // Falls back to askNotFoundOffline and reading aloud
-        expect(tts.spoken, contains(ReplyTemplates.askNotFoundOffline));
-      },
-    );
+      final ba = withAi(fakeAi);
+      await ba.showDocument(docOf(['MERALCO', 'P', 'Salamat po']));
+      await ba.ask('Ano ang ibang detalye?');
+      expect(tts.spoken, contains(ReplyTemplates.askNotFoundOffline));
+    });
   });
 
   group('Scam & Fraud Shield (BA-11)', () {

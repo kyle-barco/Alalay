@@ -2,17 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'config/app_config.dart';
-import 'repositories/ai_interaction_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
-import 'services/ai/ai_service.dart';
 import 'services/ai/gemini_client.dart';
-import 'services/ai/gemini_service.dart';
 import 'services/ai/edge_ai_engine.dart';
 import 'services/ai/local_llm_service.dart';
-import 'services/ai/null_ai_service.dart';
 import 'services/ai/null_local_llm_service.dart';
-import 'services/clock.dart';
 import 'services/database/app_database.dart';
 import 'services/notification_service.dart';
 import 'utils/logger.dart';
@@ -35,16 +30,11 @@ Future<void> main() async {
 
     // Gemini only when a key was passed at build time
     // (--dart-define-from-file=secrets.json); otherwise offline rules only.
-    AiService aiService = const NullAiService();
+    // app.dart wraps the client in GeminiAiService with the live settings.
+    GeminiClient? gemini;
     if (AppConfig.geminiApiKey.isNotEmpty) {
-      final aiLogRepo = AiInteractionRepository(database, const SystemClock());
       AppLogger.info('Gemini online AI on (${AppConfig.geminiModel}).');
-      aiService = GeminiAiService(
-        client: HttpGeminiClient(AppConfig.geminiApiKey),
-        onLog: aiLogRepo.record,
-        countCallsToday: aiLogRepo.aiCallsToday,
-        testMode: settings.testMode,
-      );
+      gemini = HttpGeminiClient(AppConfig.geminiApiKey);
     } else {
       AppLogger.warn('No GEMINI_API_KEY; Lai uses offline rules only.');
     }
@@ -67,7 +57,7 @@ Future<void> main() async {
         database: database,
         initialSettings: settings,
         notifications: notifications,
-        ai: aiService,
+        gemini: gemini,
         localLlm: localLlm,
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:alalay/app.dart';
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/services/ai/ai_service.dart';
+import 'package:alalay/services/ai/gemini_client.dart';
 import 'package:alalay/services/clock.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:flutter/material.dart';
@@ -50,6 +51,7 @@ Future<TestDevices> pumpAlalay(
   Size size = const Size(360, 740),
   TestDevices? devices,
   AiService? ai,
+  GeminiClient? gemini,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -69,6 +71,7 @@ Future<TestDevices> pumpAlalay(
       calls: d.calls,
       notifications: d.notifications,
       ai: ai,
+      gemini: gemini,
     ),
   );
   await tester.pump();

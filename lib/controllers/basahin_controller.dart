@@ -19,10 +19,8 @@ import '../services/camera_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
-import '../services/nlp/name_mask.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/nlp/scam_detector.dart';
-import '../services/nlp/text_matcher.dart';
 import '../services/ocr_service.dart';
 import '../services/permission_service.dart';
 import '../services/speech_service.dart';
@@ -70,7 +68,6 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     required this.feedback,
     required this._clock,
     this.ai = const NullAiService(),
-    this._matcher = const TextMatcher(),
     this._guidance = const GuidanceRules(),
     this._scamDetector = const ScamDetector(),
   });
@@ -80,7 +77,6 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   @override
   final FeedbackService feedback;
   final AiService ai;
-  final TextMatcher _matcher;
   final CameraService _camera;
   final OcrService _ocr;
   final DocumentRules _rules;
@@ -604,36 +600,21 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
       return;
     }
 
-    // BA-06: Online AI fallback for document questions when online AI is enabled
-    if (_settings.settings.onlineAi) {
-      try {
-        final fullOcr = doc.lines.map((l) => l.text).join('\n');
-        final mask = NameMask([
-          _settings.settings.seniorName,
-          ..._settings.settings.namesToMask,
-        ]);
-        final aiAnswer = await ai.answerDocumentQuestion(
-          mask.mask(fullOcr),
-          mask.mask(question),
-        );
-        if (aiAnswer != null && aiAnswer.found && aiAnswer.quotedLine != null) {
-          final quoted = mask.unmask(aiAnswer.quotedLine!.trim());
-          // Anti-hallucination check: line must match some line in the document fuzzily
-          final matchedLine = doc.lines.any(
-            (l) =>
-                _matcher.lineCoverage(quoted, l.text) >= 0.7 ||
-                _matcher.lineCoverage(l.text, quoted) >= 0.7 ||
-                l.text.toLowerCase().contains(quoted.toLowerCase()) ||
-                quoted.toLowerCase().contains(l.text.toLowerCase()),
-          );
-          if (matchedLine) {
-            await say(ReplyTemplates.documentAnswer(quoted));
-            return;
-          }
-        }
-      } catch (_) {
-        // Fall back to offline flow on error
+    // BA-06: online AI fallback. The AI adapter hides names and obeys the
+    // online-AI switch; the quote must still come from the document.
+    try {
+      final fullOcr = doc.lines.map((l) => l.text).join('\n');
+      final aiAnswer = await ai.answerDocumentQuestion(fullOcr, question);
+      final quoted = aiAnswer?.quotedLine?.trim();
+      if (aiAnswer != null &&
+          aiAnswer.found &&
+          quoted != null &&
+          _rules.quotesDocument(quoted, doc)) {
+        await say(ReplyTemplates.documentAnswer(quoted));
+        return;
       }
+    } catch (_) {
+      // Fall back to offline flow on error
     }
 
     await say(ReplyTemplates.askNotFoundOffline);

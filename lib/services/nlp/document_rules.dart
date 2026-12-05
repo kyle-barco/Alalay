@@ -1,6 +1,7 @@
 import '../../models/detected_date.dart';
 import '../../models/scanned_document.dart';
 import 'date_parser.dart';
+import 'text_matcher.dart';
 
 /// A peso amount on a document and the label next to it.
 class AmountMatch {
@@ -57,6 +58,22 @@ class DocumentRules {
   const DocumentRules([this._dates = const DateParser()]);
 
   final DateParser _dates;
+
+  /// True when an AI [quote] really comes from [doc]: at least 70% of its
+  /// words appear, in order, in one OCR line or two neighbouring lines.
+  /// Only quote-in-document is checked: the reverse lets a one-word OCR
+  /// line such as "P" vouch for any quote.
+  bool quotesDocument(String quote, ScannedDocument doc) {
+    const matcher = TextMatcher();
+    final lines = doc.lines;
+    for (var i = 0; i < lines.length; i++) {
+      final window = i + 1 < lines.length
+          ? '${lines[i].text} ${lines[i + 1].text}'
+          : lines[i].text;
+      if (matcher.lineCoverage(quote, window) >= 0.7) return true;
+    }
+    return false;
+  }
 
   static final RegExp _dueWords = RegExp(
     r'\b(due|pay\s*before|payment\s*due|deadline|huling\s+araw|bayaran\s+bago|'

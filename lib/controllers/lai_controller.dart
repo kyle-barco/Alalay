@@ -20,7 +20,6 @@ import '../services/call_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/local_questions.dart';
-import '../services/nlp/name_mask.dart';
 import '../services/nlp/offline_intent_parser.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/permission_service.dart';
@@ -312,10 +311,6 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
     final now = _clock.now();
     final wantAi = _settings.settings.onlineAi;
-    final mask = NameMask([
-      _settings.settings.seniorName,
-      ..._settings.settings.namesToMask,
-    ]);
     final history = _history(before);
 
     // Gemini reads the sentence with the chat so far (CH-06). The request
@@ -326,18 +321,16 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     AiFailure? failure = wantAi ? null : AiFailure.offline;
     if (wantAi) {
       try {
-        intent = _unmask(
-          await ai.extractIntent(
-            IntentRequest(
-              transcript: mask.mask(text),
-              now: now,
-              history: [
-                for (final t in history)
-                  '${t.fromUser ? 'Senior' : 'Alalay'}: ${mask.mask(t.text)}',
-              ],
-            ),
+        // The AI adapter hides the senior's names (privacy rule 2).
+        intent = await ai.extractIntent(
+          IntentRequest(
+            transcript: text,
+            now: now,
+            history: [
+              for (final t in history)
+                '${t.fromUser ? 'Senior' : 'Alalay'}: ${t.text}',
+            ],
           ),
-          mask,
         );
       } catch (_) {
         intent = null;
@@ -374,7 +367,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
-        return _everyday(text, history, mask, failure: failure);
+        return _everyday(text, history, failure: failure);
       case IntentType.openScreen:
         final screen = intent.screen;
         if (screen == null || screen == AppScreen.lai) {
@@ -393,7 +386,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         // The rules could not tell: an everyday question for the phone's own
         // model, if the senior downloaded it (CH-10).
         final onPhone = await _onPhoneAnswer(text, history);
-        if (onPhone != null) return _lai(onPhone);
+        if (onPhone != null) return _lai(onPhone, fallback: true);
         if (!_turnFallback) {
           return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
         }
@@ -430,20 +423,13 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   /// failed: only a null or an unusable answer is worth a second request.
   Future<void> _everyday(
     String text,
-    List<GeminiTurn> history,
-    NameMask mask, {
+    List<GeminiTurn> history, {
     required AiFailure? failure,
   }) async {
     String? reply;
     if (failure == null || failure == AiFailure.failed) {
       try {
-        reply = await ai.phraseEverydayReply(
-          mask.mask(text),
-          history: [
-            for (final t in history)
-              GeminiTurn(fromUser: t.fromUser, text: mask.mask(t.text)),
-          ],
-        );
+        reply = await ai.phraseEverydayReply(text, history: history);
       } catch (_) {
         reply = null;
       }
@@ -451,11 +437,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
     if (reply != null && reply.trim().isNotEmpty) {
       _online = true;
-      return _lai(mask.unmask(reply));
+      return _lai(reply);
     }
     _online = failure?.serverReached ?? false;
     final onPhone = await _onPhoneAnswer(text, history);
-    if (onPhone != null) return _lai(onPhone);
+    if (onPhone != null) return _lai(onPhone, fallback: true);
     return _lai(
       _failureReply(failure),
       pattern: FeedbackPattern.error,
@@ -463,15 +449,14 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     );
   }
 
-  /// An everyday answer from the model on this phone, tagged "Offline na
-  /// sagot". Null when it is not installed, too slow or its answer is
-  /// unusable; the caller then keeps its usual reply. Nothing leaves the
-  /// phone, so names are not masked.
+  /// An everyday answer from the model on this phone; callers tag it
+  /// "Offline na sagot". Null when it is not installed, too slow or its
+  /// answer is unusable; the caller then keeps its usual reply. Nothing
+  /// leaves the phone, so names are not masked.
   Future<String?> _onPhoneAnswer(String text, List<GeminiTurn> history) async {
     try {
       final reply = await local.reply(text, history: history);
       if (reply == null || reply.trim().isEmpty) return null;
-      _turnFallback = true;
       return reply;
     } catch (_) {
       return null;
@@ -490,13 +475,6 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
     return turns;
   }
-
-  static ParsedIntent? _unmask(ParsedIntent? p, NameMask mask) => p?.copyWith(
-    item: mask.unmaskOrNull(p.item),
-    place: mask.unmaskOrNull(p.place),
-    medicineName: mask.unmaskOrNull(p.medicineName),
-    content: mask.unmaskOrNull(p.content),
-  );
 
   Future<void> _answerLocal(LocalQuestion q) async {
     final now = _clock.now();
@@ -585,6 +563,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     LaiMessageKind kind = LaiMessageKind.reply,
     MemoryCategory? savedCategory,
     bool failed = false,
+    bool? fallback,
   }) async {
     await _add(
       LaiMessage.safe(
@@ -592,7 +571,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         text: text,
         at: _clock.now(),
         savedCategory: savedCategory,
-        fallback: _turnFallback,
+        fallback: fallback ?? _turnFallback,
         failed: failed,
       ),
     );

@@ -24,6 +24,8 @@ import 'repositories/reminder_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'routes/app_routes.dart';
 import 'services/ai/ai_service.dart';
+import 'services/ai/gemini_client.dart';
+import 'services/ai/gemini_service.dart';
 import 'services/ai/local_llm_service.dart';
 import 'services/ai/null_ai_service.dart';
 import 'services/ai/null_local_llm_service.dart';
@@ -67,6 +69,7 @@ class AlalayApp extends StatelessWidget {
     this.calls,
     this.notifications,
     this.ai,
+    this.gemini,
     this.localLlm,
   });
 
@@ -83,7 +86,28 @@ class AlalayApp extends StatelessWidget {
   final CallService? calls;
   final NotificationService? notifications;
   final AiService? ai;
+
+  /// Gemini transport, when a key was built in. Ignored when [ai] is given.
+  final GeminiClient? gemini;
   final LocalLlmService? localLlm;
+
+  AiService _gemini(BuildContext c) {
+    final client = gemini;
+    if (client == null) return const NullAiService();
+    final settings = c.read<SettingsController>();
+    final log = c.read<AiInteractionRepository>();
+    return GeminiAiService(
+      client: client,
+      onLog: log.record,
+      countCallsToday: log.aiCallsToday,
+      testMode: settings.settings.testMode,
+      names: () => [
+        settings.settings.seniorName,
+        ...settings.settings.namesToMask,
+      ],
+      enabled: () => settings.settings.onlineAi,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +145,6 @@ class AlalayApp extends StatelessWidget {
         Provider<NotificationService>(
           create: (_) => notifications ?? FlutterNotificationService(),
         ),
-        Provider<AiService>(create: (_) => ai ?? const NullAiService()),
         Provider<LocalLlmService>(
           create: (_) => localLlm ?? const NullLocalLlmService(),
         ),
@@ -170,6 +193,9 @@ class AlalayApp extends StatelessWidget {
             local: c.read<LocalLlmService>(),
           ),
         ),
+        // After SettingsController: Gemini masks the senior's names and
+        // obeys the online-AI switch as they are now (privacy rule 2).
+        Provider<AiService>(create: (c) => ai ?? _gemini(c)),
         ChangeNotifierProvider<ShellController>(
           create: (_) => ShellController(),
         ),

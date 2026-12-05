@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-05T01:46:32.489595+00:00",
+      "input_tokens": 259915,
+      "output_tokens": 0,
+      "files": 242,
+      "note": "subagent totals for chunks 1-2 (in+out combined); chunk 3 not reported"
+    }
+  ],
+  "total_input_tokens": 259915,
+  "total_output_tokens": 0
+}
