@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'app.dart';
@@ -31,12 +32,14 @@ Future<void> main() async {
     // Gemini only when a key was passed at build time
     // (--dart-define-from-file=secrets.json); otherwise offline rules only.
     // app.dart wraps the client in GeminiAiService with the live settings.
+    // shortcut: dart:io HttpClient() throws UnsupportedError on web, so the
+    // Chrome dev lane runs offline rules only; never ship web.
     GeminiClient? gemini;
-    if (AppConfig.geminiApiKey.isNotEmpty) {
+    if (AppConfig.geminiApiKey.isNotEmpty && !kIsWeb) {
       AppLogger.info('Gemini online AI on (${AppConfig.geminiModel}).');
       gemini = HttpGeminiClient(AppConfig.geminiApiKey);
     } else {
-      AppLogger.warn('No GEMINI_API_KEY; Lai uses offline rules only.');
+      AppLogger.warn('No GEMINI_API_KEY or web; Lai uses offline rules only.');
     }
 
     // The on-device model only when the build knows where to download it
