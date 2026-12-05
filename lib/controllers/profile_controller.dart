@@ -6,6 +6,7 @@ import '../models/validation_exception.dart';
 import '../repositories/family_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../services/feedback_service.dart';
+import '../services/notification_service.dart';
 import '../services/privacy/lock_service.dart';
 import '../services/tts_service.dart';
 import '../utils/reply_templates.dart';
@@ -24,6 +25,7 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
     required this._settingsRepository,
     required this._family,
     required this._lock,
+    required this._notifications,
     required this.tts,
     required this.feedback,
   });
@@ -36,6 +38,7 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   final SettingsRepository _settingsRepository;
   final FamilyRepository _family;
   final LockService _lock;
+  final NotificationService _notifications;
 
   /// Taps on the version label that open the researcher screen.
   static const int researcherTaps = 7;
@@ -211,6 +214,9 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
         return false;
       case EraseStep.second:
         await _settingsRepository.eraseAllData();
+        // Scheduled alarms are not rows: without this they keep ringing
+        // with the old medicine names until Setup is finished.
+        await _notifications.cancel(await _notifications.pendingIds());
         await _lock.clearPin();
         await _settings.reload();
         _link = const FamilyLink();

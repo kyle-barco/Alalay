@@ -160,8 +160,28 @@ void main() {
       }
     });
 
+    test('matches doses written as words, as Tagalog speech-to-text does', () {
+      for (final s in [
+        'dalawang tableta ng Losartan',
+        'isang kapsula',
+        'apat na patak',
+        'kalahating tableta',
+        'two tablets',
+        'Uminom po kayo ng Isang Tableta.',
+      ]) {
+        expect(dosePattern.hasMatch(s), isTrue, reason: s);
+      }
+    });
+
     test('ignores plain names and times', () {
-      for (final s in ['Gamot sa presyon', 'alas 8 ng umaga', 'Losartan']) {
+      for (final s in [
+        'Gamot sa presyon',
+        'alas 8 ng umaga',
+        'Losartan',
+        'dalawang PIN',
+        'isang beses',
+        'mesa tableta',
+      ]) {
         expect(dosePattern.hasMatch(s), isFalse, reason: s);
       }
     });

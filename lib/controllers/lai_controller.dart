@@ -540,6 +540,15 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     });
   }
 
+  /// "Burahin lahat" emptied the database: drop what is still in memory, so
+  /// the next person never sees the old chat.
+  void forget() {
+    _messages.clear();
+    _lastMemory = null;
+    _pending = null;
+    safeNotify();
+  }
+
   // ---- Confirm-first changes (CC-03) ----
 
   Future<void> _ask(

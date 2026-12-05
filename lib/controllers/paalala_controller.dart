@@ -288,6 +288,16 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> answer(ReminderAnswer answer) async {
     final r = _current;
     if (r == null || !r.isPending || answer == ReminderAnswer.none) return;
+    try {
+      await _saveAnswer(r, answer);
+    } catch (e, s) {
+      // The alarms stay as they were, so the question comes again.
+      AppLogger.error('Paalala answer failed', e, s);
+      await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+    }
+  }
+
+  Future<void> _saveAnswer(Reminder r, ReminderAnswer answer) async {
     final now = _clock.now();
     final confirmed = answer == ReminderAnswer.oo;
     final updated = confirmed ? r.confirm() : r.snooze(now);
@@ -358,7 +368,8 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     if (due.isEmpty) return null;
     _current = due.last;
     _phase = PaalalaPhase.asking;
-    await answer(ReminderAnswer.oo);
+    // Throws on failure, so Lai answers with its own error reply.
+    await _saveAnswer(due.last, ReminderAnswer.oo);
     return due.last;
   }
 }

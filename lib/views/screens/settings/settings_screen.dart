@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/app_config.dart';
 import '../../../config/theme.dart';
+import '../../../controllers/lai_controller.dart';
 import '../../../controllers/profile_controller.dart';
 import '../../../controllers/settings_controller.dart';
 import '../../../models/app_settings.dart';
@@ -51,8 +52,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final navigator = Navigator.of(context);
     final setup = context.read<SetupController>();
     final shell = context.read<ShellController>();
+    final lai = context.read<LaiController>();
     if (await c.confirmErase()) {
       setup.reset();
+      lai.forget();
       shell.select(AppTab.home);
       navigator.pushNamedAndRemoveUntil(AppRoutes.setup, (_) => false);
     }

@@ -193,33 +193,11 @@ class ReminderRepository {
     return rows.map(Reminder.fromMap).toList();
   }
 
-  Future<ReminderResponse> addResponse(ReminderResponse response) async {
-    final id = await _db.insert(
-      Schema.reminderResponses,
-      response.toMap()..remove('id'),
-    );
-    return ReminderResponse(
-      id: id,
-      reminderId: response.reminderId,
-      answer: response.answer,
-      answeredAt: response.answeredAt,
-    );
-  }
-
   Future<List<ReminderResponse>> responsesFor(int reminderId) async {
     final rows = await _db.query(
       Schema.reminderResponses,
       where: 'reminder_id = ?',
       whereArgs: [reminderId],
-      orderBy: 'answered_at ASC, id ASC',
-    );
-    return rows.map(ReminderResponse.fromMap).toList();
-  }
-
-  /// Every response, for the researcher CSV export.
-  Future<List<ReminderResponse>> allResponses() async {
-    final rows = await _db.query(
-      Schema.reminderResponses,
       orderBy: 'answered_at ASC, id ASC',
     );
     return rows.map(ReminderResponse.fromMap).toList();

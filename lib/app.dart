@@ -100,7 +100,7 @@ class AlalayApp extends StatelessWidget {
       client: client,
       onLog: log.record,
       countCallsToday: log.aiCallsToday,
-      testMode: settings.settings.testMode,
+      testMode: () => settings.settings.testMode,
       names: () => [
         settings.settings.seniorName,
         ...settings.settings.namesToMask,
@@ -239,6 +239,7 @@ class AlalayApp extends StatelessWidget {
             settingsRepository: c.read<SettingsRepository>(),
             family: c.read<FamilyRepository>(),
             lock: c.read<LockService>(),
+            notifications: c.read<NotificationService>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
           ),

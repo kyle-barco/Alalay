@@ -298,7 +298,7 @@ Before adding any package:
 1. Search `pubspec.yaml` for existing coverage.
 2. Confirm the package supports Android API 29+.
 3. Prefer packages already in the project.
-4. Dev only: `flutter_lints`, `mocktail` (models only), `sqflite_common_ffi`, integration test runner.
+4. Dev only: `flutter_lints`, `sqflite_common_ffi`, integration test runner.
 
 ---
 
