@@ -33,7 +33,7 @@ Preconditions:
 - **Name is saved.** On step 6, `page.getByRole('textbox', { name: 'Pangalan ninyo (opsyonal)' }).fill('Rosa')`, then continue. The done screen reads `Handa na po, Rosa!` and Home's greeting contains `Rosa`. After `reopen.js`, the app opens on Home (not `#/setup`) and the greeting still contains `Rosa`.
 - **Consent gate.** On step 8, tap `Sa phone ko`, then the checkbox `Naintindihan ko at sumasang-ayon po ako.` (its `aria-checked` becomes `true`), then `Sumasang-ayon po ako`.
 - **Proof.** `browser_snapshot` → `build/verify-alalay/<run-id>/setup.done.aria.yml`, `browser_take_screenshot` → `setup.done.png` on the done screen, and again on Home after `reopen.js`.
-- **Android.** Same labels. Tap each one with `uiautomator dump` + `input tap` (see SKILL.md). Step 7's `Payagan` buttons open real system permission screens there. Return with `adb shell input keyevent KEYCODE_BACK`, then check that the row's status changed.
+- **Android (proven 2026-12-05, Galaxy A12).** Same labels, driven with `adb_ui.ps1`. The full command sequence is in SKILL.md → Android lane → Launch step 5. Proof: `-Shot build/verify-alalay/<run-id>/setup.done` on `Handa na po, Rosa!`, then `setup.home` after `Pumunta sa Home`; the Home list contains `Magandang <time>, Rosa`. Step 7's permission rows (`Camera ...`, each with `Payagan`) open real system screens; return with `adb -s <s> shell input keyevent KEYCODE_BACK` and check the row's `Hindi pa pinayagan` status changed. This is not yet run.
 
 ## Gotchas
 
@@ -42,5 +42,7 @@ Preconditions:
 - `Katamtaman` appears twice on step 3 (speed and tone). Scope it, or use `.nth()`.
 - Step 7 is two screens with the same `Hakbang 7 sa 8` label. The second shows six `Payagan` buttons. On web each permission check logs `UnimplementedError ... on web` and nothing is granted, so permissions are **not verified** on web.
 - A reused port opens straight on Home, because the persistent Playwright profile kept that origin's database. `complete_setup.js` throws `Not a fresh origin`.
+- `Wala akong gamot` speaks and then moves to step 5 by itself, but only once speech finishes. On a phone it advances, so an extra `Susunod` goes straight past the practice step (keeping its default time). On web speech never finishes, so the script taps `Susunod`. Wait for `Hakbang 5 sa 8` before tapping again.
+- Android: the screen is short (720×1600 on the A12), so `Wala akong gamot`, the name fields and the consent checkbox start below the fold. `adb_ui.ps1 -Tap` scrolls to find them. The three step 6 fields have no label in the dump: own name is `-Field 2` before any scrolling. List the screen first if the layout changes.
 - The greeting changes with the time of day (`Magandang umaga/hapon/gabi`). Assert on the name, not the greeting.
 - The medicine-add path (`Oo, umiinom po ako`) has not been driven yet. It is a repeat-back form. Record what it needs here when it is first run.

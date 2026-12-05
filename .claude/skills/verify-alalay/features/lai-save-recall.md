@@ -31,11 +31,17 @@ Preconditions:
 - **Second view.** Tap the `Library` tab. Under heading `Ngayon` there is a button `Salamin. ibabaw ng ref · <time>. Gamit. Baguhin`.
 - **Proof.** Save the ARIA tree and a screenshot after `Oo` (`lai-save.typed.after-oo`), after `reopen.js` (`lai-save.typed.after-reload`), after the recall (`lai-recall.typed`) and on the Library tab (`lai-save.library-row`), plus `console.log`.
 - **Cancel (not yet run).** Same save sentence, then `Hindi`. Expect no `Naitala ko po` group and no new Library row.
-- **Android.** Same labels through `uiautomator dump`. Type with `adb shell input text` after tapping `Mag-type dito`. On a phone TTS completes, so no restart should be needed between turns. If one is, record it as a bug.
+- **Android (proven 2026-12-05, Galaxy A12).** With `$ui = '.\.claude\skills\verify-alalay\scripts\adb_ui.ps1'`:
+  - Open: `& $ui -Serial $s -Tap 'Lai'`, then `-WaitFor 'Mag-type'`, then `-Tap 'Mag-type'`.
+  - Save: `-Field 0 -Text 'Tandaan mo, nasa ibabaw ng ref ang salamin ko.'`, then `-Tap 'Ipadala'`, then `-WaitFor 'Oo' -Timeout 20`. The list shows `Itatala ko po: salamin, nasa ibabaw ng ref. Tama po ba?`.
+  - Confirm: `-Tap 'Oo'`. The list shows `Naitala ko po: salamin, nasa ibabaw ng ref.` and `Lokasyon ng gamit. Na-save sa phone · <time>`, and `field:0` is empty and enabled, so the next turn needs no restart.
+  - Recall: `-Field 0 -Text 'Nasaan ang salamin ko?'`, then `-Tap 'Ipadala'`. The list shows `Kaninang <time> po, itinala ninyo. Ang salamin po ay nasa ibabaw ng ref.`
+  - Restart: `adb -s $s shell am force-stop com.alalayai.alalay`, `am start -n com.alalayai.alalay/.MainActivity`, `-WaitFor 'Profile' -Timeout 30`, `-Tap 'Library'`. The row `Salamin. ibabaw ng ref · <time>. Gamit. Baguhin` is under `Ngayon`, and the Lai tab still shows the recall answer.
+  - Proof: `-Shot` after each step, plus `logcat.txt` with both `Lai turn` lines (`intent=save_item_location`, `intent=recall`, `path=rules`).
 
 ## Gotchas
 
-- **Web only, probable app bug:** after each reply, the ARIA tree shows `Mag-type dito` and `Ipadala` as `[disabled]`, and the textbox still holds the last text. The canvas draws an empty box, so the screenshot looks ready even though it isn't. A `fill()` then times out with `element is not enabled`. Lai waits for speech to finish (`awaitSpeakCompletion(true)` in `FlutterTtsService`), and the browser's `speechSynthesis` reports `TTS error: interrupted` and never completes, so the controller stays `busy`. Use `reopen.js` between turns. Do not treat a disabled box as a pass or as proof of a phone bug.
+- **Web only, probable app bug:** after each reply, the ARIA tree shows `Mag-type dito` and `Ipadala` as `[disabled]`, and the textbox still holds the last text. The canvas draws an empty box, so the screenshot looks ready even though it isn't. A `fill()` then times out with `element is not enabled`. Lai waits for speech to finish (`awaitSpeakCompletion(true)` in `FlutterTtsService`), and the browser's `speechSynthesis` reports `TTS error: interrupted` and never completes, so the controller stays `busy`. Use `reopen.js` between turns. On the Galaxy A12 the box was empty and enabled after every reply, so this is web-only. Do not report it as a phone bug.
 - The `Oo` and `Hindi` buttons sit inside the chat. If a pointer click is blocked, the DOM-click fallback works.
 - A saved answer bubble repeats `Ulitin` and `Mas mabagal`. Use `.last()` for the newest one.
 - Times in replies use the real clock (`12:13 PM`, `12:13 ng tanghali`). Match them with a regex, not exact text.

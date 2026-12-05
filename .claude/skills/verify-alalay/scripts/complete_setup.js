@@ -39,6 +39,7 @@ async (page) => {
   await tap(button('Malinaw na po'));
   await step(4); log.push('4 medicines');
   await tap(button('Wala akong gamot'));
+  // It advances by itself once speech ends; web speech never ends, so tap on.
   await tap(button('Susunod'));
   await step(5); log.push('5 practice');
   await tap(button('Susunod'));

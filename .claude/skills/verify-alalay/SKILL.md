@@ -1,11 +1,11 @@
 ---
 name: verify-alalay
-description: Launch and drive the real Alalay app (Flutter, Filipino voice-first memory assistant) to prove a user-facing change works, and capture evidence. Web lane = release web build in Chrome driven by the Playwright MCP through Flutter's ARIA semantics (proven); Android lane = adb + uiautomator on an emulator or test phone (documented, not yet proven). Use when asked to verify, demo, screenshot or "check in the app" any Alalay feature (Setup, Lai chat save/recall, Library, Paalala, Profile/Settings), or before telling the user a UI change works.
+description: Launch and drive the real Alalay app (Flutter, Filipino voice-first memory assistant) to prove a user-facing change works, and capture evidence. Web lane = release web build in Chrome driven by the Playwright MCP through Flutter's ARIA semantics (proven); Android lane = debug APK on a USB phone driven with adb + uiautomator through scripts/adb_ui.ps1 (proven). Use when asked to verify, demo, screenshot or "check in the app" any Alalay feature (Setup, Lai chat save/recall, Library, Paalala, Profile/Settings), or before telling the user a UI change works.
 ---
 
 # verify-alalay
 
-Alalay ships on Android only, but the same code runs as Flutter web against an unencrypted browser SQLite (`AppDatabase.openEncrypted` → `databaseFactoryFfiWeb` when `kIsWeb`). The **web lane** is the proven, scriptable stand-in. The **Android lane** is the real target and has not been run end to end yet: treat its steps as a draft until a device run confirms them.
+Alalay ships on Android only, but the same code runs as Flutter web against an unencrypted browser SQLite (`AppDatabase.openEncrypted` → `databaseFactoryFfiWeb` when `kIsWeb`). Both lanes are proven (2026-12-05). The **Android lane** is the real target: prefer it whenever a phone is plugged in (`adb devices -l`). The **web lane** is a quicker, fully scriptable stand-in for UI and logic. See "What the web lane does not cover" for what only a phone can prove.
 
 Read [features/README.md](features/README.md) before driving, then the matching feature file. All paths below are relative to the repo root. Shell examples are PowerShell (this machine's primary shell).
 
@@ -84,55 +84,110 @@ The Playwright MCP also drops its own auto-snapshots into `.playwright-mcp/` in 
 
 ### What the web lane does not cover
 
-The web lane differs from a phone in ways that matter. Each item stays unverified until an Android run covers it:
-- Storage is unencrypted IndexedDB. SQLCipher, the Keystore key and `pm clear` / reinstall behaviour are not exercised.
+The web lane differs from a phone in ways that matter. Prove these on the Android lane:
+- Storage is unencrypted IndexedDB. SQLCipher and the Keystore key are not exercised (the Android run covers save-and-restart).
 - Permission checks fail silently (`UnimplementedError ... on web`). Setup step 7 shows six `Payagan` buttons and no system dialog ever appears.
 - No alarms: `NotificationService` logs `Alarm not scheduled: web has no scheduled alarms.` Nothing fires, and notification taps cannot be tested.
 - No mic: speech-to-text, the `MicBar` and the Home `Magsalita` voice path are not exercised. Use the `Mag-type` box.
 - No camera or OCR (Basahin), no `tel:` dialer (Pamilya), no biometrics (Library lock fingerprint).
-- TTS runs on the browser's `speechSynthesis`. It reports `interrupted` and may never report completion (see the Lai gotcha).
+- TTS runs on the browser's `speechSynthesis`. It reports `interrupted` and never reports completion, so anything that waits for speech to finish stalls. Lai stays `busy`, and `Wala akong gamot` doesn't advance by itself. On the phone both work.
 - Isolation comes from a new port rather than a new app install.
 
-## Android lane (documented, not yet proven)
+## Android lane
 
-App id `com.alalayai.alalay` (from `android/app/build.gradle.kts`), minSdk 30, arm64 for the offline model.
+Proven on 2026-12-05 on a Galaxy A12 (SM-A127F, Android 13, arm64): a fresh install, the whole Setup, Lai save and recall, then a force-stop and relaunch with the Library row and chat history intact. App id `com.alalayai.alalay` (from `android/app/build.gradle.kts`), minSdk 30.
 
-**Data-loss guard.** Never run this lane on a senior's real phone. `pm clear` or reinstalling a debug build over another build wipes their memories, reminders and DB key for good. Use an emulator or a dedicated test phone only.
+**Data-loss guard.** On a phone that already has Alalay, `pm clear`, `adb uninstall`, or installing a build with a different signature (which makes you uninstall first) wipes the senior's memories, reminders and DB key for good. Before installing, check `adb -s <serial> shell pm list packages com.alalayai.alalay`:
+- Empty: a fresh install is safe, and that install *is* the clean state.
+- Listed: stop and ask the user whether this device's Alalay data is disposable. Never assume.
 
 ### Launch
 
-1. Device: `adb devices -l` must list exactly one target. This machine had no emulator package and no AVD on 2026-12-05. None of these tools are on PATH, so use full paths (`$sdk = "$env:LOCALAPPDATA\Android\Sdk"`). To make one: `& "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "emulator" "system-images;android-34;google_apis;x86_64"`, then `& "$sdk\cmdline-tools\latest\bin\avdmanager.bat" create avd -n alalay_verify -k "system-images;android-34;google_apis;x86_64"`, then start it in the background with `& "$sdk\emulator\emulator.exe" -avd alalay_verify -no-snapshot-save`. `adb` is on PATH.
-2. Fresh data: `adb -s <serial> shell pm clear com.alalayai.alalay`. Run this only after Doctor passes.
-3. Run: `flutter run -d <serial> --debug` (background). It is ready when `Flutter run key commands.` prints and `adb -s <serial> shell dumpsys activity activities | Select-String com.alalayai.alalay` shows the resumed activity.
-4. For the rest, follow the same Setup choices as `complete_setup.js`, driven as below.
+1. Device: `adb devices -l` must show the target as `device` (not `unauthorized`). If there is no phone, see "No phone" below.
+2. Build (about 3.5 min; Gradle prints a Built-in Kotlin warning about plugins, which is harmless):
+   ```powershell
+   flutter build apk --debug
+   ```
+3. Install and launch:
+   ```powershell
+   adb -s <serial> install build\app\outputs\flutter-apk\app-debug.apk
+   adb -s <serial> shell input keyevent KEYCODE_WAKEUP
+   adb -s <serial> logcat -c
+   adb -s <serial> shell am start -n com.alalayai.alalay/.MainActivity
+   ```
+   `am start -W` reports `Status: timeout` on this app even when the launch works. Don't treat that as a failure; use the ready check.
+4. **Ready** means the helper finds the first Setup screen (fresh install) or Home (returning):
+   ```powershell
+   .\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <serial> -WaitFor 'Susunod' -Timeout 30   # fresh
+   .\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <serial> -WaitFor 'Profile' -Timeout 30   # set up
+   ```
+5. Setup on a fresh install (same seed as the web script; note where the phone differs):
+   ```powershell
+   $ui = '.\.claude\skills\verify-alalay\scripts\adb_ui.ps1'; $s = '<serial>'
+   & $ui -Serial $s -Tap 'Filipino'; & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 1 sa 8'
+   & $ui -Serial $s -Tap 'Ako lang po'; & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 2 sa 8'
+   & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 3 sa 8'
+   & $ui -Serial $s -Tap 'Malinaw na po'; & $ui -Serial $s -WaitFor 'Hakbang 4 sa 8'
+   & $ui -Serial $s -Tap 'Wala akong gamot'; & $ui -Serial $s -WaitFor 'Hakbang 5 sa 8'   # advances by itself on a phone
+   & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 6 sa 8'
+   & $ui -Serial $s -Field 2 -Text 'Rosa'; adb -s $s shell input keyevent KEYCODE_BACK     # own-name field; BACK hides the keyboard
+   & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 7 sa 8'
+   & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Camera'                 # permissions screen
+   & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 8 sa 8'
+   & $ui -Serial $s -Tap 'Sa phone ko'; & $ui -Serial $s -Tap 'Naintindihan ko at sumasang-ayon po ako.'
+   & $ui -Serial $s -Tap 'Sumasang-ayon po ako'; & $ui -Serial $s -WaitFor 'Handa na po, Rosa!'
+   & $ui -Serial $s -Tap 'Pumunta sa Home'; & $ui -Serial $s -WaitFor 'Profile'
+   ```
+   This skips every permission on purpose. Granting them changes the phone's settings for this app, so do it only when the feature under test needs it.
 
 ### Doctor
 
 ```powershell
-adb -s <serial> shell getprop ro.kernel.qemu      # must print 1 (emulator), or <serial> is a named test phone
-adb -s <serial> shell getprop ro.build.version.sdk  # must be >= 30
+adb -s <serial> get-state                               # device
+adb -s <serial> shell getprop ro.build.version.sdk     # >= 30
+adb -s <serial> shell getprop ro.product.cpu.abi       # arm64-v8a for the offline model
 adb -s <serial> shell pm list packages com.alalayai.alalay
+adb -s <serial> shell dumpsys window | Select-String mCurrentFocus   # com.alalayai.alalay/...MainActivity while driving
 ```
-Refuse to go on if the target is not an emulator and the user has not named the serial as a test device.
+Check that the APK is newer than `lib/`, the same way the web doctor does: `(Get-Item build\app\outputs\flutter-apk\app-debug.apk).LastWriteTime` against the newest `lib\**\*.dart`. If it isn't, rebuild and reinstall; `adb install -r` keeps the data.
 
 ### Drive
 
-Flutter exposes the same semantics to Android accessibility, so the labels match the web lane's accessible names:
+Flutter exposes the same labels to Android accessibility as on web. [scripts/adb_ui.ps1](scripts/adb_ui.ps1) wraps `uiautomator dump` + `input tap`:
 ```powershell
-adb -s <serial> shell uiautomator dump /sdcard/alalay-ui.xml
-adb -s <serial> pull /sdcard/alalay-ui.xml build/verify-alalay/<run-id>/ui.xml
+.\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <s>                         # list on-screen labels with centre x,y (x = disabled)
+.\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <s> -Tap 'Susunod'          # exact label, or the first line of a multi-line one; last match wins
+.\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <s> -Field 0 -Text 'Nasaan ang salamin ko?'   # n-th text box on screen
+.\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <s> -WaitFor 'Hakbang 2 sa 8' -Timeout 15
+.\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <s> -Shot build/verify-alalay/<run-id>/<step>   # .png + .ui.xml
 ```
-Find the node whose `content-desc` (or `text`) equals the label, such as `Susunod` or `Lai`. Take the centre of its `bounds="[x1,y1][x2,y2]"` and run `adb -s <serial> shell input tap <x> <y>`. Type with `adb -s <serial> shell input text "Nasaan%sang%ssalamin%sko?"` (`%s` is a space) after tapping the field.
+- uiautomator lists only nodes **on screen**. `-Tap` swipes the page up and retries (up to 4 times) when a label isn't visible. `-WaitFor` does not scroll.
+- Text fields have no label in the dump: Flutter puts it in the hint, which uiautomator leaves out. They are listed as `field:0`, `field:1`, ... in screen order. Pick them with `-Field n`, and check the order with a plain listing first.
+- `-Text` drops shell-special characters (`" ' $ & | ; < > ( )` and backslash) and sends spaces as `%s`. Commas, periods and `?` go through. `adb input text` cannot type non-ASCII; use ASCII fixtures (`n` for `ñ`).
+- Mid-transition the dump can fail with `null root node`. The helper treats that as "nothing on screen" and keeps waiting.
+- Restart = `adb -s <s> shell am force-stop com.alalayai.alalay` then `am start -n com.alalayai.alalay/.MainActivity`. Data persists; use it to prove saves.
+- The theme follows the phone (the A12 was in dark mode). Assert on labels, never on colours.
 
 ### Evidence
 
-Screenshots go through the device. PowerShell's `>` re-encodes binary output and breaks the PNG, so don't redirect `exec-out`:
+`-Shot` saves the screenshot and UI tree side by side. Don't redirect `adb exec-out screencap` with `>` in PowerShell: it re-encodes the bytes and breaks the PNG. Logs:
 ```powershell
-adb -s <serial> shell screencap -p /sdcard/alalay.png
-adb -s <serial> pull /sdcard/alalay.png build/verify-alalay/<run-id>/<step>.png
+adb -s <serial> logcat -d -s flutter | Out-File -Encoding utf8 build/verify-alalay/<run-id>/logcat.txt
 ```
-Keep the pulled `ui.xml` next to each screenshot. Logs: `adb -s <serial> logcat -d -s flutter | Out-File -Encoding utf8 build/verify-alalay/<run-id>/logcat.txt`.
+App lines contain `[alalay]`; `Lai turn: ... path=rules` shows the offline path answered.
 
 ### Cleanup
 
-Press `q` in the `flutter run` session, or stop that background task. Stop only an emulator you started: `adb -s <serial> emu kill`. Leave the evidence in place.
+```powershell
+adb -s <serial> shell am force-stop com.alalayai.alalay
+adb -s <serial> shell rm -f /sdcard/alalay.png /sdcard/alalay-ui.xml
+```
+Leave the evidence in `build/verify-alalay/<run-id>/`. Leave the app installed unless it was not there before the run **and** the user agrees to remove it (`adb -s <serial> uninstall com.alalayai.alalay` deletes its data too).
+
+### Not yet covered on Android
+
+Permission grants and their system screens, alarms firing with the app closed, notification-tap routing, the mic and speech-to-text, camera and OCR, the dialer, biometrics, and the offline Gemma model. Each needs its own run.
+
+### No phone
+
+This machine has no emulator package or AVD (checked 2026-12-05), and the CPU check showed no hypervisor, so an x86_64 emulator may run unaccelerated. If you need one anyway, use full paths (`$sdk = "$env:LOCALAPPDATA\Android\Sdk"`): `& "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "emulator" "system-images;android-34;google_apis;x86_64"`, then `& "$sdk\cmdline-tools\latest\bin\avdmanager.bat" create avd -n alalay_verify -k "system-images;android-34;google_apis;x86_64"`, then start it in the background with `& "$sdk\emulator\emulator.exe" -avd alalay_verify -no-snapshot-save`. Emulator setup has not been proven.

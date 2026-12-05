@@ -8,6 +8,7 @@ This folder is the maintained source for verifying Alalay's user-facing behaviou
 - Built without a Gemini key, so Lai answers with offline rules (`Walang online AI · Filipino` under the Lai title).
 - `complete_setup.js` has run on the new origin. Seed state: Filipino, `Ako lang po`, default text size and voice, `Wala akong gamot`, default practice time (9:00 AM), own name `Rosa`, no family number, no Library lock, no memories, no reminders.
 - Viewport 390×844.
+- Android lane: the debug APK from SKILL.md installed on a phone that either had no Alalay before, or whose Alalay data the user said is disposable. Same seed as web.
 - Never drive a server or device that this run did not start.
 
 ## Driving conventions
@@ -15,7 +16,7 @@ This folder is the maintained source for verifying Alalay's user-facing behaviou
 - Start each recipe from the baseline state unless its preconditions say otherwise.
 - Use ARIA roles and exact accessible names: `page.getByRole('button', { name: 'Oo', exact: true }).last()`. Names are the Filipino UI strings from `lib/utils/strings_fil.dart`.
 - Tap with the `tap()` helper from SKILL.md: pointer click first, DOM `el.click()` as a fallback.
-- Run browser steps in `browser_run_code_unsafe` (Playwright MCP). Run shell steps in PowerShell.
+- Run browser steps in `browser_run_code_unsafe` (Playwright MCP). Run Android steps through `scripts/adb_ui.ps1` in PowerShell.
 - After every reload, re-enable semantics. `reopen.js` does this.
 - Restore the seed by starting a new server on port `0` (new origin), not by deleting rows.
 
@@ -41,8 +42,8 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
-- [First-launch Setup](./setup.md): the eight-step onboarding, from language choice to Home. **Proven on web** 2026-12-05 (scripted in `complete_setup.js`).
-- [Lai: save and recall](./lai-save-recall.md): tell Lai where something is, confirm the repeat-back, ask for it later. **Proven on web** 2026-12-05.
+- [First-launch Setup](./setup.md): the eight-step onboarding, from language choice to Home. **Proven on web and Android** 2026-12-05 (web: `complete_setup.js`; Android: SKILL.md Launch step 5). Permission grants not yet run.
+- [Lai: save and recall](./lai-save-recall.md): tell Lai where something is, confirm the repeat-back, ask for it later. **Proven on web and Android** 2026-12-05, including persistence across a force-stop on the phone.
 - [Library](./library.md): browse, filter, search and edit saved memories; optional lock.
 - [Paalala reminders](./paalala.md): reminder list, medicine and date tabs, history; reminders added through Lai.
 - [Profile and Settings](./profile-settings.md): name, text size, voice, theme, Library lock, terms, full settings.
