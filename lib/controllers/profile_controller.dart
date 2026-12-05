@@ -96,8 +96,44 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   int get pitchPreset =>
       AppSettings.nearestPreset(AppSettings.pitchPresets, settings.pitch);
 
-  Future<void> setTextPreset(int i) =>
-      _settings.setTextSize(AppSettings.textPresets[i]);
+  /// The emergency size stretches every screen, so it waits for an Oo.
+  Future<void> setTextPreset(int i) async {
+    final size = AppSettings.textPresets[i];
+    if (size == AppSettings.emergencyTextSize) {
+      _pendingEmergencyText = true;
+      safeNotify();
+      await say(
+        ReplyTemplates.largestTextConfirm,
+        // A yes/no question; the long urgent buzz stays for real alerts.
+        pattern: FeedbackPattern.confirm,
+      );
+      return;
+    }
+    _pendingEmergencyText = false;
+    safeNotify();
+    await _settings.setTextSize(size);
+  }
+
+  bool _pendingEmergencyText = false;
+
+  /// The emergency text size was tapped and waits for Oo / Hindi.
+  bool get pendingEmergencyText => _pendingEmergencyText;
+
+  Future<void> confirmEmergencyText() async {
+    if (!_pendingEmergencyText) return;
+    _pendingEmergencyText = false;
+    safeNotify();
+    await _settings.setTextSize(AppSettings.emergencyTextSize);
+    await say(
+      ReplyTemplates.setupReadingChosen,
+      pattern: FeedbackPattern.success,
+    );
+  }
+
+  void cancelEmergencyText() {
+    _pendingEmergencyText = false;
+    safeNotify();
+  }
 
   Future<void> setRatePreset(int i) async {
     await _settings.setSpeechRate(AppSettings.speechRatePresets[i]);

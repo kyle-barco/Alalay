@@ -29,7 +29,7 @@ async (page) => {
   const log = [];
   await button('Filipino').waitFor({ timeout: 15000 });
   await tap(button('Filipino'));
-  await tap(button('Susunod'));
+  await tap(button('Magpatuloy')); // welcome screen only; later steps say Susunod
   await step(1);
   await tap(button('Ako lang po'));
   await tap(button('Susunod'));

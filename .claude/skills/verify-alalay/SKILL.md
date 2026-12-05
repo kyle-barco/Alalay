@@ -118,13 +118,13 @@ Proven on 2026-12-05 on a Galaxy A12 (SM-A127F, Android 13, arm64): a fresh inst
    `am start -W` reports `Status: timeout` on this app even when the launch works. Don't treat that as a failure; use the ready check.
 4. **Ready** means the helper finds the first Setup screen (fresh install) or Home (returning):
    ```powershell
-   .\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <serial> -WaitFor 'Susunod' -Timeout 30   # fresh
+   .\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <serial> -WaitFor 'Magpatuloy' -Timeout 30   # fresh
    .\.claude\skills\verify-alalay\scripts\adb_ui.ps1 -Serial <serial> -WaitFor 'Profile' -Timeout 30   # set up
    ```
 5. Setup on a fresh install (same seed as the web script; note where the phone differs):
    ```powershell
    $ui = '.\.claude\skills\verify-alalay\scripts\adb_ui.ps1'; $s = '<serial>'
-   & $ui -Serial $s -Tap 'Filipino'; & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 1 sa 8'
+   & $ui -Serial $s -Tap 'Filipino'; & $ui -Serial $s -Tap 'Magpatuloy'; & $ui -Serial $s -WaitFor 'Hakbang 1 sa 8'
    & $ui -Serial $s -Tap 'Ako lang po'; & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 2 sa 8'
    & $ui -Serial $s -Tap 'Susunod'; & $ui -Serial $s -WaitFor 'Hakbang 3 sa 8'
    & $ui -Serial $s -Tap 'Malinaw na po'; & $ui -Serial $s -WaitFor 'Hakbang 4 sa 8'

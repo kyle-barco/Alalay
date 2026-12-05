@@ -225,11 +225,11 @@ class _PhoneStepState extends State<_PhoneStep> {
     super.dispose();
   }
 
-  Future<void> _savePin(SetupController c) async {
-    if (await c.savePin(_pin.text, _again.text)) {
-      _pin.clear();
-      _again.clear();
-    }
+  /// "Ako lang po" deletes the PIN, so the typed digits go too.
+  void _chooseOwnPhone(SetupController c) {
+    _pin.clear();
+    _again.clear();
+    c.setSharedPhone(false);
   }
 
   @override
@@ -242,7 +242,7 @@ class _PhoneStepState extends State<_PhoneStep> {
         _ChoiceCard(
           selected: !c.sharedPhone,
           semanticLabel: StringsFil.ownPhone,
-          onTap: () => c.setSharedPhone(false),
+          onTap: () => _chooseOwnPhone(c),
           child: Text(StringsFil.ownPhone, style: _plain(text.titleMedium)),
         ),
         const SizedBox(height: 12),
@@ -255,61 +255,47 @@ class _PhoneStepState extends State<_PhoneStep> {
         ),
         if (c.sharedPhone) ...[
           const SizedBox(height: 20),
+          // The PIN is always needed; Magpatuloy saves it.
+          if (c.pinSet)
+            _SavedRow(label: ReplyTemplates.pinSaved)
+          else ...[
+            TextField(
+              controller: _pin,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              style: text.headlineSmall,
+              onChanged: c.setPinDraft,
+              decoration: const InputDecoration(labelText: StringsFil.pinLabel),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: _again,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              maxLength: 4,
+              style: text.headlineSmall,
+              onChanged: c.setPinAgainDraft,
+              decoration: InputDecoration(
+                labelText: StringsFil.pinAgainLabel,
+                errorText: c.pinError,
+                errorMaxLines: 3,
+              ),
+            ),
+          ],
+          // Optional: fingerprint on top of the PIN.
           if (c.fingerprintAvailable != false) ...[
+            const SizedBox(height: 12),
             _ChoiceCard(
               selected: c.lockMethod == LockMethod.fingerprint,
               semanticLabel: StringsFil.lockFingerprint,
-              onTap: () => c.chooseLock(LockMethod.fingerprint),
+              onTap: c.toggleFingerprint,
               subtitle: StringsFil.lockFingerprintHint,
               child: Text(
                 StringsFil.lockFingerprint,
                 style: _plain(text.titleMedium),
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          _ChoiceCard(
-            selected: c.lockMethod == LockMethod.pin,
-            semanticLabel: StringsFil.lockPinOnly,
-            onTap: () => c.chooseLock(LockMethod.pin),
-            child: Text(
-              StringsFil.lockPinOnly,
-              style: _plain(text.titleMedium),
-            ),
-          ),
-          if (c.lockMethod != LockMethod.none) ...[
-            const SizedBox(height: 16),
-            if (c.pinSet)
-              const _StatusRow(label: ReplyTemplates.pinSaved, value: true)
-            else ...[
-              TextField(
-                controller: _pin,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 4,
-                style: text.headlineSmall,
-                decoration: const InputDecoration(
-                  labelText: StringsFil.pinLabel,
-                ),
-              ),
-              TextField(
-                controller: _again,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 4,
-                style: text.headlineSmall,
-                decoration: InputDecoration(
-                  labelText: StringsFil.pinAgainLabel,
-                  errorText: c.pinError,
-                  errorMaxLines: 3,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ElevatedButton(
-                onPressed: () => _savePin(c),
-                child: const Text(StringsFil.saveLabel),
-              ),
-            ],
           ],
           const SizedBox(height: 12),
           Text(StringsFil.lockNote, style: text.bodyMedium),
@@ -328,6 +314,7 @@ class _ReadingStep extends StatelessWidget {
     final c = context.watch<SetupController>();
     final base = Theme.of(context).textTheme.bodyMedium!;
     final chosen = c.chosenTextSize ?? c.settings.textSize;
+    final appScaler = MediaQuery.textScalerOf(context);
     // Each sample is drawn at its own absolute size, ignoring the current
     // text scale, so the senior compares true sizes.
     return MediaQuery(
@@ -345,14 +332,30 @@ class _ReadingStep extends StatelessWidget {
                 outlined: true,
                 selected: chosen == size,
                 onTap: () => c.chooseTextSize(size),
+                subtitle: size == AppSettings.emergencyTextSize
+                    ? StringsFil.textEmergencyHint
+                    : null,
                 child: Text(
                   StringsFil.readingSample,
                   style: _plain(base).copyWith(fontSize: base.fontSize! * size),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AlalayTheme.space12),
           ],
+          // The emergency size stretches every screen: ask first.
+          if (c.pendingEmergencySize)
+            MediaQuery(
+              // Back to the senior's text size (the samples above ignore it).
+              data: MediaQuery.of(context).copyWith(textScaler: appScaler),
+              child: _ScrollIntoView(
+                child: ConfirmCard(
+                  question: ReplyTemplates.largestTextConfirm,
+                  onYes: c.confirmEmergencySize,
+                  onNo: c.cancelEmergencySize,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -497,6 +500,62 @@ class _VoiceCheckStep extends StatelessWidget {
         const SizedBox(height: 16),
         Text(StringsFil.voiceMissingHelp, style: text.bodySmall),
       ],
+    );
+  }
+}
+
+/// Scrolls its child on screen when it first appears, so a question added
+/// below the fold (the emergency-size Oo/Hindi) is seen, not just heard.
+class _ScrollIntoView extends StatefulWidget {
+  const _ScrollIntoView({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ScrollIntoView> createState() => _ScrollIntoViewState();
+}
+
+class _ScrollIntoViewState extends State<_ScrollIntoView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 1,
+        duration: AlalayTheme.motionBase,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// A green check and a sentence, e.g. "Naitala ko na po ang PIN."
+class _SavedRow extends StatelessWidget {
+  const _SavedRow({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space8),
+      child: Row(
+        children: [
+          AlalayIcon(
+            AlalayGlyph.check,
+            color: context.colors.confirm,
+            size: 32,
+          ),
+          const SizedBox(width: AlalayTheme.space12),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+        ],
+      ),
     );
   }
 }

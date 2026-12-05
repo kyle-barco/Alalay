@@ -132,7 +132,7 @@ AlalayTheme.brandInk / brandGold / brandPaper  // logo, icons, splash only
 context.colors.ink / .background / .card / .confirm / .danger  // themed
 ```
 
-Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, range 1.0–2.2×; Setup and Settings offer 1.0 / 1.4 / 2.0) — all layout must handle large text without overflow.
+Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, range 1.0–2.2×; Setup and Settings offer 1.0 / 1.2 / 1.4, plus 2.0 (`AppSettings.emergencyTextSize`) only after an Oo/Hindi confirmation) — all layout must handle large text without overflow.
 
 **All UI strings live in `StringsFil` (`lib/utils/strings_fil.dart`).** Never hardcode Filipino labels inline.  
 **All TTS/spoken strings live in `ReplyTemplates` (`lib/utils/reply_templates.dart`).** Never hardcode spoken text inline.

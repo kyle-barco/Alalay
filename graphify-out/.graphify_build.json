@@ -1,0 +1,13 @@
+{
+  "excludes": [
+    "assets/",
+    ".claude/",
+    ".agents/",
+    ".github/",
+    "web/",
+    "windows/",
+    "Compilation/",
+    "build/",
+    ".dart_tool/"
+  ]
+}

@@ -317,8 +317,12 @@ abstract final class StringsFil {
   static const List<String> textPresetNames = [
     'Katamtaman',
     'Malaki',
+    'Mas malaki',
     'Pinakamalaki',
   ];
+
+  /// Under the emergency text size (Setup reading check).
+  static const String textEmergencyHint = 'Para sa hirap na hirap makakita';
   static const List<String> rateNames = ['Mabagal', 'Katamtaman', 'Mabilis'];
   static const List<String> pitchNames = ['Mababa', 'Katamtaman', 'Mataas'];
   static const List<String> toneSentence = [
@@ -366,8 +370,11 @@ abstract final class StringsFil {
   static const String setupSubFamily =
       'Opsyonal. Kayo ang pipili ng ibabahagi.';
   static const String setupSubReady = '2 na lang po ang kailangan';
-  static const String setupTagline = 'Katuwang sa pagbasa at pag-alala';
+  static const String setupTagline = 'Katuwang sa pag-alala';
   static const String ctaNext = 'Susunod';
+
+  /// Forward button on the first (welcome / Wika) screen only.
+  static const String ctaContinue = 'Magpatuloy';
   static const String ctaClear = 'Malinaw na po';
   static const String ctaAgree = 'Sumasang-ayon po ako';
   static const String ctaHome = 'Pumunta sa Home';
@@ -447,7 +454,6 @@ abstract final class StringsFil {
   static const String ownPhone = 'Ako lang po';
   static const String sharedPhone = 'May kahati po';
   static const String lockFingerprint = 'Fingerprint (may PIN din)';
-  static const String lockPinOnly = 'PIN lang';
   static const String lockNote =
       'Ang Home, Lai at mga paalala ay hindi naka-lock, kaya hindi kayo '
       'mapipigilan ng nakalimutang PIN.';
