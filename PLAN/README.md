@@ -52,6 +52,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Feature (PRD name) | Code name | PRD IDs | Phase | Status | Plan |
 |---|---|---|---|---|---|
 | Setup and app skeleton | `setup` | SU-01–SU-08, CC-06 | 1 | Built, check pending | none, built before this system |
+| Setup PIN step + text sizes (S) | `setup` | SU-02, SE-01, NF-07 | — | **Built, check pending** | [2026-12-06 note](2026-12-06-setup-phone-and-text-sizes.md) |
 | Home | `home` | HO-01, HO-02 | — | Built, check pending | none |
 | Basahin (offline reading) | `basahin` | BA-01–BA-05, BA-07–BA-10 | 2 | Built, check pending | none |
 | Basahin: ask about the document | `basahin` | BA-06 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |

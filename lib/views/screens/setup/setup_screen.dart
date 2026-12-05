@@ -73,6 +73,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
 
   /// The yellow button at the bottom says what happens next.
   static String forwardLabelFor(SetupStep step) => switch (step) {
+    SetupStep.language => StringsFil.ctaContinue,
     SetupStep.listening => StringsFil.ctaClear,
     SetupStep.consent => StringsFil.ctaAgree,
     SetupStep.done => StringsFil.ctaHome,
@@ -99,6 +100,10 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     final stepLabel = c.isNumbered
         ? StringsFil.stepLabel(c.stepNumber, c.stepCount)
         : '';
+    // The language step keeps the logo in the header and shows its heading
+    // under the wave, above the caption.
+    final isLanguage = c.step == SetupStep.language;
+    final text = Theme.of(context).textTheme;
     return PopScope(
       canPop: c.isFirstStep,
       onPopInvokedWithResult: (didPop, _) {
@@ -107,30 +112,33 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
       child: Scaffold(
         body: Column(
           children: [
-            PageHeader(
-              title: stepLabel,
-              heading: titleFor(c),
-              subtitle: subtitleFor(c.step),
-              leading: c.isFirstStep
-                  ? null
-                  : HeaderDisc(
-                      icon: AlalayGlyph.chevronLeft,
-                      label: StringsFil.bumalik,
-                      onTap: () => _go(c.back),
-                    ),
-              bottom: c.isNumbered
-                  ? _StepSegments(
-                      current: c.stepNumber,
-                      total: c.stepCount,
-                      label: stepLabel,
-                    )
-                  : (c.isFirstStep || isDone)
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: AlalayTheme.space8),
-                      child: AlalayLogo.wordmark(size: 56),
-                    )
-                  : null,
-            ),
+            if (isLanguage)
+              _WelcomeHeader(tagline: subtitleFor(c.step)!)
+            else
+              PageHeader(
+                title: stepLabel,
+                heading: titleFor(c),
+                subtitle: subtitleFor(c.step),
+                leading: c.isFirstStep
+                    ? null
+                    : HeaderDisc(
+                        icon: AlalayGlyph.chevronLeft,
+                        label: StringsFil.bumalik,
+                        onTap: () => _go(c.back),
+                      ),
+                bottom: c.isNumbered
+                    ? _StepSegments(
+                        current: c.stepNumber,
+                        total: c.stepCount,
+                        label: stepLabel,
+                      )
+                    : (c.isFirstStep || isDone)
+                    ? const Padding(
+                        padding: EdgeInsets.only(top: AlalayTheme.space8),
+                        child: AlalayLogo.wordmark(size: 56),
+                      )
+                    : null,
+              ),
             Expanded(
               // Not lazy: every option of a step is built, even off screen.
               child: SingleChildScrollView(
@@ -139,6 +147,19 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (isLanguage) ...[
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          titleFor(c),
+                          style: text.displaySmall?.copyWith(
+                            color: context.colors.ink,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AlalayTheme.space16),
+                    ],
                     CaptionView(
                       text: c.caption,
                       speaking: c.isSpeaking,
@@ -157,6 +178,59 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               onForward: isDone ? () => _finish(c) : () => _go(c.next),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// First-step header, laid out like a welcome screen: a large logo with the
+/// tagline right under it, both centered on the dark wave. The tagline is
+/// scaled to a little wider than the logo, so the two read as one block at
+/// every text size.
+class _WelcomeHeader extends StatelessWidget {
+  const _WelcomeHeader({required this.tagline});
+
+  final String tagline;
+
+  static const double _taglineWidth =
+      AlalayTheme.welcomeLogo *
+      AlalayLogoPainter.wordWidth *
+      AlalayTheme.welcomeTaglineSpan;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return HeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AlalayTheme.gutter,
+          AlalayTheme.headerTop + AlalayTheme.welcomeHeaderPad,
+          AlalayTheme.gutter,
+          AlalayTheme.headerBottom + AlalayTheme.welcomeHeaderPad,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AlalayLogo.wordmark(size: AlalayTheme.welcomeLogo),
+              const SizedBox(height: AlalayTheme.space4),
+              SizedBox(
+                width: _taglineWidth,
+                child: FittedBox(
+                  fit: BoxFit.fitWidth,
+                  child: Text(
+                    tagline,
+                    maxLines: 1,
+                    style: text.bodyMedium?.copyWith(
+                      color: context.colors.onDarkMuted,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

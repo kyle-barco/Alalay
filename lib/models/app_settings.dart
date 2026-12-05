@@ -93,9 +93,11 @@ class AppSettings {
 
   static const double defaultVolume = 1.0;
 
-  /// Three-step choices shown in Setup and Settings (small, medium, large).
-  /// Each value sits inside its range above.
-  static const List<double> textPresets = [1.0, 1.4, 2.0];
+  /// Choices shown in Setup and Settings. Each value sits inside its range
+  /// above. Text has three gentle steps, then [emergencyTextSize] for a
+  /// senior who barely sees; it stretches every screen, so it needs an Oo.
+  static const double emergencyTextSize = 2.0;
+  static const List<double> textPresets = [1.0, 1.2, 1.4, emergencyTextSize];
   static const List<double> speechRatePresets = [0.3, 0.45, 0.6];
   static const List<double> pitchPresets = [0.8, 1.0, 1.3];
 

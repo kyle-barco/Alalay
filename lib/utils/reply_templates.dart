@@ -56,11 +56,8 @@ abstract final class ReplyTemplates {
   static const String setupPhone =
       'Kayo lang po ba ang gumagamit ng teleponong ito, o may kasama kayo?';
   static const String setupLock =
-      'Lalagyan ko po ng kandado ang Library at Pamilya. '
-      'Pumili po: fingerprint o PIN.';
-  static const String setupPinPrompt =
-      'Pumili po ng apat na numero bilang PIN, at ilagay ito nang dalawang '
-      'beses.';
+      'Lalagyan ko po ng kandado ang Library at Pamilya. Pumili po ng apat '
+      'na numero bilang PIN, at ilagay ito nang dalawang beses.';
   static const String pinSaved = 'Naitala ko na po ang PIN.';
   static const String pinMismatch =
       'Hindi po magkapareho ang dalawang PIN. Pakiulit po.';
@@ -73,6 +70,11 @@ abstract final class ReplyTemplates {
       'nababasa ninyo nang malinaw.';
   static const String setupReadingChosen =
       'Salamat po. Ganito na po kalaki ang mga titik.';
+
+  /// Asked before the emergency text size applies (Setup and Settings).
+  static const String largestTextConfirm =
+      'Napakalaki po ng titik na ito, para sa hirap na hirap makakita. '
+      'Hahaba po ang bawat screen. Gamitin po ba ito?';
   static const String setupListening =
       'Pakinggan po ako. Ayusin po ang lakas, bilis at tono hanggang '
       'malinaw sa inyo.';

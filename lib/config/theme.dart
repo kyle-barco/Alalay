@@ -104,6 +104,14 @@ abstract final class AlalayTheme {
   static const double homeLogo = 40;
   static const double greeting = 16;
 
+  /// Setup's first header: the wordmark size, and the tagline width as a
+  /// share of the wordmark width (a little wider, so the two read as a block).
+  static const double welcomeLogo = 88;
+  static const double welcomeTaglineSpan = 1.1;
+
+  /// Extra room above and below Setup's first header content.
+  static const double welcomeHeaderPad = 32;
+
   /// Space above every header's top row of discs (logo, back, speaker),
   /// so the row sits at the same height on every screen.
   static const double headerTop = 24;
@@ -371,7 +379,10 @@ abstract final class AlalayTheme {
           borderSide: BorderSide(color: c.ink, width: borderThin * 2),
         ),
         contentPadding: const EdgeInsets.all(20),
-        labelStyle: const TextStyle(fontSize: 22),
+        // Explicit colours: the Material defaults went dark-on-dark once the
+        // label floated (focused or filled), so the senior lost the label.
+        labelStyle: TextStyle(fontSize: 22, color: c.inkMuted),
+        floatingLabelStyle: TextStyle(color: c.ink),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: c.background,
