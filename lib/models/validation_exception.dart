@@ -32,11 +32,14 @@ abstract final class DbCodec {
   }
 }
 
-/// Finds a dose in free text (for example "500 mg", "2 tableta").
+/// Finds a dose in free text (for example "500 mg", "2 tableta",
+/// "dalawang tableta"). Number words matter: Tagalog speech-to-text writes
+/// small numbers as words.
 ///
 /// Alalay never stores or speaks a dose, so models reject titles and
 /// medicine names that contain one.
 final RegExp dosePattern = RegExp(
-  r'\b\d+([.,]\d+)?\s*(mg|mcg|ml|g|iu|units?|tablets?|tableta|tabs?|capsules?|kapsula|caps?|drops?|patak|kutsara|kutsarita|tsp|tbsp)\b',
+  r'\b(?:\d+(?:[.,]\d+)?\s*|(?:isa|isang|dalawa|dalawang|tatlo|tatlong|apat|kalahati|kalahating|one|two|three|half)\s+(?:na\s+)?)'
+  r'(mg|mcg|ml|g|iu|units?|tablets?|tableta|tabs?|capsules?|kapsula|caps?|drops?|patak|kutsara|kutsarita|tsp|tbsp)\b',
   caseSensitive: false,
 );

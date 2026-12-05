@@ -291,6 +291,32 @@ void main() {
       expect(await reminders.responsesFor(r.id!), hasLength(1));
     });
 
+    test('a failed save is said aloud, never thrown into the screen', () async {
+      final r = await firstMedicine();
+      final settingsRepo = SettingsRepository(database);
+      final failing = PaalalaController(
+        reminders: _FailingAnswers(database, clock),
+        medicines: medicines,
+        notifications: notifications,
+        settings: SettingsController(
+          settingsRepo,
+          await settingsRepo.load(),
+          tts,
+          feedback,
+        ),
+        speech: speech,
+        tts: tts,
+        feedback: feedback,
+        clock: clock,
+      );
+      await failing.open(r.id!);
+
+      await failing.answer(ReminderAnswer.oo);
+
+      expect(tts.last, ReplyTemplates.laiError);
+      expect((await reload(r)).status, ReminderStatus.pending);
+    });
+
     test('a non-medicine reminder writes no medicine log', () async {
       final bill = await reminders.insert(
         Reminder(
@@ -447,4 +473,16 @@ void main() {
       ]);
     });
   });
+}
+
+/// A reminder store whose answer write fails, as on a full disk.
+class _FailingAnswers extends ReminderRepository {
+  _FailingAnswers(super.database, super.clock);
+
+  @override
+  Future<void> recordAnswer({
+    required Reminder updated,
+    required ReminderResponse response,
+    Memory? medicineLog,
+  }) => Future.error(StateError('disk full'));
 }

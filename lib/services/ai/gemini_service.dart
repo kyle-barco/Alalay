@@ -41,16 +41,17 @@ class GeminiAiService implements AiService {
     required this._client,
     this._onLog,
     this._countCallsToday,
-    this._testMode = false,
+    bool Function()? testMode,
     Iterable<String?> Function()? names,
     bool Function()? enabled,
-  }) : _names = names ?? (() => const []),
+  }) : _testMode = testMode ?? (() => false),
+       _names = names ?? (() => const []),
        _enabled = enabled ?? (() => true);
 
   final GeminiClient _client;
   final AiLogCallback? _onLog;
   final DailyAiCountQuery? _countCallsToday;
-  final bool _testMode;
+  final bool Function() _testMode;
   final Iterable<String?> Function() _names;
   final bool Function() _enabled;
 
@@ -185,22 +186,11 @@ class GeminiAiService implements AiService {
       return null;
     }
     final sw = Stopwatch()..start();
+    final String text;
+    final T parsed;
     try {
-      final text = await request().timeout(AppConfig.aiTimeout);
-      final parsed = parse(text);
-      _lastFailure = null;
-      AppLogger.info('AI ${task.name} ok in ${sw.elapsedMilliseconds} ms');
-      await _onLog?.call(
-        task: task,
-        path: AiPath.ai,
-        intent: intentOf?.call(parsed),
-        latencyMs: sw.elapsedMilliseconds,
-        success: true,
-        promptVersion: AppConfig.promptVersion,
-        testInput: _testMode ? input : null,
-        testOutput: _testMode ? text : null,
-      );
-      return parsed;
+      text = await request().timeout(AppConfig.aiTimeout);
+      parsed = parse(text);
     } catch (e, st) {
       final failure = _lastFailure = _classify(e);
       // A 403 usually means the key is restricted (Android app / IP) in Google Cloud.
@@ -215,14 +205,41 @@ class GeminiAiService implements AiService {
         e,
         st,
       );
-      await _onLog?.call(
-        task: task,
-        path: AiPath.ai,
-        latencyMs: sw.elapsedMilliseconds,
-        success: false,
-        promptVersion: AppConfig.promptVersion,
+      await _record(
+        () => _onLog?.call(
+          task: task,
+          path: AiPath.ai,
+          latencyMs: sw.elapsedMilliseconds,
+          success: false,
+          promptVersion: AppConfig.promptVersion,
+        ),
       );
       return null;
+    }
+    _lastFailure = null;
+    AppLogger.info('AI ${task.name} ok in ${sw.elapsedMilliseconds} ms');
+    final testMode = _testMode();
+    await _record(
+      () => _onLog?.call(
+        task: task,
+        path: AiPath.ai,
+        intent: intentOf?.call(parsed),
+        latencyMs: sw.elapsedMilliseconds,
+        success: true,
+        promptVersion: AppConfig.promptVersion,
+        testInput: testMode ? input : null,
+        testOutput: testMode ? text : null,
+      ),
+    );
+    return parsed;
+  }
+
+  /// A log row that cannot be written must never cost the senior an answer.
+  static Future<void> _record(Future<void>? Function() write) async {
+    try {
+      await write();
+    } catch (e) {
+      AppLogger.warn('AI log not saved (${e.runtimeType})');
     }
   }
 

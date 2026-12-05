@@ -35,6 +35,17 @@ void main() {
       );
     });
 
+    test('a medicine log with a dose in words is never stored', () {
+      expect(
+        () => m(
+          MemoryCategory.medicineLog,
+          item: 'dalawang tableta ng losartan',
+          content: 'nakainom na',
+        ).validate(),
+        throwsA(isA<ValidationException>()),
+      );
+    });
+
     test('home check needs item and state', () {
       m(
         MemoryCategory.homeCheck,

@@ -4,6 +4,7 @@ import 'package:alalay/controllers/settings_controller.dart';
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/models/family_link.dart';
 import 'package:alalay/models/memory.dart';
+import 'package:alalay/models/reminder.dart';
 import 'package:alalay/repositories/family_repository.dart';
 import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/memory_repository.dart';
@@ -14,6 +15,7 @@ import 'package:alalay/services/database/schema.dart';
 import 'package:alalay/services/feedback_service.dart';
 import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
+import 'package:alalay/services/notification_service.dart';
 import 'package:alalay/services/speech_service.dart';
 import 'package:alalay/utils/reply_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,7 @@ void main() {
   late FakeLock lock;
   late FakeSpeech speech;
   late FakePermissions permissions;
+  late FakeNotifications notifications;
   final clock = FixedClock(DateTime(2026, 11, 23, 10));
   final t0 = DateTime(2026, 11, 23, 8, 15);
 
@@ -46,6 +49,7 @@ void main() {
     lock = FakeLock();
     speech = FakeSpeech();
     permissions = FakePermissions();
+    notifications = FakeNotifications();
     settings = SettingsController(
       settingsRepo,
       await settingsRepo.load(),
@@ -171,6 +175,7 @@ void main() {
       settingsRepository: settingsRepo,
       family: family,
       lock: lock,
+      notifications: notifications,
       tts: tts,
       feedback: feedback,
     );
@@ -242,6 +247,23 @@ void main() {
       await family.save(const FamilyLink(familyPhone: '09171234567'));
       await settings.update((s) => s.copyWith(setupDone: true));
       lock.pin = '1234';
+      await notifications.schedule(
+        id: 10,
+        reminderId: 1,
+        at: DateTime(2026, 11, 24, 8),
+        type: ReminderType.medicine,
+        title: 'Losartan',
+        body: 'Losartan',
+        exact: true,
+      );
+      await notifications.schedulePractice(
+        id: NotificationService.practiceDailyId,
+        at: DateTime(2026, 11, 24, 18),
+        title: 'Sanayin',
+        body: 'Sanayin',
+        exact: true,
+        daily: true,
+      );
       final c = profile();
 
       await c.startErase();
@@ -256,6 +278,11 @@ void main() {
         expect(await database.db.query(table), isEmpty, reason: table);
       }
       expect(lock.pin, isNull);
+      expect(
+        await notifications.pendingIds(),
+        isEmpty,
+        reason: 'no alarm with the old medicine names may ring after erase',
+      );
       expect(settings.setupDone, isFalse);
       expect(tts.last, ReplyTemplates.erased);
     });

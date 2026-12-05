@@ -59,6 +59,63 @@ void main() {
     expect(logs, [(AiTask.intent, false)]);
   });
 
+  group('a log row that cannot be written', () {
+    GeminiAiService failingLog() => GeminiAiService(
+      client: client,
+      onLog: ({
+        required task,
+        required path,
+        intent,
+        latencyMs,
+        required success,
+        promptVersion,
+        testInput,
+        testOutput,
+      }) => Future.error(StateError('disk full')),
+    );
+
+    test('keeps the good answer', () async {
+      client.next = '{"intent": "recall", "item": "susi", "originalText": "Eh yung susi?"}';
+      final p = await failingLog().extractIntent(
+        IntentRequest(transcript: 'Eh yung susi?', now: now),
+      );
+      expect(p?.item, 'susi');
+    });
+
+    test('still returns null on a failed call, without throwing', () async {
+      client.error = const SocketException('no route');
+      final svc = failingLog();
+      expect(await svc.phraseEverydayReply('Uulan ba?'), isNull);
+      expect(svc.lastFailure, AiFailure.offline);
+    });
+  });
+
+  test('test mode is read at each call, not once at startup', () async {
+    var testMode = false;
+    final inputs = <String?>[];
+    final svc = GeminiAiService(
+      client: client,
+      testMode: () => testMode,
+      onLog: ({
+        required task,
+        required path,
+        intent,
+        latencyMs,
+        required success,
+        promptVersion,
+        testInput,
+        testOutput,
+      }) async => inputs.add(testInput),
+    );
+    client.next =
+        '{"intent": "recall", "item": "susi", "originalText": "Eh yung susi?"}';
+    final req = IntentRequest(transcript: 'Eh yung susi?', now: now);
+    await svc.extractIntent(req);
+    testMode = true;
+    await svc.extractIntent(req);
+    expect(inputs, [null, 'Eh yung susi?']);
+  });
+
   test('a network error returns null', () async {
     client.error = Exception('offline');
     expect(await ai.phraseEverydayReply('Uulan ba?'), isNull);

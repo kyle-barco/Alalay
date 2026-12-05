@@ -108,6 +108,21 @@ void main() {
     expect(saved.single.place, contains('mesa'));
   });
 
+  test(
+    'forget drops the chat and the last save after "Burahin lahat"',
+    () async {
+      await saveGlasses();
+      expect(c.messages, isNotEmpty);
+      expect(c.lastMemory, isNotNull);
+
+      c.forget();
+
+      expect(c.messages, isEmpty);
+      expect(c.lastMemory, isNull);
+      expect(c.pendingQuestion, isNull);
+    },
+  );
+
   test('CC-03: Hindi saves nothing', () async {
     await c.handle('Tandaan mo, nasa mesa ang salamin ko');
     await c.cancel();

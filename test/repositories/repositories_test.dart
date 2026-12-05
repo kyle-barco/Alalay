@@ -287,17 +287,20 @@ void main() {
       expect(await reminders.listPending(), hasLength(2));
     });
 
-    test('responses are logged and exported', () async {
+    test('responses are logged in answer order', () async {
       final saved = await reminders.insert(r(t0));
-      await reminders.addResponse(
-        ReminderResponse(
+      final snoozed = saved.snooze(t0);
+      await reminders.recordAnswer(
+        updated: snoozed,
+        response: ReminderResponse(
           reminderId: saved.id!,
           answer: ReminderAnswer.hindiPa,
           answeredAt: t0,
         ),
       );
-      await reminders.addResponse(
-        ReminderResponse(
+      await reminders.recordAnswer(
+        updated: snoozed.confirm(),
+        response: ReminderResponse(
           reminderId: saved.id!,
           answer: ReminderAnswer.oo,
           answeredAt: t0.add(const Duration(minutes: 10)),
@@ -308,7 +311,6 @@ void main() {
         ReminderAnswer.hindiPa,
         ReminderAnswer.oo,
       ]);
-      expect(await reminders.allResponses(), hasLength(2));
     });
 
     Memory medicineLog() => Memory(
