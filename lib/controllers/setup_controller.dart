@@ -640,8 +640,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     _pendingMedicine = null;
     _noMedicines = true;
     safeNotify();
+    final from = _step;
     await say(ReplyTemplates.noMedicines);
-    await next();
+    // Susunod may have advanced already while the reply played.
+    if (_step == from) await next();
   }
 
   // ---- Practice time ----
