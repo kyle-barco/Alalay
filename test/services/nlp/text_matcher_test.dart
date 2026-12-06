@@ -80,4 +80,48 @@ void main() {
       expect(s.variantsOf('glasses'), containsAll(['salamin', 'antipara']));
     });
   });
+
+  group('Filipino phonetic matching and keyword recall (SA-06)', () {
+    const m = TextMatcher();
+
+    test('matches common Tagalog/Taglish STT phonetic variants', () {
+      expect(m.wordsMatch('telepono', 'telefono'), isTrue);
+      expect(m.wordsMatch('kape', 'kafe'), isTrue);
+      expect(m.wordsMatch('benta', 'venta'), isTrue);
+      expect(m.wordsMatch('mesa', 'misa'), isTrue);
+      expect(m.wordsMatch('doktor', 'duktur'), isTrue);
+      expect(m.wordsMatch('pera', 'peda'), isTrue);
+    });
+
+    test('does not match short unrelated words after phonetic normalization', () {
+      expect(m.wordsMatch('aso', 'pusa'), isFalse);
+      expect(m.wordsMatch('mesa', 'baso'), isFalse);
+      expect(m.wordsMatch('oo', 'hindi'), isFalse);
+    });
+
+    test('keywordRecall ignores extra polite or conversational words', () {
+      final recall = m.keywordRecall(
+        'Nasa ibabaw po ng misa sa kusina ko iniwan',
+        const ['ibabaw', 'mesa', 'kusina'],
+      );
+      expect(recall, 1.0);
+      expect(
+        m.answerMatches(
+          'Nasa ibabaw po ng misa sa kusina ko iniwan',
+          const ['ibabaw', 'mesa', 'kusina'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('answerMatches rejects partial 1-of-3 hit when minRecall is 0.5', () {
+      expect(
+        m.answerMatches(
+          'Nasa kusina po',
+          const ['ibabaw', 'mesa', 'kusina'],
+        ),
+        isFalse,
+      );
+    });
+  });
 }

@@ -51,19 +51,66 @@ class PracticeRepository {
     return rows.isEmpty ? null : PracticeItem.fromMap(rows.first);
   }
 
-  /// Up to [limit] due items, lowest box first, then the most overdue.
+  /// Up to [limit] due items: strictly lowest box first (SA-02), then recent
+  /// misses, then most overdue, with category diversity within each box.
   Future<List<PracticeItem>> dueItems(
     DateTime now, {
     int limit = dailyLimit,
   }) async {
-    final rows = await _db.query(
-      Schema.practiceItems,
-      where: 'retired = 0 AND next_due <= ?',
-      whereArgs: [now.millisecondsSinceEpoch],
-      orderBy: 'box ASC, next_due ASC, id ASC',
-      limit: limit,
+    if (limit <= 0) return const [];
+    final missWindowStart = now
+        .subtract(const Duration(days: 14))
+        .millisecondsSinceEpoch;
+    final rows = await _db.rawQuery(
+      '''
+      SELECT p.*,
+             m.category AS memory_category,
+             (SELECT COUNT(*)
+              FROM ${Schema.practiceLogs} l
+              WHERE l.practice_item_id = p.id
+                AND l.asked_at >= ?
+                AND l.result IN ('wrong', 'forgot')) AS recent_misses
+      FROM ${Schema.practiceItems} p
+      LEFT JOIN ${Schema.memories} m
+        ON p.source = 'memory' AND p.source_id = m.id
+      WHERE p.retired = 0 AND p.next_due <= ?
+      ORDER BY p.box ASC, recent_misses DESC, p.next_due ASC, p.id ASC
+      ''',
+      [missWindowStart, now.millisecondsSinceEpoch],
     );
-    return rows.map(PracticeItem.fromMap).toList();
+    if (rows.isEmpty) return const [];
+
+    final picked = <PracticeItem>[];
+    final seenCategories = <String>{};
+    final deferred = <Map<String, Object?>>[];
+    var currentBox = rows.first['box'] as int;
+
+    void flushDeferred() {
+      for (final row in deferred) {
+        if (picked.length >= limit) break;
+        picked.add(PracticeItem.fromMap(row));
+      }
+      deferred.clear();
+    }
+
+    for (final row in rows) {
+      if (picked.length >= limit) break;
+      final box = row['box'] as int;
+      if (box != currentBox) {
+        flushDeferred();
+        if (picked.length >= limit) break;
+        currentBox = box;
+      }
+      final cat =
+          row['memory_category'] as String? ?? '${row['source']}:${row['id']}';
+      if (seenCategories.add(cat)) {
+        picked.add(PracticeItem.fromMap(row));
+      } else {
+        deferred.add(row);
+      }
+    }
+    flushDeferred();
+    return picked;
   }
 
   Future<List<PracticeItem>> forSource(

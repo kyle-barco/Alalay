@@ -99,14 +99,36 @@ class TextMatcher {
     return 2;
   }
 
+  /// Normalizes common Filipino/Taglish speech-to-text phonetic variants
+  /// (`p/f`, `b/v`, `e/i`, `o/u`, `d/r`) before Levenshtein comparison.
+  static String phoneticNormalize(String word) {
+    if (word.isEmpty) return word;
+    final buffer = StringBuffer();
+    for (var i = 0; i < word.length; i++) {
+      final ch = word[i];
+      buffer.write(switch (ch) {
+        'f' => 'p',
+        'v' => 'b',
+        'e' => 'i',
+        'o' => 'u',
+        'r' => 'd',
+        _ => ch,
+      });
+    }
+    return buffer.toString();
+  }
+
   /// True when two single (already normalized) words match fuzzily.
   bool wordsMatch(String a, String b) {
     if (a == b) return true;
-    final shorter = a.length < b.length ? a.length : b.length;
+    final pa = phoneticNormalize(a);
+    final pb = phoneticNormalize(b);
+    if (pa == pb) return true;
+    final shorter = pa.length < pb.length ? pa.length : pb.length;
     final allowed = allowedDistance(shorter);
     if (allowed == 0) return false;
-    if ((a.length - b.length).abs() > allowed) return false;
-    return levenshtein(a, b) <= allowed;
+    if ((pa.length - pb.length).abs() > allowed) return false;
+    return levenshtein(pa, pb) <= allowed;
   }
 
   /// True when every word of [query] fuzzily matches some word of
@@ -122,17 +144,29 @@ class TextMatcher {
   bool containsKeyword(String text, String keyword) =>
       phraseMatches(keyword, text);
 
-  /// Sanayin answer check: does the spoken [answer] contain the expected
-  /// keywords? With [requireAll] false, any one keyword is enough.
+  /// Keyword Recall / Overlap Coefficient: share (0.0 to 1.0) of expected
+  /// [keywords] that fuzzily appear in [answer]. Extra conversational or polite
+  /// words in [answer] do not penalize the score.
+  double keywordRecall(String answer, List<String> keywords) {
+    final usable = keywords.where((k) => tokens(k).isNotEmpty).toList();
+    if (usable.isEmpty) return 0;
+    final matched = usable.where((k) => containsKeyword(answer, k)).length;
+    return matched / usable.length;
+  }
+
+  /// Sanayin answer check: does the spoken [answer] match enough expected
+  /// [keywords]? With [requireAll] true, every keyword must match; otherwise
+  /// [keywordRecall] must reach [minRecall] (default 0.5).
   bool answerMatches(
     String answer,
     List<String> keywords, {
     bool requireAll = false,
+    double minRecall = 0.5,
   }) {
     final usable = keywords.where((k) => tokens(k).isNotEmpty).toList();
     if (usable.isEmpty) return false;
-    bool hit(String k) => containsKeyword(answer, k);
-    return requireAll ? usable.every(hit) : usable.any(hit);
+    final recall = keywordRecall(answer, usable);
+    return requireAll ? recall >= 1.0 : recall >= minRecall;
   }
 
   /// Share (0.0 to 1.0) of [line]'s words that fuzzily appear, in order,
