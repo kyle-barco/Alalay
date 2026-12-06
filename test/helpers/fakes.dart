@@ -155,6 +155,9 @@ class FakeTts implements TtsService {
   AppSettings? applied;
   bool filipinoVoice = true;
   int stops = 0;
+
+  /// When set, the next [speak] waits for it: speech still playing.
+  Completer<void>? hold;
   final StreamController<TtsProgress> _progress =
       StreamController<TtsProgress>.broadcast();
 
@@ -167,6 +170,7 @@ class FakeTts implements TtsService {
   Future<void> speak(String text, {bool slower = false}) async {
     spoken.add(text);
     slowerFlags.add(slower);
+    await hold?.future;
   }
 
   @override
