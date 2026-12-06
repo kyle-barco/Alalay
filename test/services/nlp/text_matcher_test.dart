@@ -35,7 +35,10 @@ void main() {
     });
     test('8+ letters allow 2 edits', () {
       expect(m.wordsMatch('cellphone', 'selphone'), isTrue);
-      expect(m.wordsMatch('medisina', 'medecine'), isFalse); // 3 edits
+      // 3 edits even after phonetic normalization: too different.
+      expect(m.wordsMatch('kalamansi', 'kalabasa'), isFalse);
+      // e/i spelling variants of one word now match ("medicine").
+      expect(m.wordsMatch('medisina', 'medecine'), isTrue);
     });
   });
 
