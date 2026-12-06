@@ -215,4 +215,27 @@ void main() {
     }
     await shot(tester, 'Setup${i}_done');
   });
+  testWidgets('setup pin fields', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(themeMode: _mode),
+      size: _size,
+    );
+    await settle(tester);
+    final c = tester.element(find.byType(SetupScreen)).read<SetupController>();
+    await tester.runAsync(c.next); // phone
+    await tester.runAsync(() => c.setSharedPhone(true));
+    await settle(tester, rounds: 3);
+    final fields = find.byType(TextField);
+    // First field focused and filled, second empty.
+    await tester.tap(fields.at(0));
+    await tester.enterText(fields.at(0), '12');
+    await tester.pumpAndSettle();
+    await shot(tester, 'SetupPin_firstFocused');
+    // First filled but not focused, second focused.
+    await tester.tap(fields.at(1));
+    await tester.pumpAndSettle();
+    await shot(tester, 'SetupPin_secondFocused');
+  });
 }

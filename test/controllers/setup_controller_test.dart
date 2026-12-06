@@ -131,43 +131,79 @@ void main() {
       expect(saved.needsLock, isFalse);
     });
 
-    test('shared phone needs a lock and a matching 4-digit PIN', () async {
+    test(
+      'shared phone asks for the PIN at once; Magpatuloy saves it',
+      () async {
+        await goTo(SetupStep.phone);
+        await setup.setSharedPhone(true);
+        expect(setup.lockMethod, LockMethod.pin);
+        expect(tts.last, ReplyTemplates.setupLock);
+
+        await setup.next(); // nothing typed
+        expect(setup.step, SetupStep.phone);
+        expect(setup.pinError, ReplyTemplates.pinInvalid);
+
+        setup.setPinDraft('1234');
+        setup.setPinAgainDraft('4321');
+        await setup.next();
+        expect(setup.step, SetupStep.phone);
+        expect(setup.pinError, ReplyTemplates.pinMismatch);
+        expect(lock.pin, isNull);
+
+        await setup.toggleFingerprint();
+        setup.setPinAgainDraft('1234');
+        await setup.next();
+        expect(setup.step, SetupStep.reading);
+        expect(lock.pin, '1234');
+        final saved = await settingsRepo.load();
+        expect(saved.sharedPhone, isTrue);
+        expect(saved.lockMethod, LockMethod.fingerprint);
+        expect(saved.needsLock, isTrue);
+      },
+    );
+
+    test('"Ako lang po" deletes the PIN right away', () async {
+      lock.pin = '2468';
+      await setup.start(); // loads pinSet from the lock
       await goTo(SetupStep.phone);
       await setup.setSharedPhone(true);
-      expect(tts.last, ReplyTemplates.setupLock);
-      await setup.next();
-      expect(setup.step, SetupStep.phone); // blocked: no lock yet
-
-      await setup.chooseLock(LockMethod.fingerprint);
-      expect(await setup.savePin('12', '12'), isFalse);
-      expect(setup.pinError, ReplyTemplates.pinInvalid);
-      expect(await setup.savePin('1234', '4321'), isFalse);
-      expect(setup.pinError, ReplyTemplates.pinMismatch);
-      expect(await setup.savePin('1234', '1234'), isTrue);
-      expect(lock.pin, '1234');
-
-      await setup.next();
-      expect(setup.step, SetupStep.reading);
-      final saved = await settingsRepo.load();
-      expect(saved.sharedPhone, isTrue);
-      expect(saved.lockMethod, LockMethod.fingerprint);
-      expect(saved.needsLock, isTrue);
+      expect(setup.pinSet, isTrue);
+      await setup.setSharedPhone(false);
+      expect(lock.pin, isNull);
+      expect(setup.pinSet, isFalse);
+      expect(setup.lockMethod, LockMethod.none);
     });
 
-    test('no fingerprint on the phone falls back to PIN only', () async {
+    test('no fingerprint on the phone keeps PIN only', () async {
       lock.fingerprint = false;
       await goTo(SetupStep.phone);
       await setup.setSharedPhone(true);
-      await setup.chooseLock(LockMethod.fingerprint);
+      await setup.toggleFingerprint();
       expect(setup.lockMethod, LockMethod.pin);
       expect(tts.last, ReplyTemplates.fingerprintMissing);
     });
   });
 
   test('reading check sets the app text size', () async {
-    await setup.chooseTextSize(1.9);
-    expect(settings.textScale, 1.9);
-    expect((await settingsRepo.load()).textSize, 1.9);
+    await setup.chooseTextSize(1.2);
+    expect(settings.textScale, 1.2);
+    expect((await settingsRepo.load()).textSize, 1.2);
+  });
+
+  test('the emergency text size waits for an Oo', () async {
+    await setup.chooseTextSize(AppSettings.emergencyTextSize);
+    expect(setup.pendingEmergencySize, isTrue);
+    expect(settings.textScale, AppSettings.defaultTextSize);
+    expect(tts.last, ReplyTemplates.largestTextConfirm);
+
+    setup.cancelEmergencySize();
+    expect(setup.pendingEmergencySize, isFalse);
+    expect(settings.textScale, AppSettings.defaultTextSize);
+
+    await setup.chooseTextSize(AppSettings.emergencyTextSize);
+    await setup.confirmEmergencySize();
+    expect(setup.pendingEmergencySize, isFalse);
+    expect(settings.textScale, AppSettings.emergencyTextSize);
   });
 
   test('listening presets and the volume slider save and replay', () async {

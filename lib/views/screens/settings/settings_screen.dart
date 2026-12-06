@@ -87,9 +87,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Text(t, style: text.titleMedium),
     );
-    // "A" in three sizes: the picker shows what each size looks like.
+    // "A" in four sizes: the picker shows what each size looks like.
     final letterSizes = [
-      for (final f in const [0.9, 1.2, 1.6]) f,
+      for (final f in const [0.9, 1.1, 1.3, 1.7]) f,
     ];
     return Scaffold(
       body: Column(
@@ -130,6 +130,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                   ],
                 ),
+                // The emergency size stretches every screen: ask first.
+                if (c.pendingEmergencyText) ...[
+                  const SizedBox(height: AlalayTheme.space12),
+                  ConfirmCard(
+                    question: ReplyTemplates.largestTextConfirm,
+                    onYes: c.confirmEmergencyText,
+                    onNo: c.cancelEmergencyText,
+                  ),
+                ],
                 label(StringsFil.settingsVoiceSpeed),
                 PillSegments(
                   labels: StringsFil.rateNames,

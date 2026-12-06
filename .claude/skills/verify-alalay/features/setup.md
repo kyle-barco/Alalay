@@ -28,7 +28,7 @@ Preconditions:
 - Doctor reports all `OK`.
 
 - **Whole flow (scripted).** Run `browser_run_code_unsafe` with `filename: .claude/skills/verify-alalay/scripts/complete_setup.js`. It returns `log` with `2 reading` … `8 consent`, `done`, `home http://127.0.0.1:<port>/`, and a Home ARIA tree containing `Rosa` and the five tab buttons.
-- **Fresh origin lands on Setup.** Before the script, the URL is `http://127.0.0.1:<port>/#/setup` once the app loads, and the tree has heading `Wika`, buttons `Filipino` and `English`, and `Susunod`.
+- **Fresh origin lands on Setup.** Before the script, the URL is `http://127.0.0.1:<port>/#/setup` once the app loads, and the tree has heading `Wika`, buttons `Filipino` and `English`, and `Magpatuloy` (the welcome screen's button; every later step says `Susunod`).
 - **Required choice blocks.** On step 1, tapping `Susunod` before `Ako lang po` or `May kahati po` leaves `Hakbang 1 sa 8` on screen.
 - **Name is saved.** On step 6, `page.getByRole('textbox', { name: 'Pangalan ninyo (opsyonal)' }).fill('Rosa')`, then continue. The done screen reads `Handa na po, Rosa!` and Home's greeting contains `Rosa`. After `reopen.js`, the app opens on Home (not `#/setup`) and the greeting still contains `Rosa`.
 - **Consent gate.** On step 8, tap `Sa phone ko`, then the checkbox `Naintindihan ko at sumasang-ayon po ako.` (its `aria-checked` becomes `true`), then `Sumasang-ayon po ako`.

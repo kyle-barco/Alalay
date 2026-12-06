@@ -97,8 +97,9 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   final LockService _lock;
   final Clock _clock;
 
-  /// Text sizes offered by the reading check, largest first.
-  static const List<double> readingOptions = [1.0, 1.4, 2.0];
+  /// Text sizes offered by the reading check, smallest first. The last one
+  /// is the emergency size and needs an Oo before it applies.
+  static const List<double> readingOptions = AppSettings.textPresets;
 
   static const double volumeStep = 0.2;
   static const double rateStep = 0.05;
@@ -114,7 +115,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   bool _pinSet = false;
   bool? _fingerprintAvailable;
   String? _pinError;
+  String _pinDraft = '';
+  String _pinAgainDraft = '';
   double? _chosenTextSize;
+  bool _pendingEmergencySize = false;
   VoiceCheckResult _voice = const VoiceCheckResult();
   bool _testingSpeech = false;
   String _heard = '';
@@ -163,6 +167,9 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   bool? get fingerprintAvailable => _fingerprintAvailable;
   String? get pinError => _pinError;
   double? get chosenTextSize => _chosenTextSize;
+
+  /// The emergency size was tapped and waits for Oo / Hindi.
+  bool get pendingEmergencySize => _pendingEmergencySize;
   VoiceCheckResult get voice => _voice;
   bool get testingSpeech => _testingSpeech;
   String get heard => _heard;
@@ -183,8 +190,6 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   /// Whether "Ituloy" is allowed on the current step.
   bool get canProceed => switch (_step) {
     SetupStep.consent => _consentAccepted,
-    SetupStep.phone =>
-      !_sharedPhone || (_lockMethod != LockMethod.none && _pinSet),
     SetupStep.medicines => _pendingMedicine == null,
     SetupStep.family =>
       _familyPhone.isEmpty || AppSettings.isValidPhone(_familyPhone),
@@ -206,7 +211,10 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     _lockMethod = s.lockMethod;
     _pinSet = false;
     _pinError = null;
+    _pinDraft = '';
+    _pinAgainDraft = '';
     _chosenTextSize = null;
+    _pendingEmergencySize = false;
     _voice = const VoiceCheckResult();
     _heard = '';
     _schedules.clear();
@@ -250,11 +258,6 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
             ReplyTemplates.setupConsentRequired,
             pattern: FeedbackPattern.error,
           );
-        case SetupStep.phone:
-          await say(
-            ReplyTemplates.setupPinPrompt,
-            pattern: FeedbackPattern.error,
-          );
         case SetupStep.family:
           _phoneError = ReplyTemplates.invalidPhone;
           await say(
@@ -266,7 +269,16 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
       }
       return;
     }
-    if (_step == SetupStep.phone) await _savePhoneChoice();
+    if (_step == SetupStep.phone) {
+      // Magpatuloy saves the typed PIN; a bad PIN keeps the senior here.
+      if (_sharedPhone && !_pinSet) {
+        if (!await savePin(_pinDraft, _pinAgainDraft)) return;
+        _pinDraft = '';
+        _pinAgainDraft = '';
+      }
+      await _savePhoneChoice();
+    }
+    if (_step == SetupStep.reading) _pendingEmergencySize = false;
     if (_step == SetupStep.practice) await _savePractice();
     _step = SetupStep.values[_step.index + 1];
     _needsFix = null;
@@ -310,36 +322,72 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   // ---- Own or shared phone ----
+  /// "May kahati po" asks for the PIN at once; "Ako lang po" deletes any
+  /// PIN right away, so nothing stays locked on a phone the senior owns.
   Future<void> setSharedPhone(bool shared) async {
     _sharedPhone = shared;
+    _pinError = null;
     if (!shared) {
       _lockMethod = LockMethod.none;
+      _pinDraft = '';
+      _pinAgainDraft = '';
+      safeNotify();
+      try {
+        await _lock.clearPin();
+        _pinSet = false;
+      } catch (_) {
+        await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+      }
     } else {
+      if (_lockMethod == LockMethod.none) _lockMethod = LockMethod.pin;
+      safeNotify();
       _fingerprintAvailable ??= await _lock.canUseFingerprint();
       safeNotify();
-      await say(ReplyTemplates.setupLock, pattern: FeedbackPattern.confirm);
+      await say(
+        _pinSet ? ReplyTemplates.pinSaved : ReplyTemplates.setupLock,
+        pattern: FeedbackPattern.confirm,
+      );
     }
     safeNotify();
   }
 
-  /// Fingerprint always comes with a PIN, so a failed sensor never locks
-  /// the senior out.
-  Future<void> chooseLock(LockMethod method) async {
-    if (method == LockMethod.fingerprint) {
-      _fingerprintAvailable ??= await _lock.canUseFingerprint();
-      if (_fingerprintAvailable != true) {
-        _lockMethod = LockMethod.pin;
-        safeNotify();
-        await say(
-          ReplyTemplates.fingerprintMissing,
-          pattern: FeedbackPattern.error,
-        );
-        return;
-      }
+  /// The PIN typed so far; saved when the senior taps Magpatuloy.
+  void setPinDraft(String pin) {
+    _pinDraft = pin;
+    if (_pinError != null) {
+      _pinError = null;
+      safeNotify();
     }
-    _lockMethod = method;
+  }
+
+  void setPinAgainDraft(String pin) {
+    _pinAgainDraft = pin;
+    if (_pinError != null) {
+      _pinError = null;
+      safeNotify();
+    }
+  }
+
+  /// Optional fingerprint on top of the PIN. Fingerprint always comes with
+  /// a PIN, so a failed sensor never locks the senior out.
+  Future<void> toggleFingerprint() async {
+    if (_lockMethod == LockMethod.fingerprint) {
+      _lockMethod = LockMethod.pin;
+      safeNotify();
+      return;
+    }
+    _fingerprintAvailable ??= await _lock.canUseFingerprint();
+    if (_fingerprintAvailable != true) {
+      _lockMethod = LockMethod.pin;
+      safeNotify();
+      await say(
+        ReplyTemplates.fingerprintMissing,
+        pattern: FeedbackPattern.error,
+      );
+      return;
+    }
+    _lockMethod = LockMethod.fingerprint;
     safeNotify();
-    if (!_pinSet) await say(ReplyTemplates.setupPinPrompt);
   }
 
   /// Saves the PIN once both entries match.
@@ -372,9 +420,37 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   // ---- Reading check ----
-  /// The senior taps the smallest line they can read.
+  /// The senior taps the smallest line they can read. The emergency size
+  /// stretches every screen, so it waits for an Oo first.
   Future<void> chooseTextSize(double size) async {
+    if (size == AppSettings.emergencyTextSize) {
+      _pendingEmergencySize = true;
+      safeNotify();
+      await say(
+        ReplyTemplates.largestTextConfirm,
+        // A yes/no question; the long urgent buzz stays for real alerts.
+        pattern: FeedbackPattern.confirm,
+      );
+      return;
+    }
+    _pendingEmergencySize = false;
+    await _applyTextSize(size);
+  }
+
+  Future<void> confirmEmergencySize() async {
+    if (!_pendingEmergencySize) return;
+    _pendingEmergencySize = false;
+    await _applyTextSize(AppSettings.emergencyTextSize);
+  }
+
+  void cancelEmergencySize() {
+    _pendingEmergencySize = false;
+    safeNotify();
+  }
+
+  Future<void> _applyTextSize(double size) async {
     _chosenTextSize = size;
+    safeNotify();
     await _settings.setTextSize(size);
     await say(
       ReplyTemplates.setupReadingChosen,
