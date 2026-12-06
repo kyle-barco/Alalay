@@ -1,6 +1,7 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
+import '../../utils/logger.dart';
 import 'gemini_client.dart';
 import 'local_llm_service.dart';
 
@@ -25,7 +26,11 @@ class EdgeAiEngine implements LocalEngine {
     final cancel = _cancel = CancelToken();
     final installation =
         await FlutterEdgeAi.installModel(
-              modelType: ModelType.gemmaIt,
+              // Picks the chat template; thinking stays off. shortcut: fixed
+              // to Qwen3.5, the LOCAL_MODEL_URL file (Qwen3.5 0.8B, chosen to
+              // fit low-end phones); make it configurable if that URL ever
+              // points at another model family.
+              modelType: ModelType.qwen35,
               fileType: ModelFileType.litertlm,
             )
             .fromNetwork(url)
@@ -52,10 +57,19 @@ class EdgeAiEngine implements LocalEngine {
     required String system,
     required List<GeminiTurn> turns,
   }) async {
-    final model = await FlutterEdgeAi.getActiveModel(maxTokens: 1024);
+    final sw = Stopwatch()..start();
+    // GPU: on a Galaxy A12 (8x Cortex-A55) the CPU path took 43-104 s per
+    // answer for 0.8B-1.7B models; the Mali GPU was the faster one.
+    final model = await FlutterEdgeAi.getActiveModel(
+      maxTokens: 1024,
+      preferredBackend: PreferredBackend.gpu,
+    );
     final chat = await model.openChat(
       systemInstruction: system,
       temperature: 0.3,
+      // Lai keeps at most three short sentences (AiJsonValidator.reply), so
+      // a longer answer only costs time on a slow phone.
+      maxOutputTokens: 160,
     );
     try {
       for (final t in turns) {
@@ -67,6 +81,10 @@ class EdgeAiEngine implements LocalEngine {
       await for (final r in chat.generateChatResponseAsync()) {
         if (r is TextResponse) out.write(r.token);
       }
+      // Real engine time, even when the caller's timeout already fired.
+      AppLogger.info(
+        'Offline engine done in ${sw.elapsedMilliseconds} ms, ${out.length} chars',
+      );
       return out.toString();
     } finally {
       await chat.close();

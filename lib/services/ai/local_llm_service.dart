@@ -118,7 +118,12 @@ class EdgeAiLocalLlmService implements LocalLlmService {
     String question, {
     List<GeminiTurn> history = const [],
   }) async {
-    if (!await installed()) return null;
+    if (!await installed()) {
+      AppLogger.warn('Offline model: not installed');
+      return null;
+    }
+    // Never log the question or the answer: only timings, lengths, types.
+    final sw = Stopwatch()..start();
     try {
       final raw = await _engine
           .generate(
@@ -129,9 +134,20 @@ class EdgeAiLocalLlmService implements LocalLlmService {
             ],
           )
           .timeout(timeout);
-      return AiJsonValidator.reply(raw);
-    } catch (_) {
-      // Never log the question or the answer.
+      final reply = AiJsonValidator.reply(raw);
+      AppLogger.info(
+        'Offline model ${reply == null ? 'answer dropped (empty, dose or no po)' : 'ok'} '
+        'in ${sw.elapsedMilliseconds} ms, ${raw.length} chars',
+      );
+      return reply;
+    } catch (e) {
+      // Engine and plugin errors describe engine state, not the chat text;
+      // capped so a long native message stays one line.
+      final detail = '$e'.replaceAll(RegExp(r'\s+'), ' ');
+      AppLogger.warn(
+        'Offline model failed after ${sw.elapsedMilliseconds} ms '
+        '(${e.runtimeType}): ${detail.length > 160 ? detail.substring(0, 160) : detail}',
+      );
       return null;
     }
   }

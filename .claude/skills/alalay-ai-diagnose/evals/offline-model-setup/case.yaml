@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: offline-model-setup
+expected_outcome: |
+  Takes the model URL, SHA-256 and size from the installed flutter_edge_ai_litertlm catalog
+  (litert_catalog.g.dart) instead of guessing, notes whether the model is gated and its license,
+  checks that EdgeAiEngine's ModelType matches the model family, and explains filling
+  LOCAL_MODEL_URL / LOCAL_MODEL_SHA256 / LOCAL_MODEL_BYTES and rebuilding with the flag.

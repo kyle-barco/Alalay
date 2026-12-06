@@ -60,12 +60,12 @@ The senior (asks), a helper (downloads the model in Settings).
 Reuse [lai_controller.dart](../../lib/controllers/lai_controller.dart) (`_everyday`, `unknown` branch, `_history`, `_turnFallback`), [ai_json_validator.dart](../../lib/services/ai/ai_json_validator.dart) `reply`, `Prompts.everydayReplyInstruction`, `GeminiTurn`, [null_ai_service.dart](../../lib/services/ai/null_ai_service.dart) pattern, and `FakeAiService` in [fakes.dart](../../test/helpers/fakes.dart). The rules never emit `everydayQuestion`, so offline general questions arrive as `IntentType.unknown`; both paths must call the model.
 
 ## Assumptions
-- ASSUMPTION: minimum phone is Android 11, 64-bit ARM, 4 GB RAM; slower phones hit the timeout and see the old reply.
-- ASSUMPTION: model is Gemma 3 1B IT in `.litertlm` format (about 0.5–1 GB); final choice after the Phase 0 spike.
-- ASSUMPTION: the group hosts the model file (e.g. GitHub Release); URL and SHA-256 come from `secrets.json`. No URL → feature hidden.
+- ASSUMPTION: minimum phone is Android 11, 64-bit ARM, about 3 GB RAM (Qwen3 0.6B, 345 MB); slower or smaller phones hit the timeout and see the old reply.
+- Model (decided 2026-12-06, then changed the same day to Qwen3 0.6B dynamic-int4, 345 MB, Apache-2.0, ungated, so it fits low-end phones; see AI_HANDOFF Decisions): first Gemma 4 E2B IT, generic `.litertlm`, 2,588,147,712 bytes, Apache-2.0, not gated. Values from the flutter_edge_ai_litertlm 1.22.1 catalog, confirmed by Hugging Face headers and a local SHA-256. Needs about 6 GB+ RAM. (Replaces the Gemma 3 1B assumption: that model is gated and mostly English.)
+- Hosting (decided 2026-12-06): no re-hosting. The app downloads from the pinned Hugging Face URL (revision `b3ca0d2f…`); URL, SHA-256 and bytes come from `secrets.json`. No URL → feature hidden.
 - ASSUMPTION: "ano / sino / kailan / what" questions with no saved match keep the "wala po akong natandaan" reply (CC-04 never guess), not the model.
 
 ## Open questions
-1. Where is the model hosted, and who uploads it? (blocks Phase 3 manual test)
+1. ~~Where is the model hosted?~~ Resolved 2026-12-06: the pinned Hugging Face URL of the ungated model (now Qwen3 0.6B).
 2. Is 10 s an acceptable offline reply time for the panel? (set after Phase 0)
-3. Is Filipino quality of Gemma 3 1B good enough? If not, the plan stops after Phase 0.
+3. Is the Filipino quality of Qwen3 0.6B good enough, and how often does it leave out "po"? Measure on the phone.
