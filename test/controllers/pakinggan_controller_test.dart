@@ -88,7 +88,18 @@ void main() {
     final saved = await memories.listActive();
     expect(saved, hasLength(1));
     expect(saved.first.category, MemoryCategory.conversationNote);
+    expect(saved.first.item, 'Bukas alas tres ating');
     expect(saved.first.content, 'Bukas alas tres ang ating miting.');
+  });
+
+  test('deriveTopicLabel handles speaker prefixes and filler-only input', () {
+    expect(
+      PakingganController.deriveTopicLabel(
+        'Sabi ni Doktora Reyes bumalik sa Biyernes',
+      ),
+      'Doktora Reyes bumalik Biyernes',
+    );
+    expect(PakingganController.deriveTopicLabel('po opo ang ng'), 'usapan');
   });
 
   test('saveNote rejects empty transcript', () async {

@@ -140,6 +140,7 @@ class PakingganController extends ChangeNotifier with SpokenReplyMixin {
 
     final memory = Memory(
       category: MemoryCategory.conversationNote,
+      item: deriveTopicLabel(text),
       content: text,
       createdAt: _clock.now(),
       source: MemorySource.lai,
@@ -162,6 +163,54 @@ class PakingganController extends ChangeNotifier with SpokenReplyMixin {
       await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
       return false;
     }
+  }
+
+  /// Derives a concise topic or speaker label from [transcript] so Sanayin
+  /// can ask "Ano po ang naitala ninyo tungkol sa <item>?" (CH-13, SA-03).
+  static String deriveTopicLabel(String transcript) {
+    const fillers = {
+      'po',
+      'opo',
+      'ang',
+      'ng',
+      'nang',
+      'sa',
+      'yung',
+      'iyong',
+      'ung',
+      'ay',
+      'at',
+      'mga',
+      'ko',
+      'mo',
+      'si',
+      'ni',
+      'kay',
+      'sabi',
+      'daw',
+      'raw',
+      'nga',
+      'ba',
+      'naman',
+      'the',
+      'a',
+      'an',
+      'is',
+      'to',
+    };
+    final firstLine = transcript
+        .split('\n')
+        .map((l) => l.trim())
+        .firstWhere((l) => l.isNotEmpty, orElse: () => '');
+    final words = firstLine
+        .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && !fillers.contains(w.toLowerCase()))
+        .take(4)
+        .toList();
+    if (words.isEmpty) return 'usapan';
+    final label = words.join(' ');
+    return label.length <= 40 ? label : label.substring(0, 40).trimRight();
   }
 
   @override
