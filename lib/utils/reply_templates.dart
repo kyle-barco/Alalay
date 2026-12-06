@@ -71,10 +71,6 @@ abstract final class ReplyTemplates {
   static const String setupReadingChosen =
       'Salamat po. Ganito na po kalaki ang mga titik.';
 
-  /// Asked before the emergency text size applies (Setup and Settings).
-  static const String largestTextConfirm =
-      'Napakalaki po ng titik na ito, para sa hirap na hirap makakita. '
-      'Hahaba po ang bawat screen. Gamitin po ba ito?';
   static const String setupListening =
       'Pakinggan po ako. Ayusin po ang lakas, bilis at tono hanggang '
       'malinaw sa inyo.';
@@ -143,8 +139,14 @@ abstract final class ReplyTemplates {
       'Hindi pa po ito pinayagan. Pindutin po ang Buksan ang Settings at '
       'payagan ang AlalAi.';
   static const String setupDone =
-      'Tapos na po ang pagsisimula. Pindutin po ang Simulan para magamit ang '
-      'AlalAi.';
+      'Tapos na po ang pagsisimula. Pindutin po ang Pumunta sa Home para '
+      'magamit ang AlalAi.';
+  static const String setupDownloads =
+      'Susuriin ko po kung may Filipinong boses at pananalita ang telepono. '
+      'Maaari rin pong i-download si Lai para gumana kahit walang internet.';
+
+  /// A Home setup card was finished with Tapos (or its "none" answer).
+  static const String setupTaskDone = 'Salamat po. Naitala ko na po ito.';
 
   /// "8:00 ng umaga at 8:00 ng gabi", "a, b at c".
   static String _joinFil(List<String> items) {

@@ -15,4 +15,4 @@ PRD IDs: SU-02 (reading check), SE-01 (Settings), NF-07 (large text). Lock rules
 - Rendered the Setup reading step (Light).
 
 ## Open
-- [ ] Phone check: shared → PIN → Magpatuloy; back → Ako lang po → PIN gone; labels visible in light and dark; 4th size → Oo/Hindi in Setup and Settings.
+- [ ] Phone check: shared → PIN → Magpatuloy; back → Ako lang po → PIN gone; labels visible in light and dark; 4th size → Oo/Hindi in Setup and Settings (the 4th size was removed on 2026-12-07; see [three text sizes](2026-12-07-three-text-sizes.md)).

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
@@ -59,7 +61,10 @@ class PageHeader extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final c = context.colors;
     // Decoration around the title: capped so the content below stays on screen.
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: AlalayTheme.headerScaleMax);
+    // Spacing grows with the text, so larger lines never crowd the wave.
+    double grow(double space) => scaler.scale(space);
     final canBack = showBack && Navigator.of(context).canPop();
     final lead =
         leading ??
@@ -70,7 +75,12 @@ class PageHeader extends StatelessWidget {
                 onTap: () => Navigator.of(context).maybePop(),
               )
             : null);
-    const slot = AlalayTheme.minButtonHeight;
+    // The tap slot keeps 8 dp around the disc as the disc grows with the
+    // text (HeaderDisc), so a disc never touches the title beside it.
+    final slot = math.max(
+      AlalayTheme.minButtonHeight,
+      scaler.scale(AlalayTheme.headerBar) + _slotInset * 2,
+    );
     // Discs sit 24 dp from the edge, so their 64 dp slots start at 16 and
     // text lines up with the disc edge.
     const outer = AlalayTheme.gutterWide - _slotInset;
@@ -85,155 +95,165 @@ class PageHeader extends StatelessWidget {
         heading != null || subtitle != null || footer != null || bottom != null;
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: scaler),
-      child: HeaderSurface(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            outer,
-            AlalayTheme.headerTop - _slotInset,
-            outer,
-            hasBody || tabRoot
-                ? AlalayTheme.headerBottom
-                : AlalayTheme.headerBottomRow,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Tab roots (Library, Mga Gamit) have only the trailing disc.
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: slot),
-                child: Row(
-                  children: [
-                    if (tabRoot)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            left: textInset,
-                            right: AlalayTheme.space8,
-                          ),
-                          child:
-                              rowLeading ??
-                              Text(
-                                heading!,
-                                style: text.displaySmall?.copyWith(
-                                  color: AlalayTheme.onPrimary,
-                                  height: 1.2,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: grow(AlalayTheme.underWave)),
+        child: HeaderSurface(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              outer,
+              AlalayTheme.headerTop - _slotInset,
+              outer,
+              // The wave's depth stays; the room above it grows with the text.
+              AlalayTheme.headerCurve +
+                  grow(
+                    (hasBody || tabRoot
+                            ? AlalayTheme.headerBottom
+                            : AlalayTheme.headerBottomRow) -
+                        AlalayTheme.headerCurve,
+                  ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Tab roots (Library, Mga Gamit) have only the trailing disc.
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: slot),
+                  child: Row(
+                    children: [
+                      if (tabRoot)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              left: textInset,
+                              right: AlalayTheme.space8,
+                            ),
+                            child:
+                                rowLeading ??
+                                Text(
+                                  heading!,
+                                  style: text.displaySmall?.copyWith(
+                                    color: AlalayTheme.onPrimary,
+                                    height: 1.2,
+                                  ),
                                 ),
-                              ),
-                        ),
-                      )
-                    else ...[
-                      if (lead != null || centerTitle)
-                        SizedBox(width: slot, height: slot, child: lead),
-                      if (!centerTitle && lead == null)
-                        const SizedBox(width: textInset),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: centerTitle
-                              ? CrossAxisAlignment.center
-                              : CrossAxisAlignment.start,
-                          children: [
-                            if (title.isNotEmpty)
-                              Text(
-                                title,
-                                textAlign: centerTitle
-                                    ? TextAlign.center
-                                    : TextAlign.start,
-                                overflow: TextOverflow.ellipsis,
-                                style:
-                                    (centerTitle
-                                            ? text.titleMedium?.copyWith(
-                                                fontSize:
-                                                    AlalayTheme.headerTitle,
-                                              )
-                                            : text.titleLarge)
-                                        ?.copyWith(
-                                          color: AlalayTheme.onPrimary,
+                          ),
+                        )
+                      else ...[
+                        if (lead != null || centerTitle)
+                          SizedBox(width: slot, height: slot, child: lead),
+                        if (!centerTitle && lead == null)
+                          const SizedBox(width: textInset),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: centerTitle
+                                ? CrossAxisAlignment.center
+                                : CrossAxisAlignment.start,
+                            children: [
+                              if (title.isNotEmpty)
+                                Text(
+                                  title,
+                                  textAlign: centerTitle
+                                      ? TextAlign.center
+                                      : TextAlign.start,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      (centerTitle
+                                              ? text.titleMedium?.copyWith(
+                                                  fontSize:
+                                                      AlalayTheme.headerTitle,
+                                                )
+                                              : text.titleLarge)
+                                          ?.copyWith(
+                                            color: AlalayTheme.onPrimary,
+                                          ),
+                                ),
+                              if (caption != null)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (captionDot) ...[
+                                      const _StatusDot(),
+                                      const SizedBox(
+                                        width: AlalayTheme.space4 + 2,
+                                      ),
+                                    ],
+                                    Flexible(
+                                      // Wraps rather than cutting the
+                                      // status at large text sizes.
+                                      child: Text(
+                                        caption!,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: text.bodySmall?.copyWith(
+                                          color: c.onDarkMuted,
+                                          height: 1.2,
                                         ),
-                              ),
-                            if (caption != null)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (captionDot) ...[
-                                    const _StatusDot(),
-                                    const SizedBox(
-                                      width: AlalayTheme.space4 + 2,
-                                    ),
-                                  ],
-                                  Flexible(
-                                    child: Text(
-                                      caption!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: text.bodySmall?.copyWith(
-                                        color: c.onDarkMuted,
-                                        height: 1.2,
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                          ],
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
+                      ],
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: slot,
+                          minHeight: slot,
+                        ),
+                        child: trailing,
                       ),
                     ],
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: slot,
-                        minHeight: slot,
+                  ),
+                ),
+                if (bottom != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: textInset),
+                    child: bottom,
+                  ),
+                if (heading != null && !tabRoot)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      textInset,
+                      AlalayTheme.space12,
+                      textInset,
+                      0,
+                    ),
+                    child: Text(
+                      heading!,
+                      style: text.displaySmall?.copyWith(
+                        color: AlalayTheme.onPrimary,
+                        height: 1.2,
                       ),
-                      child: trailing,
-                    ),
-                  ],
-                ),
-              ),
-              if (bottom != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: textInset),
-                  child: bottom,
-                ),
-              if (heading != null && !tabRoot)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    textInset,
-                    AlalayTheme.space12,
-                    textInset,
-                    0,
-                  ),
-                  child: Text(
-                    heading!,
-                    style: text.displaySmall?.copyWith(
-                      color: AlalayTheme.onPrimary,
-                      height: 1.2,
                     ),
                   ),
-                ),
-              if (subtitle != null)
-                Padding(
-                  // Under a tab root's row the 64 dp tap slot already leaves
-                  // 8 dp below the discs.
-                  padding: EdgeInsets.fromLTRB(
-                    textInset,
-                    tabRoot ? 0 : AlalayTheme.space4,
-                    textInset,
-                    0,
+                if (subtitle != null)
+                  Padding(
+                    // Under a tab root's row the 64 dp tap slot already leaves
+                    // 8 dp below the discs.
+                    padding: EdgeInsets.fromLTRB(
+                      textInset,
+                      tabRoot ? 0 : AlalayTheme.space4,
+                      textInset,
+                      0,
+                    ),
+                    child: Text(
+                      subtitle!,
+                      style: text.bodyMedium?.copyWith(color: c.onDarkMuted),
+                    ),
                   ),
-                  child: Text(
-                    subtitle!,
-                    style: text.bodyMedium?.copyWith(color: c.onDarkMuted),
+                if (footer != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      textInset,
+                      title.isEmpty ? AlalayTheme.space12 : AlalayTheme.space16,
+                      textInset,
+                      0,
+                    ),
+                    child: footer,
                   ),
-                ),
-              if (footer != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    textInset,
-                    title.isEmpty ? AlalayTheme.space12 : AlalayTheme.space16,
-                    textInset,
-                    0,
-                  ),
-                  child: footer,
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -395,12 +415,19 @@ class HeaderIdentity extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              label,
-              style: text.headlineMedium?.copyWith(
-                color: AlalayTheme.onPrimary,
-                fontWeight: FontWeight.w400,
-                height: 1.2,
+            // One line, like the Home action titles: at the largest sizes the
+            // heading shrinks to fit beside the discs instead of wrapping.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: text.headlineMedium?.copyWith(
+                  color: AlalayTheme.onPrimary,
+                  fontWeight: FontWeight.w400,
+                  height: 1.2,
+                ),
               ),
             ),
           ),

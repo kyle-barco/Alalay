@@ -111,84 +111,46 @@ void main() {
     expect(find.text(StringsFil.anoIto), findsOneWidget); // Home
   });
 
-  testWidgets('a shared phone shows the PIN fields at once and Magpatuloy '
-      'saves the PIN', (tester) async {
-    final devices = await pumpAlalay(
-      tester,
-      database: database,
-      settings: const AppSettings(),
-    );
+  testWidgets('permissions come right after Magpatuloy; 5 numbered steps', (
+    tester,
+  ) async {
+    await pumpAlalay(tester, database: database, settings: const AppSettings());
+    await settle(tester);
+    await tester.tap(find.text(StringsFil.ctaContinue));
     await settle(tester);
     final c = controllerOf(tester);
-    c.setConsent(true);
-    await tester.runAsync(c.next); // phone
-    await tester.pump();
-    await tester.ensureVisible(
-      find.text(StringsFil.sharedPhone, skipOffstage: false),
+    expect(c.step, SetupStep.permissions);
+    expect(find.text(StringsFil.stepLabel(1, 5)), findsOneWidget);
+    expect(
+      find.text(StringsFil.permCamera, skipOffstage: false),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(StringsFil.sharedPhone));
-    await settle(tester);
-    expect(find.byType(TextField, skipOffstage: false), findsNWidgets(2));
-    expect(find.text(StringsFil.saveLabel), findsNothing);
-    await tester.enterText(find.byType(TextField).at(0), '2468');
-    await tester.enterText(find.byType(TextField).at(1), '2468');
-    await tester.tap(find.text(StringsFil.ctaNext));
-    await settle(tester);
-    expect(devices.lock.pin, '2468');
-    expect(c.step, SetupStep.reading);
-
-    // Back to the phone step: "Ako lang po" deletes the PIN.
-    await tester.runAsync(c.back);
-    await tester.pump();
-    await tester.ensureVisible(
-      find.text(StringsFil.ownPhone, skipOffstage: false),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(StringsFil.ownPhone));
-    await settle(tester);
-    expect(devices.lock.pin, isNull);
   });
 
-  testWidgets('the reading check shows four sizes; the largest asks first '
+  testWidgets('the reading check shows three sizes, each applied at once '
       '(SU-02)', (tester) async {
     await pumpAlalay(tester, database: database, settings: const AppSettings());
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);
-    await tester.runAsync(c.next); // phone
+    await tester.runAsync(c.next); // permissions
     await tester.runAsync(c.next); // reading
     await tester.pump();
     expect(c.step, SetupStep.reading);
     expect(
       find.text(StringsFil.readingSample, skipOffstage: false),
-      findsNWidgets(4),
+      findsNWidgets(3),
     );
-    final medium = find.bySemanticsLabel(
-      RegExp(r'laki 1.2x'),
-      skipOffstage: false,
-    );
-    await tester.ensureVisible(medium);
-    await tester.pumpAndSettle();
-    await tester.tap(medium);
-    await settle(tester);
-    expect(c.settings.textSize, 1.2);
-
-    final largest = find.bySemanticsLabel(
-      RegExp(r'laki 2.0x'),
-      skipOffstage: false,
-    );
-    await tester.ensureVisible(largest);
-    await tester.pumpAndSettle();
-    await tester.tap(largest);
-    await settle(tester);
-    expect(c.settings.textSize, 1.2, reason: 'not applied before Oo');
-    expect(c.pendingEmergencySize, isTrue);
-    // The Oo/Hindi card scrolls itself into view (no ensureVisible here).
-    await tester.pumpAndSettle();
-    expect(find.text(StringsFil.oo), findsOneWidget);
-    await tester.tap(find.text(StringsFil.oo));
-    await settle(tester);
-    expect(c.settings.textSize, AppSettings.emergencyTextSize);
+    for (final size in const ['0.85', '1.4']) {
+      final option = find.bySemanticsLabel(
+        RegExp('laki ${size}x'),
+        skipOffstage: false,
+      );
+      await tester.ensureVisible(option);
+      await tester.pumpAndSettle();
+      await tester.tap(option);
+      await settle(tester);
+      expect(c.settings.textSize, double.parse(size));
+    }
   });
 }

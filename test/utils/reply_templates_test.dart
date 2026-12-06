@@ -152,7 +152,6 @@ void main() {
       ReplyTemplates.setupConsentRequired,
       ReplyTemplates.setupPhone,
       ReplyTemplates.setupLock,
-      ReplyTemplates.largestTextConfirm,
       ReplyTemplates.pinSaved,
       ReplyTemplates.pinMismatch,
       ReplyTemplates.pinInvalid,

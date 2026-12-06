@@ -61,6 +61,9 @@ abstract final class AlalayTheme {
   static const double borderStrong = 3;
   static const double elevationRaised = 2;
 
+  /// Dims the screen behind a centered question ([ConfirmOverlay]).
+  static const Color scrim = Color(0xB3000000);
+
   /// Outlined button for destructive actions ("Burahin", "Hindi").
   static ButtonStyle dangerOutlined(BuildContext context) {
     final danger = context.colors.danger;
@@ -87,6 +90,10 @@ abstract final class AlalayTheme {
 
   /// Space under a header that has only its top row (Lai).
   static const double headerBottomRow = 44;
+
+  /// Page space between the header's wave and the first content. Like the
+  /// space above the wave, it grows with the text size.
+  static const double underWave = space8;
 
   /// Centred small title ("Settings") and the glyph inside header discs.
   static const double headerTitle = 18.5;
@@ -139,6 +146,9 @@ abstract final class AlalayTheme {
   static const double listGlyph = 22;
   static const double listSub = 14;
 
+  /// Yellow edge of the Home "Ihanda ang AlalAi" setup card.
+  static const double taskCardEdge = 2;
+
   /// Mga Gamit rows (Features-Light): 72 dp disc, 34 dp glyph.
   static const double featureDisc = 72;
   static const double featureGlyph = 34;
@@ -155,10 +165,42 @@ abstract final class AlalayTheme {
   static const double listenMic = 72;
   static const double homeCardHeight = 168;
   static const double homeCardPadding = 18;
+
+  /// Padding of a full-width Home action card (large text): a row needs
+  /// less height than the half-width tile, so both actions stay above the
+  /// fold (HO-01).
+  static const EdgeInsets homeCardWidePadding = EdgeInsets.symmetric(
+    horizontal: homeCardPadding,
+    vertical: space12,
+  );
   static const double homeCardGlyph = 32;
 
   /// Visual height of small inline pills; the tap area stays 48.
   static const double pillHeight = 44;
+
+  /// Inside a text field: room around the typed text without making the
+  /// field look heavier than the 17 px body text it holds.
+  static const EdgeInsets fieldPadding = EdgeInsets.symmetric(
+    horizontal: space16,
+    vertical: space16,
+  );
+
+  /// Gap between a field's label (above) and the field.
+  static const double fieldLabelGap = space8;
+
+  /// Gap between two labelled fields in a form.
+  static const double fieldGap = space20;
+
+  /// [PillSegments] keeps a row while each label fits at this share of its
+  /// size or more; below that the choices stack, so no word is ever cut.
+  static const double pillMinShrink = 0.85;
+
+  /// Padding inside one pill choice: side room so the yellow pill does not
+  /// hug its word, and vertical room when the choices stack.
+  static const EdgeInsets pillPadding = EdgeInsets.symmetric(
+    horizontal: space12,
+    vertical: space8,
+  );
 
   /// Round header buttons and the Lai avatar (48 in the refs).
   static const double headerBar = 48;
@@ -378,11 +420,18 @@ abstract final class AlalayTheme {
           borderRadius: BorderRadius.circular(radiusCard),
           borderSide: BorderSide(color: c.ink, width: borderThin * 2),
         ),
-        contentPadding: const EdgeInsets.all(20),
+        contentPadding: fieldPadding,
+        // Field text follows the body scale (bodyLarge), like every other
+        // line in the app; labels sit above the field (LabeledField).
         // Explicit colours: the Material defaults went dark-on-dark once the
         // label floated (focused or filled), so the senior lost the label.
-        labelStyle: TextStyle(fontSize: 22, color: c.inkMuted),
-        floatingLabelStyle: TextStyle(color: c.ink),
+        labelStyle: textTheme.bodyLarge?.copyWith(color: c.inkMuted),
+        floatingLabelStyle: textTheme.bodyMedium?.copyWith(color: c.ink),
+        hintStyle: textTheme.bodyLarge?.copyWith(color: c.inkSubtle),
+        helperStyle: textTheme.bodySmall?.copyWith(color: c.inkMuted),
+        errorStyle: textTheme.bodySmall?.copyWith(color: c.danger),
+        helperMaxLines: 3,
+        errorMaxLines: 3,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: c.background,

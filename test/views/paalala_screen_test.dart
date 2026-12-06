@@ -43,7 +43,13 @@ void main() {
     final d = await pumpAlalay(
       tester,
       database: database,
-      settings: AppSettings(setupDone: true, textSize: textSize),
+      // The Home setup card is finished, so Home under this screen shows
+      // no second Simulan / Mamaya na.
+      settings: AppSettings(
+        setupDone: true,
+        textSize: textSize,
+        setupTasksDone: SetupTask.values.toSet(),
+      ),
     );
     await settle(tester);
     AppRoutes.navigatorKey.currentState!.pushNamed(

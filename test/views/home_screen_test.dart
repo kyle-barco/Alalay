@@ -82,7 +82,7 @@ void main() {
   });
 
   testWidgets('both main actions are on screen without scrolling at the '
-      'default text size', (tester) async {
+      'default text size, with the setup card showing', (tester) async {
     await pumpAlalay(
       tester,
       database: database,
@@ -152,5 +152,95 @@ void main() {
       const Offset(0, -200),
     );
     expect(find.text(StringsFil.practiceNotYet), findsOneWidget);
+  });
+
+  group('"Ihanda ang AlalAi" setup card', () {
+    testWidgets('shows the first task with Simulan and Mamaya na', (
+      tester,
+    ) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(setupDone: true),
+      );
+      await settle(tester);
+      expect(find.text(StringsFil.setupTasksLabel(1, 4)), findsOneWidget);
+      expect(find.text(StringsFil.taskMedicinesHeadline), findsOneWidget);
+
+      // Mamaya na shows the next task.
+      await tester.ensureVisible(find.text(StringsFil.mamayaNa));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(StringsFil.mamayaNa));
+      await tester.pumpAndSettle();
+      expect(find.text(StringsFil.taskFamilyHeadline), findsOneWidget);
+    });
+
+    testWidgets('gone once all four tasks are done', (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: AppSettings(
+          setupDone: true,
+          setupTasksDone: SetupTask.values.toSet(),
+        ),
+      );
+      await settle(tester);
+      expect(find.textContaining(StringsFil.setupTasksTitle), findsNothing);
+    });
+
+    testWidgets('the card does not overflow at the largest text size '
+        '(NF-07)', (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(
+          setupDone: true,
+          textSize: AppSettings.maxTextSize,
+        ),
+      );
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(find.text(StringsFil.mamayaNa), 200);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('at 2.2x text both main actions fit above the fold, with the '
+      'setup card showing (HO-01)', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: AppSettings(setupDone: true, textSize: AppSettings.maxTextSize),
+    );
+    await settle(tester);
+    expect(find.text(StringsFil.setupTasksLabel(1, 4)), findsOneWidget);
+    const visible = Rect.fromLTWH(0, 0, 360, 740 - AlalayTheme.tabBarHeight);
+    final fits = [
+      for (final label in [StringsFil.anoIto, StringsFil.magsalita])
+        visible.contains(tester.getRect(find.text(label)).bottomRight),
+    ];
+    expect(fits.every((f) => f), isTrue);
+  });
+
+  testWidgets('at 2.2x text the action titles stay one line, never split '
+      'mid-word ("Magsal-ita")', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(
+        setupDone: true,
+        textSize: AppSettings.maxTextSize,
+      ),
+    );
+    await settle(tester);
+    for (final label in [StringsFil.anoIto, StringsFil.magsalita]) {
+      final title = find.text(label);
+      expect(tester.widget<Text>(title).maxLines, 1, reason: label);
+      final line = tester.getSize(title).height;
+      final style = tester.widget<Text>(title).style!;
+      // One line: not taller than about one line of the title style.
+      expect(line, lessThan(style.fontSize! * 2.2 * 1.6), reason: label);
+    }
+    expect(tester.takeException(), isNull);
   });
 }

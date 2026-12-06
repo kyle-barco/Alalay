@@ -166,7 +166,7 @@ class PakingganController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   /// Derives a concise topic or speaker label from [transcript] so Sanayin
-  /// can ask "Ano po ang naitala ninyo tungkol sa <item>?" (CH-13, SA-03).
+  /// can ask "Ano po ang naitala ninyo tungkol sa `<item>`?" (CH-13, SA-03).
   static String deriveTopicLabel(String transcript) {
     const fillers = {
       'po',

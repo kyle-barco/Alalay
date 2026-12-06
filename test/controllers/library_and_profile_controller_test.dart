@@ -182,17 +182,14 @@ void main() {
 
     test('three-step presets set text size, speech rate and pitch', () async {
       final p = profile();
-      expect(p.textPreset, 0, reason: 'default 1.0x is the first step');
+      expect(AppSettings.textPresets, hasLength(3));
+      expect(p.textPreset, 1, reason: 'default 1.0x is size 2 of 3');
       await p.setTextPreset(2);
       expect(settings.settings.textSize, 1.4);
       expect(p.textPreset, 2);
-      // The emergency size waits for an Oo.
-      await p.setTextPreset(3);
-      expect(p.pendingEmergencyText, isTrue);
-      expect(settings.settings.textSize, 1.4);
-      await p.confirmEmergencyText();
-      expect(settings.settings.textSize, AppSettings.emergencyTextSize);
-      expect(p.textPreset, 3);
+      await p.setTextPreset(0);
+      expect(settings.settings.textSize, 0.85, reason: 'smaller than 1.0x');
+      expect(p.textPreset, 0);
       await p.setRatePreset(0);
       expect(settings.settings.speechRate, 0.3);
       expect(p.ratePreset, 0);
@@ -221,10 +218,12 @@ void main() {
     );
 
     test('a saved value between steps shows as the nearest step', () async {
-      await settings.setTextSize(1.7); // an older install's 1.7x
-      expect(profile().textPreset, 2, reason: '1.7 is nearer 1.4 than 2.0');
-      await settings.setTextSize(1.25);
-      expect(profile().textPreset, 1, reason: '1.25 is nearer 1.2 than 1.4');
+      await settings.setTextSize(2.0); // an older install's largest size
+      expect(profile().textPreset, 2, reason: '2.0 shows as the largest');
+      await settings.setTextSize(1.25); // the old middle step
+      expect(profile().textPreset, 2, reason: '1.25 is nearer 1.4 than 1.0');
+      await settings.setTextSize(0.9);
+      expect(profile().textPreset, 0, reason: '0.9 is nearer 0.85 than 1.0');
     });
 
     test('comfort settings change at any time and are saved', () async {

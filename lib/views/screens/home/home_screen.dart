@@ -3,17 +3,23 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/home_controller.dart';
+import '../../../controllers/paalala_controller.dart';
+import '../../../controllers/sanayin_controller.dart';
 import '../../../controllers/settings_controller.dart';
+import '../../../controllers/setup_task_controller.dart';
 import '../../../controllers/shell_controller.dart';
+import '../../../models/app_settings.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
+import '../../widgets/alalay_icons.dart';
 import '../../widgets/home_action_card.dart';
 import '../../widgets/home_header.dart';
 import '../../widgets/list_card.dart';
-import '../../widgets/alalay_icons.dart';
+import '../../widgets/setup_task_card.dart';
 
 /// Home: the two main actions ("Ano ito?" opens Basahin, "Magsalita" opens
-/// the Lai tab) and the next reminder and practice at a glance.
+/// the Lai tab), the one-at-a-time "Ihanda ang AlalAi" setup card, and the
+/// next reminder and practice at a glance.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -29,9 +35,50 @@ class HomeScreen extends StatelessWidget {
     await home.load();
   }
 
+  /// Opens a setup card's task. A saved task may add medicines or change
+  /// the practice time, so the alarms and the glance cards catch up.
+  Future<void> _openTask(BuildContext context, SetupTask task) async {
+    final home = context.read<HomeController>();
+    final paalala = context.read<PaalalaController>();
+    final sanayin = context.read<SanayinController>();
+    final saved = await Navigator.of(context)
+        .pushNamed(AppRoutes.setupTask, arguments: task);
+    if (saved == true) {
+      await paalala.sync();
+      await sanayin.sync();
+    }
+    await home.load();
+  }
+
+  static (AlalayGlyph, String, String) _taskText(SetupTask task) =>
+      switch (task) {
+        SetupTask.medicines => (
+          AlalayGlyph.medicine,
+          StringsFil.taskMedicinesHeadline,
+          StringsFil.taskMedicinesSub,
+        ),
+        SetupTask.family => (
+          AlalayGlyph.users,
+          StringsFil.taskFamilyHeadline,
+          StringsFil.taskFamilySub,
+        ),
+        SetupTask.practice => (
+          AlalayGlyph.clock,
+          StringsFil.taskPracticeHeadline,
+          StringsFil.taskPracticeSub,
+        ),
+        SetupTask.phoneLock => (
+          AlalayGlyph.lock,
+          StringsFil.taskPhoneLockHeadline,
+          StringsFil.taskPhoneLockSub,
+        ),
+      };
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<HomeController>();
+    final tasks = context.watch<SetupTaskController>();
+    final task = tasks.nextTask;
     final seniorName = context.select<SettingsController, String?>(
       (s) => s.settings.seniorName,
     );
@@ -52,34 +99,78 @@ class HomeScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: HomeActionCard(
-                          label: StringsFil.anoIto,
-                          hint: StringsFil.anoItoHint,
-                          icon: AlalayGlyph.camera,
-                          onPressed: () => _openBasahin(context),
-                        ),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    // Side by side while the words fit half the width;
+                    // two full-width rows at large text sizes.
+                    final half = (box.maxWidth - AlalayTheme.cardGap) / 2;
+                    final wide = !HomeActionCard.fitsHalf(
+                      context: context,
+                      width: half,
+                      labels: const [StringsFil.anoIto, StringsFil.magsalita],
+                      hints: const [
+                        StringsFil.anoItoHint,
+                        StringsFil.kausapinHint,
+                      ],
+                    );
+                    final read = HomeActionCard(
+                      label: StringsFil.anoIto,
+                      hint: StringsFil.anoItoHint,
+                      icon: AlalayGlyph.camera,
+                      wide: wide,
+                      onPressed: () => _openBasahin(context),
+                    );
+                    final talk = HomeActionCard(
+                      label: StringsFil.magsalita,
+                      hint: StringsFil.kausapinHint,
+                      icon: AlalayGlyph.mic,
+                      soft: true,
+                      wide: wide,
+                      onPressed: () =>
+                          context.read<ShellController>().select(AppTab.lai),
+                    );
+                    if (wide) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          read,
+                          const SizedBox(height: AlalayTheme.cardGap),
+                          talk,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: read),
+                          const SizedBox(width: AlalayTheme.cardGap),
+                          Expanded(child: talk),
+                        ],
                       ),
-                      const SizedBox(width: AlalayTheme.cardGap),
-                      Expanded(
-                        child: HomeActionCard(
-                          label: StringsFil.magsalita,
-                          hint: StringsFil.kausapinHint,
-                          icon: AlalayGlyph.mic,
-                          soft: true,
-                          onPressed: () => context
-                              .read<ShellController>()
-                              .select(AppTab.lai),
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: AlalayTheme.space12),
+                if (task != null)
+                  Builder(
+                    builder: (context) {
+                      final (icon, headline, sub) = _taskText(task);
+                      return SetupTaskCard(
+                        label: StringsFil.setupTasksLabel(
+                          tasks.doneCount + 1,
+                          tasks.total,
+                        ),
+                        icon: icon,
+                        headline: headline,
+                        sub: sub,
+                        startLabel: StringsFil.simulan,
+                        laterLabel: StringsFil.mamayaNa,
+                        onStart: () => _openTask(context, task),
+                        onLater: tasks.later,
+                      );
+                    },
+                  ),
                 ListCard(
                   icon: AlalayGlyph.medicine,
                   title: StringsFil.nextReminder,

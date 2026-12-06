@@ -45,6 +45,23 @@ enum AppThemeMode {
       values.firstWhere((m) => m.dbValue == value, orElse: () => system);
 }
 
+/// A personal task offered on Home after Setup, one card at a time, in
+/// this order ("Ihanda ang Alalay"). Each has a "none" answer that also
+/// counts as done.
+enum SetupTask {
+  medicines,
+  family,
+  practice,
+  phoneLock;
+
+  static SetupTask? fromName(String value) {
+    for (final t in values) {
+      if (t.name == value) return t;
+    }
+    return null;
+  }
+}
+
 /// The single settings row. Values come from Setup and Profile.
 class AppSettings {
   const AppSettings({
@@ -72,11 +89,12 @@ class AppSettings {
     this.setupDone = false,
     this.testMode = false,
     this.themeMode = AppThemeMode.system,
+    this.setupTasksDone = const {},
   });
 
   /// Text scale factor applied through the app's `textScaler`.
   static const double defaultTextSize = 1.0;
-  static const double minTextSize = 1.0;
+  static const double minTextSize = 0.85;
   static const double maxTextSize = 2.2;
 
   /// flutter_tts rate on Android: 0.0 (slowest) to 1.0; 0.5 is normal.
@@ -94,10 +112,10 @@ class AppSettings {
   static const double defaultVolume = 1.0;
 
   /// Choices shown in Setup and Settings. Each value sits inside its range
-  /// above. Text has three gentle steps, then [emergencyTextSize] for a
-  /// senior who barely sees; it stretches every screen, so it needs an Oo.
-  static const double emergencyTextSize = 2.0;
-  static const List<double> textPresets = [1.0, 1.2, 1.4, emergencyTextSize];
+  /// above. Text has three sizes: 1 smaller, 2 the default, 3 larger.
+  /// [maxTextSize] stays above the largest step so an older install's
+  /// saved size still loads (it shows as the nearest step).
+  static const List<double> textPresets = [0.85, defaultTextSize, 1.4];
   static const List<double> speechRatePresets = [0.3, 0.45, 0.6];
   static const List<double> pitchPresets = [0.8, 1.0, 1.3];
 
@@ -162,6 +180,9 @@ class AppSettings {
 
   /// Light, dark, or follow the phone.
   final AppThemeMode themeMode;
+
+  /// Home setup cards already finished (or answered "none").
+  final Set<SetupTask> setupTasksDone;
 
   bool get hasConsent => consentDate != null && consentVersion != null;
 
@@ -240,6 +261,7 @@ class AppSettings {
     bool? setupDone,
     bool? testMode,
     AppThemeMode? themeMode,
+    Set<SetupTask>? setupTasksDone,
   }) {
     return AppSettings(
       language: language ?? this.language,
@@ -266,6 +288,7 @@ class AppSettings {
       setupDone: setupDone ?? this.setupDone,
       testMode: testMode ?? this.testMode,
       themeMode: themeMode ?? this.themeMode,
+      setupTasksDone: setupTasksDone ?? this.setupTasksDone,
     );
   }
 
@@ -312,6 +335,10 @@ class AppSettings {
     'setup_done': DbCodec.fromBool(setupDone),
     'test_mode': DbCodec.fromBool(testMode),
     'theme_mode': themeMode.dbValue,
+    'setup_tasks_done': SetupTask.values
+        .where(setupTasksDone.contains)
+        .map((t) => t.name)
+        .join(','),
   };
 
   factory AppSettings.fromMap(Map<String, Object?> map) {
@@ -354,6 +381,11 @@ class AppSettings {
       setupDone: flag('setup_done'),
       testMode: flag('test_mode'),
       themeMode: AppThemeMode.fromDb(map['theme_mode'] as String?),
+      setupTasksDone: ((map['setup_tasks_done'] as String?) ?? '')
+          .split(',')
+          .map(SetupTask.fromName)
+          .whereType<SetupTask>()
+          .toSet(),
     );
   }
 }

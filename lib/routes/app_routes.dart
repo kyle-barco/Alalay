@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_settings.dart';
 import '../models/memory.dart';
 import '../utils/strings_fil.dart';
 import '../views/screens/basahin/basahin_screen.dart';
@@ -12,6 +13,7 @@ import '../views/screens/pakinggan/pakinggan_screen.dart';
 import '../views/screens/sanayin/sanayin_screen.dart';
 import '../views/screens/settings/settings_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
+import '../views/screens/setup_task/setup_task_screen.dart';
 import '../views/screens/shell/main_shell.dart';
 
 /// Named routes and the global navigator key.
@@ -38,6 +40,9 @@ abstract final class AppRoutes {
   /// Full-page edit of one Library memory; the [Memory] is the argument.
   static const String memoryEdit = '/memory-edit';
 
+  /// One Home setup card's task; the [SetupTask] is the argument.
+  static const String setupTask = '/setup-task';
+
   static String initialRoute({required bool setupDone}) =>
       setupDone ? home : setup;
 
@@ -60,6 +65,7 @@ abstract final class AppRoutes {
       settings => const SettingsScreen(),
       kasaysayan => const KasaysayanScreen(),
       memoryEdit => MemoryEditScreen(memory: route.arguments! as Memory),
+      setupTask => SetupTaskScreen(task: route.arguments! as SetupTask),
       // Built in Sprint 2.
       pamilya => const PamilyaScreen(),
       researcher => const ComingSoonScreen(title: StringsFil.researcherTitle),

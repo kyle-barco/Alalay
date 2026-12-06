@@ -38,7 +38,13 @@ void main() {
     final d = await pumpAlalay(
       tester,
       database: database,
-      settings: AppSettings(setupDone: true, textSize: textSize),
+      // The Home setup card is finished, so Home under this screen shows
+      // no second Simulan / Mamaya na.
+      settings: AppSettings(
+        setupDone: true,
+        textSize: textSize,
+        setupTasksDone: SetupTask.values.toSet(),
+      ),
     );
     AppRoutes.navigatorKey.currentState!.pushNamed(AppRoutes.sanayin);
     await settleUntil(tester, find.text(StringsFil.mamayaNaLang));

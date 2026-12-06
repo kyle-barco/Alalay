@@ -132,7 +132,7 @@ AlalayTheme.brandInk / brandGold / brandPaper  // logo, icons, splash only
 context.colors.ink / .background / .card / .confirm / .danger  // themed
 ```
 
-Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, range 1.0–2.2×; Setup and Settings offer 1.0 / 1.2 / 1.4, plus 2.0 (`AppSettings.emergencyTextSize`) only after an Oo/Hindi confirmation) — all layout must handle large text without overflow.
+Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts`; sizes measured from the design refs). The app applies a global `textScaler` from `SettingsController.textScale` (default 1.0×, valid range 0.85–2.2×; Setup and Settings offer three sizes, `AppSettings.textPresets` = 0.85 / 1.0 / 1.4; older saved sizes show as the nearest step) — all layout must handle large text without overflow.
 
 **All UI strings live in `StringsFil` (`lib/utils/strings_fil.dart`).** Never hardcode Filipino labels inline.  
 **All TTS/spoken strings live in `ReplyTemplates` (`lib/utils/reply_templates.dart`).** Never hardcode spoken text inline.
@@ -176,7 +176,8 @@ All providers are wired in `app.dart`. Do not add `Provider` calls inside screen
 Named routes, no GoRouter. All routes defined in `AppRoutes` (`lib/routes/app_routes.dart`).
 
 ```
-/setup      → SetupScreen   (first launch, setupDone=false)
+/setup      → SetupScreen   (first launch, setupDone=false; 5 numbered steps: permissions, text size, voice, downloads, consent)
+/setup-task → SetupTaskScreen (SetupTask argument; opened from the Home "Ihanda ang AlalAi" card: medicines, family, practice time, phone lock)
 /           → MainShell     (5-tab IndexedStack)
 /basahin    → BasahinScreen
 /paalala    → PaalalaScreen (optional int reminder-id route argument; used by notification taps)
@@ -194,7 +195,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v7 (11 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v8 (11 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat, newest 100, doses blanked).
 
@@ -367,7 +368,7 @@ Paalala (reminders, `NotificationService`, notification-tap routing via `AppRout
 
 ## Architectural debt (known, not yet fixed)
 
-- `BasahinController` (~600 lines, 15 deps) and `SetupController` (~650 lines) hold too much; `setup_steps.dart` is ~870 lines. Split when next changed.
+- `BasahinController` (~600 lines, 15 deps) holds too much. Split when next changed. (`SetupController` was split into `SetupController` + `SetupTaskController` in `PLAN/setup-split/`.)
 - Pending-confirm flow is hand-built in Basahin, Library and Setup controllers.
 - `SettingsController`, `HomeController`, `ShellController` call `notifyListeners()` after awaits instead of `safeNotify()`.
 - Home/Library controllers do not catch repository I/O errors.

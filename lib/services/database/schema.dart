@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 7;
+  static const int version = 8;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -113,6 +113,18 @@ abstract final class Schema {
       if (oldVersion < 7) {
         // Lai keeps the chat across restarts. New table, keeps all data.
         await db.execute(_chatMessagesTable);
+      }
+      if (oldVersion < 8) {
+        // Setup split: personal tasks moved to Home cards. People who
+        // finished the old Setup already gave all four. Keeps all data.
+        await db.execute(
+          "ALTER TABLE $settings ADD COLUMN setup_tasks_done TEXT NOT NULL "
+          "DEFAULT ''",
+        );
+        await db.execute(
+          "UPDATE $settings SET setup_tasks_done = "
+          "'medicines,family,practice,phoneLock' WHERE setup_done = 1",
+        );
       }
     }
   }
@@ -275,6 +287,7 @@ abstract final class Schema {
         consent_version TEXT,
         participant_code TEXT,
         setup_done INTEGER NOT NULL DEFAULT 0,
+        setup_tasks_done TEXT NOT NULL DEFAULT '',
         test_mode INTEGER NOT NULL DEFAULT 0
       )''');
 

@@ -6,6 +6,7 @@ import '../../../controllers/sanayin_controller.dart';
 import '../../../controllers/settings_controller.dart';
 import '../../../models/practice_item.dart';
 import '../../../utils/strings_fil.dart';
+import '../../widgets/labeled_field.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/list_card.dart';
@@ -135,11 +136,9 @@ class _SanayinScreenState extends State<SanayinScreen> {
                       ),
                     ),
                     gap,
-                    TextField(
+                    LabeledField(
+                      label: StringsFil.typeAnswer,
                       controller: _typed,
-                      decoration: const InputDecoration(
-                        labelText: StringsFil.typeAnswer,
-                      ),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(c),
                     ),

@@ -39,7 +39,7 @@ void main() {
     test('range edges are valid, just outside is not', () {
       expect(
         const AppSettings(
-          textSize: 1.0,
+          textSize: 0.85,
           speechRate: 0.2,
           pitch: 0.5,
           volume: 0,
@@ -55,7 +55,7 @@ void main() {
         ).validate,
         returnsNormally,
       );
-      expectInvalid(const AppSettings(textSize: 0.9), 'text_size');
+      expectInvalid(const AppSettings(textSize: 0.8), 'text_size');
       expectInvalid(const AppSettings(textSize: 2.3), 'text_size');
       expectInvalid(const AppSettings(speechRate: 0.1), 'speech_rate');
       expectInvalid(const AppSettings(speechRate: 0.8), 'speech_rate');
@@ -163,12 +163,21 @@ void main() {
         participantCode: 'P-01',
         setupDone: true,
         testMode: true,
+        setupTasksDone: const {SetupTask.family, SetupTask.medicines},
       );
       final copy = AppSettings.fromMap(original.toMap());
       expect(copy.toMap(), original.toMap());
       expect(copy.practiceTime, '07:05');
       expect(copy.namesToMask, ['Ana', 'Ben']);
       expect(copy.consentDate, consent);
+      expect(copy.setupTasksDone, {SetupTask.medicines, SetupTask.family});
+      expect(original.toMap()['setup_tasks_done'], 'medicines,family');
+    });
+
+    test('setup tasks: unknown names are ignored, empty means none', () {
+      final s = AppSettings.fromMap({'setup_tasks_done': 'practice,nope,'});
+      expect(s.setupTasksDone, {SetupTask.practice});
+      expect(AppSettings.fromMap(const {}).setupTasksDone, isEmpty);
     });
 
     test('toMap trims names and drops empty ones', () {

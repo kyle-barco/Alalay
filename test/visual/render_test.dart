@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/routes/app_routes.dart';
+import 'package:alalay/utils/strings_fil.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,8 @@ import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
 import 'package:alalay/controllers/setup_controller.dart';
 import 'package:alalay/views/screens/setup/setup_screen.dart';
+import 'package:alalay/controllers/setup_task_controller.dart';
+import 'package:alalay/views/screens/setup_task/setup_task_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/pump_app.dart';
@@ -215,19 +218,133 @@ void main() {
     }
     await shot(tester, 'Setup${i}_done');
   });
+  // The largest size a senior can pick (size 3): header spacing and the
+  // gap under the wave on every tab.
+  testWidgets('tabs at 1.4x', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(
+        setupDone: true,
+        themeMode: _mode,
+        textSize: 1.4,
+      ),
+      size: _size,
+    );
+    await settle(tester);
+    await shot(tester, 'Home_1.4x');
+    for (final t in ['library', 'lai', 'features', 'profile']) {
+      await tester.tap(find.byKey(ValueKey('tab-$t')));
+      await settle(tester);
+      await shot(tester, '${t}_1.4x');
+    }
+  });
+  testWidgets('home at 2.0x', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(
+        setupDone: true,
+        themeMode: _mode,
+        textSize: 2.0,
+      ),
+      size: _size,
+    );
+    await settle(tester);
+    await shot(tester, 'Home_2.0x');
+  });
+  testWidgets('home setup card', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
+      size: _size,
+    );
+    await settle(tester);
+    await shot(tester, 'HomeSetupCard');
+  });
+  testWidgets('setup task screens', (tester) async {
+    await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
+      size: _size,
+    );
+    await settle(tester);
+    for (final task in SetupTask.values) {
+      AppRoutes.navigatorKey.currentState!.pushNamed(
+        AppRoutes.setupTask,
+        arguments: task,
+      );
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(seconds: 1)); // page transition
+      await shot(tester, 'SetupTask_${task.name}');
+      AppRoutes.navigatorKey.currentState!.pop();
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
+  for (final size in [1.0, 2.0]) {
+    testWidgets('settings pills and family fields at ${size}x', (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: AppSettings(
+          setupDone: true,
+          themeMode: _mode,
+          textSize: size,
+        ),
+        size: _size,
+      );
+      await settle(tester);
+      AppRoutes.navigatorKey.currentState!.pushNamed(AppRoutes.settings);
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.scrollUntilVisible(
+        find.text(StringsFil.settingsVoiceSpeed),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'SettingsPills_${size}x');
+      AppRoutes.navigatorKey.currentState!.pushNamed(
+        AppRoutes.setupTask,
+        arguments: SetupTask.family,
+      );
+      await settle(tester, rounds: 3);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.scrollUntilVisible(
+        find.text(StringsFil.familyPhoneLabel),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'FamilyFields_${size}x');
+    });
+  }
   testWidgets('setup pin fields', (tester) async {
     await pumpAlalay(
       tester,
       database: database,
-      settings: const AppSettings(themeMode: _mode),
+      settings: const AppSettings(setupDone: true, themeMode: _mode),
       size: _size,
     );
     await settle(tester);
-    final c = tester.element(find.byType(SetupScreen)).read<SetupController>();
-    await tester.runAsync(c.next); // phone
+    AppRoutes.navigatorKey.currentState!.pushNamed(
+      AppRoutes.setupTask,
+      arguments: SetupTask.phoneLock,
+    );
+    await settle(tester, rounds: 3);
+    await tester.pump(const Duration(seconds: 1));
+    final c = tester
+        .element(find.byType(SetupTaskScreen))
+        .read<SetupTaskController>();
     await tester.runAsync(() => c.setSharedPhone(true));
     await settle(tester, rounds: 3);
-    final fields = find.byType(TextField);
+    final fields = find.descendant(
+      of: find.byType(SetupTaskScreen),
+      matching: find.byType(TextField),
+    );
     // First field focused and filled, second empty.
     await tester.tap(fields.at(0));
     await tester.enterText(fields.at(0), '12');

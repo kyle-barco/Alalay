@@ -94,6 +94,47 @@ class ConfirmCard extends StatelessWidget {
   }
 }
 
+/// A [ConfirmCard] centered over the whole screen on a dark scrim, for a
+/// warning that must be answered before anything else. Put it last in a [Stack] that covers the screen. Taps on the scrim
+/// do nothing: only "Oo" or "Hindi" closes it. A question too tall for the
+/// screen (large text) scrolls inside the overlay.
+class ConfirmOverlay extends StatelessWidget {
+  const ConfirmOverlay({
+    super.key,
+    required this.question,
+    required this.onYes,
+    required this.onNo,
+  });
+
+  final String question;
+  final VoidCallback onYes;
+  final VoidCallback onNo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      // Screen readers see only the question while it is open.
+      child: BlockSemantics(
+        child: ColoredBox(
+          color: AlalayTheme.scrim,
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AlalayTheme.gutter),
+                child: ConfirmCard(
+                  question: question,
+                  onYes: onYes,
+                  onNo: onNo,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// "Oo" and "Hindi" side by side so both answers stay in view; each label has
 /// a check or cross icon, so meaning never rests on colour alone.
 class _AnswerButtons extends StatelessWidget {

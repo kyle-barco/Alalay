@@ -161,5 +161,49 @@ void main() {
 
     // v7: the Lai chat table exists and starts empty.
     expect(await v3.query(Schema.chatMessages), isEmpty);
+
+    // v8: Setup was already finished, so every Home setup card is done.
+    expect(settings.setupTasksDone, SetupTask.values.toSet());
+  });
+
+  test('v7 database with Setup unfinished gets no setup cards done', () async {
+    final path = p.join(dir.path, 'alalay_v7.db');
+    final v7 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 7,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE settings (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              language TEXT NOT NULL DEFAULT 'fil', text_size REAL NOT NULL,
+              speech_rate REAL NOT NULL, pitch REAL NOT NULL,
+              setup_done INTEGER NOT NULL DEFAULT 0)''');
+          await db.insert('settings', {
+            'id': 1,
+            'text_size': 1.0,
+            'speech_rate': 0.45,
+            'pitch': 1.0,
+            'setup_done': 0,
+          });
+        },
+      ),
+    );
+    await v7.close();
+
+    final v8 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onUpgrade: (db, oldVersion, newVersion) async {
+          // Only the v8 step applies to this hand-made v7 table.
+          await Schema.onUpgrade(db, 7, newVersion);
+        },
+      ),
+    );
+    addTearDown(v8.close);
+    final row = (await v8.query('settings')).single;
+    expect(row['setup_tasks_done'], '');
+    expect(AppSettings.fromMap(row).setupTasksDone, isEmpty);
   });
 }

@@ -12,6 +12,7 @@ import 'controllers/profile_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/sanayin_controller.dart';
 import 'controllers/setup_controller.dart';
+import 'controllers/setup_task_controller.dart';
 import 'controllers/shell_controller.dart';
 import 'models/app_settings.dart';
 import 'repositories/ai_interaction_repository.dart';
@@ -202,12 +203,20 @@ class AlalayApp extends StatelessWidget {
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(
             settings: c.read<SettingsController>(),
-            medicines: c.read<MedicineRepository>(),
-            family: c.read<FamilyRepository>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
             speech: c.read<SpeechService>(),
             permissions: c.read<PermissionService>(),
+            clock: c.read<Clock>(),
+          ),
+        ),
+        ChangeNotifierProvider<SetupTaskController>(
+          create: (c) => SetupTaskController(
+            settings: c.read<SettingsController>(),
+            medicines: c.read<MedicineRepository>(),
+            family: c.read<FamilyRepository>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
             lock: c.read<LockService>(),
             clock: c.read<Clock>(),
           ),

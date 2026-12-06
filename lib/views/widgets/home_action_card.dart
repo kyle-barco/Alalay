@@ -15,6 +15,7 @@ class HomeActionCard extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.soft = false,
+    this.wide = false,
   });
 
   final String label;
@@ -22,6 +23,46 @@ class HomeActionCard extends StatelessWidget {
   final AlalayGlyph icon;
   final VoidCallback onPressed;
   final bool soft;
+
+  /// Full-width row (disc left, words right) for large text sizes, where a
+  /// half-width card would break "Magsalita" or "Kausapin" mid-word.
+  final bool wide;
+
+  /// Whether [labels] and [hints] fit half-width cards [width] wide at the
+  /// senior's text size: every title on one line and no hint word wider
+  /// than the card.
+  static bool fitsHalf({
+    required BuildContext context,
+    required double width,
+    required List<String> labels,
+    required List<String> hints,
+  }) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final inner = width - AlalayTheme.homeCardPadding * 2;
+    double measure(String s, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: s, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    for (final label in labels) {
+      if (measure(label, text.headlineSmall) > inner) return false;
+    }
+    for (final hint in hints) {
+      for (final word in hint.split(' ')) {
+        if (measure(word, text.bodyMedium) > inner) return false;
+      }
+    }
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +73,31 @@ class HomeActionCard extends StatelessWidget {
     final ink = soft ? c.onAccentSoft : AlalayTheme.onAccent;
     final disc = soft ? c.discOnAccentSoft : AlalayTheme.discOnAccent;
     final glyph = soft ? c.iconOnAccentSoftDisc : AlalayTheme.accent;
+    final discWidget = Container(
+      width: AlalayTheme.iconDisc,
+      height: AlalayTheme.iconDisc,
+      decoration: BoxDecoration(color: disc, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: AlalayIcon(icon, size: AlalayTheme.homeCardGlyph, color: glyph),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // A title never breaks mid-word: at the very largest sizes it
+        // shrinks to its line instead.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: text.headlineSmall?.copyWith(color: ink),
+          ),
+        ),
+        Text(hint, style: text.bodyMedium?.copyWith(color: ink)),
+      ],
+    );
     return Semantics(
       button: true,
       label: '$label. $hint',
@@ -43,33 +109,29 @@ class HomeActionCard extends StatelessWidget {
           borderRadius: radius,
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AlalayTheme.homeCardHeight,
+            constraints: BoxConstraints(
+              minHeight: wide ? 0 : AlalayTheme.homeCardHeight,
             ),
             child: Padding(
-              padding: const EdgeInsets.all(AlalayTheme.homeCardPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: AlalayTheme.iconDisc,
-                    height: AlalayTheme.iconDisc,
-                    decoration: BoxDecoration(
-                      color: disc,
-                      shape: BoxShape.circle,
+              padding: wide
+                  ? AlalayTheme.homeCardWidePadding
+                  : const EdgeInsets.all(AlalayTheme.homeCardPadding),
+              child: wide
+                  ? Row(
+                      children: [
+                        discWidget,
+                        const SizedBox(width: AlalayTheme.space16),
+                        Expanded(child: words),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        discWidget,
+                        const SizedBox(height: AlalayTheme.space16),
+                        words,
+                      ],
                     ),
-                    alignment: Alignment.center,
-                    child: AlalayIcon(
-                      icon,
-                      size: AlalayTheme.homeCardGlyph,
-                      color: glyph,
-                    ),
-                  ),
-                  const SizedBox(height: AlalayTheme.space16),
-                  Text(label, style: text.headlineSmall?.copyWith(color: ink)),
-                  Text(hint, style: text.bodyMedium?.copyWith(color: ink)),
-                ],
-              ),
             ),
           ),
         ),

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../config/app_config.dart';
 import '../../../config/theme.dart';
 import '../../../controllers/lai_controller.dart';
 import '../../../controllers/profile_controller.dart';
-import '../../../controllers/settings_controller.dart';
 import '../../../models/app_settings.dart';
 import '../../../controllers/setup_controller.dart';
+import '../../../controllers/setup_task_controller.dart';
 import '../../../controllers/shell_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/reply_templates.dart';
@@ -15,6 +14,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/list_row.dart';
+import '../../widgets/offline_model_row.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_segments.dart';
 import '../../widgets/alalay_icons.dart';
@@ -51,11 +51,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _confirmErase(ProfileController c) async {
     final navigator = Navigator.of(context);
     final setup = context.read<SetupController>();
+    final tasks = context.read<SetupTaskController>();
     final shell = context.read<ShellController>();
     final lai = context.read<LaiController>();
     if (await c.confirmErase()) {
       setup.reset();
       lai.forget();
+      tasks.reset();
       shell.select(AppTab.home);
       navigator.pushNamedAndRemoveUntil(AppRoutes.setup, (_) => false);
     }
@@ -87,10 +89,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Text(t, style: text.titleMedium),
     );
-    // "A" in four sizes: the picker shows what each size looks like.
-    final letterSizes = [
-      for (final f in const [0.9, 1.1, 1.3, 1.7]) f,
-    ];
+    // "A" in three sizes: the picker shows what each size looks like.
+    const letterSizes = [0.85, 1.0, 1.4];
     return Scaffold(
       body: Column(
         children: [
@@ -130,15 +130,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                   ],
                 ),
-                // The emergency size stretches every screen: ask first.
-                if (c.pendingEmergencyText) ...[
-                  const SizedBox(height: AlalayTheme.space12),
-                  ConfirmCard(
-                    question: ReplyTemplates.largestTextConfirm,
-                    onYes: c.confirmEmergencyText,
-                    onNo: c.cancelEmergencyText,
-                  ),
-                ],
                 label(StringsFil.settingsVoiceSpeed),
                 PillSegments(
                   labels: StringsFil.rateNames,
@@ -185,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: s.onlineAi,
                   onChanged: c.setOnlineAi,
                 ),
-                const _OfflineModelRow(),
+                const OfflineModelRow(),
                 ListRow(
                   icon: AlalayGlyph.bell,
                   title: StringsFil.settingsPractice,
@@ -255,88 +246,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Offline na Lai": download, progress, ready and remove for the on-device
-/// model. Hidden when this build has no model to download.
-class _OfflineModelRow extends StatefulWidget {
-  const _OfflineModelRow();
-
-  @override
-  State<_OfflineModelRow> createState() => _OfflineModelRowState();
-}
-
-class _OfflineModelRowState extends State<_OfflineModelRow> {
-  bool _asking = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.watch<SettingsController>();
-    if (!c.modelAvailable) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
-    final mb = (AppConfig.localModelBytes / 1000000).round();
-    final Widget action;
-    if (c.modelDownloading) {
-      action = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            label: StringsFil.offlineModelTitle,
-            value: '${(c.modelProgress * 100).round()}%',
-            child: LinearProgressIndicator(value: c.modelProgress),
-          ),
-          const SizedBox(height: AlalayTheme.space8),
-          OutlinedButton(
-            onPressed: c.cancelModelDownload,
-            child: const Text(StringsFil.offlineModelCancel),
-          ),
-        ],
-      );
-    } else if (c.modelInstalled) {
-      action = _asking
-          ? ConfirmCard(
-              question: StringsFil.offlineModelRemoveQuestion,
-              onYes: () {
-                setState(() => _asking = false);
-                c.removeModel();
-              },
-              onNo: () => setState(() => _asking = false),
-            )
-          : OutlinedButton(
-              style: AlalayTheme.dangerOutlined(context),
-              onPressed: () => setState(() => _asking = true),
-              child: const Text(StringsFil.offlineModelRemove),
-            );
-    } else {
-      action = ElevatedButton(
-        onPressed: c.downloadModel,
-        child: const Text(StringsFil.offlineModelDownload),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AlalayTheme.space8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(StringsFil.offlineModelTitle, style: text.titleSmall),
-          Text(
-            c.modelInstalled
-                ? StringsFil.offlineModelReady
-                : '${StringsFil.offlineModelHint}'
-                      '${mb > 0 ? ' ${StringsFil.offlineModelSize(mb)}.' : ''}',
-            style: text.bodySmall?.copyWith(color: context.colors.inkMuted),
-          ),
-          if (c.modelFailed)
-            Text(
-              StringsFil.offlineModelFailed,
-              style: text.bodySmall?.copyWith(color: context.colors.danger),
-            ),
-          const SizedBox(height: AlalayTheme.space8),
-          action,
         ],
       ),
     );

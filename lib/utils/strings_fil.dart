@@ -16,7 +16,7 @@ abstract final class StringsFil {
   static const String tabHome = 'Home';
   static const String tabLibrary = 'Library';
   static const String tabLai = 'Lai';
-  static const String tabFeatures = 'Mga Gamit';
+  static const String tabFeatures = 'Gamit';
   static const String tabProfile = 'Profile';
   static const String setupTitle = 'Pagsisimula';
   static const String homeTitle = 'AlalAi';
@@ -164,6 +164,23 @@ abstract final class StringsFil {
   static const String medicinesToday = 'Mga gamot ngayon';
   static String practiceQuestions(int n) => '$n tanong';
   static String practiceMinutes(int m) => 'Mga $m minuto';
+
+  // Home setup card ("Ihanda ang AlalAi"), one task at a time
+  static const String setupTasksTitle = 'Ihanda ang AlalAi';
+
+  /// "Ihanda ang AlalAi · 1 sa 4".
+  static String setupTasksLabel(int n, int total) =>
+      '$setupTasksTitle · $n sa $total';
+  static const String taskMedicinesHeadline = 'Idagdag ang inyong gamot';
+  static const String taskMedicinesSub =
+      'Para maipaalala ko po ang oras ng pag-inom.';
+  static const String taskFamilyHeadline = 'Ilagay ang numero ng kapamilya';
+  static const String taskFamilySub = 'Para matawagan sila sa isang pindot.';
+  static const String taskPracticeHeadline = 'Pumili ng oras ng pagsasanay';
+  static const String taskPracticeSub = '2 o 3 maikling tanong araw-araw.';
+  static const String taskPhoneLockHeadline = 'Ingatan ang inyong phone';
+  static const String taskPhoneLockSub = 'Kung may kahati kayo sa phone.';
+  static const String noFamilyToAdd = 'Wala po akong ilalagay';
 
   static const List<String> _monthsShort = [
     'Ene',
@@ -314,15 +331,13 @@ abstract final class StringsFil {
   static const String lockValueNone = 'Walang lock';
   static const String lockValueFingerprint = 'Fingerprint';
   static const String lockValuePin = '4-digit na PIN';
+
+  /// Text sizes 1 to 3 (`AppSettings.textPresets`), smallest first.
   static const List<String> textPresetNames = [
+    'Maliit',
     'Katamtaman',
     'Malaki',
-    'Mas malaki',
-    'Pinakamalaki',
   ];
-
-  /// Under the emergency text size (Setup reading check).
-  static const String textEmergencyHint = 'Para sa hirap na hirap makakita';
   static const List<String> rateNames = ['Mabagal', 'Katamtaman', 'Mabilis'];
   static const List<String> pitchNames = ['Mababa', 'Katamtaman', 'Mataas'];
   static const List<String> toneSentence = [
@@ -370,6 +385,11 @@ abstract final class StringsFil {
   static const String setupSubFamily =
       'Opsyonal. Kayo ang pipili ng ibabahagi.';
   static const String setupSubReady = '2 na lang po ang kailangan';
+  static const String setupSubPermissions =
+      'Para gumana ang paalala, camera at mikropono.';
+  static const String setupHeadDownloads = 'Ihanda ang boses at pananalita';
+  static const String setupSubDownloads =
+      'Maaari ring i-download si Lai para sa walang internet.';
   static const String setupTagline = 'Katuwang sa pag-alala';
   static const String ctaNext = 'Susunod';
 
@@ -383,7 +403,6 @@ abstract final class StringsFil {
   static const String sharedPhoneHint = 'Ila-lock ang inyong mga alaala';
   static const String lockFingerprintHint = 'Idikit lang ang daliri';
   static const String yesTakeMeds = 'Oo, umiinom po ako';
-  static const String noMeds = 'Hindi po';
   static const String forWhat = 'Para saan?';
   static const String whatTime = 'Anong oras?';
   static const String howLong = 'Hanggang kailan?';
@@ -429,7 +448,7 @@ abstract final class StringsFil {
   static String setupReadyFor(String name) =>
       name.trim().isEmpty ? 'Handa na po!' : 'Handa na po, ${name.trim()}!';
 
-  /// "Hakbang 3 sa 8".
+  /// "Hakbang 3 sa 5".
   static String stepLabel(int n, int total) => '$stepOf $n sa $total';
   static const String setupLanguageTitle = 'Wika';
   static const String langFilipino = 'Filipino';

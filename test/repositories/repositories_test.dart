@@ -720,96 +720,93 @@ void main() {
       expect((await practice.allLogs()).single.box, 1);
     });
 
-    test(
-      'dueItems prioritizes box ASC, recent misses, and category diversity',
-      () async {
-        final mLoc1 = await memories.save(location('salamin', 'ref', t0));
-        final mLoc2 = await memories.save(location('susi', 'bag', t0));
-        final mInfo = await memories.save(
-          Memory(
-            category: MemoryCategory.personalInfo,
-            item: 'kaarawan',
-            content: 'Marso 3',
-            createdAt: t0,
-            source: MemorySource.lai,
-          ),
-        );
-        final mNote = await memories.save(
-          Memory(
-            category: MemoryCategory.conversationNote,
-            item: 'doktor',
-            content: 'Bumalik sa Biyernes',
-            createdAt: t0,
-            source: MemorySource.lai,
-          ),
-        );
+    test('dueItems prioritizes box ASC, recent misses, and category diversity', () async {
+      final mLoc1 = await memories.save(location('salamin', 'ref', t0));
+      final mLoc2 = await memories.save(location('susi', 'bag', t0));
+      final mInfo = await memories.save(
+        Memory(
+          category: MemoryCategory.personalInfo,
+          item: 'kaarawan',
+          content: 'Marso 3',
+          createdAt: t0,
+          source: MemorySource.lai,
+        ),
+      );
+      final mNote = await memories.save(
+        Memory(
+          category: MemoryCategory.conversationNote,
+          item: 'doktor',
+          content: 'Bumalik sa Biyernes',
+          createdAt: t0,
+          source: MemorySource.lai,
+        ),
+      );
 
-        final loc1 = await practice.insert(
-          PracticeItem(
-            source: PracticeSource.memory,
-            sourceId: mLoc1.id!,
-            question: 'Saan ang salamin?',
-            answerKeywords: const ['ref'],
-            box: 1,
-            nextDue: t0,
-          ),
-        );
-        final loc2 = await practice.insert(
-          PracticeItem(
-            source: PracticeSource.memory,
-            sourceId: mLoc2.id!,
-            question: 'Saan ang susi?',
-            answerKeywords: const ['bag'],
-            box: 1,
-            nextDue: t0,
-          ),
-        );
-        final info = await practice.insert(
-          PracticeItem(
-            source: PracticeSource.memory,
-            sourceId: mInfo.id!,
-            question: 'Kailan ang kaarawan?',
-            answerKeywords: const ['marso'],
-            box: 1,
-            nextDue: t0,
-          ),
-        );
-        final noteBox2 = await practice.insert(
-          PracticeItem(
-            source: PracticeSource.memory,
-            sourceId: mNote.id!,
-            question: 'Ano ang usapan?',
-            answerKeywords: const ['biyernes'],
-            box: 2,
-            nextDue: t0.subtract(const Duration(days: 1)),
-          ),
-        );
+      final loc1 = await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: mLoc1.id!,
+          question: 'Saan ang salamin?',
+          answerKeywords: const ['ref'],
+          box: 1,
+          nextDue: t0,
+        ),
+      );
+      final loc2 = await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: mLoc2.id!,
+          question: 'Saan ang susi?',
+          answerKeywords: const ['bag'],
+          box: 1,
+          nextDue: t0,
+        ),
+      );
+      final info = await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: mInfo.id!,
+          question: 'Kailan ang kaarawan?',
+          answerKeywords: const ['marso'],
+          box: 1,
+          nextDue: t0,
+        ),
+      );
+      final noteBox2 = await practice.insert(
+        PracticeItem(
+          source: PracticeSource.memory,
+          sourceId: mNote.id!,
+          question: 'Ano ang usapan?',
+          answerKeywords: const ['biyernes'],
+          box: 2,
+          nextDue: t0.subtract(const Duration(days: 1)),
+        ),
+      );
 
-        // Give loc2 a recent miss so it beats loc1 within itemLocation.
-        await practice.addLog(
-          PracticeLog(
-            practiceItemId: loc2.id!,
-            askedAt: t0.subtract(const Duration(days: 1)),
-            box: 1,
-            result: PracticeResult.wrong,
-          ),
-        );
-        // Give noteBox2 two misses; box 1 items must still beat box 2 (SA-02).
-        await practice.addLog(
-          PracticeLog(
-            practiceItemId: noteBox2.id!,
-            askedAt: t0.subtract(const Duration(days: 1)),
-            box: 2,
-            result: PracticeResult.forgot,
-          ),
-        );
+      // Give loc2 a recent miss so it beats loc1 within itemLocation.
+      await practice.addLog(
+        PracticeLog(
+          practiceItemId: loc2.id!,
+          askedAt: t0.subtract(const Duration(days: 1)),
+          box: 1,
+          result: PracticeResult.wrong,
+        ),
+      );
+      // Give noteBox2 two misses; box 1 items must still beat box 2 (SA-02).
+      await practice.addLog(
+        PracticeLog(
+          practiceItemId: noteBox2.id!,
+          askedAt: t0.subtract(const Duration(days: 1)),
+          box: 2,
+          result: PracticeResult.forgot,
+        ),
+      );
 
-        final due = await practice.dueItems(t0);
-        expect(due, hasLength(3));
-        // Box 1 only: loc2 (missed) + info (diverse category) + loc1 (deferred).
-        expect(due.map((i) => i.id), [loc2.id, info.id, loc1.id]);
-      },
-    );
+      final due = await practice.dueItems(t0);
+      expect(due, hasLength(3));
+      // Box 1 only: loc2 (missed) + info (diverse category) + loc1 (deferred).
+      expect(due.map((i) => i.id), [loc2.id, info.id, loc1.id]);
+    });
   });
 
   test('wipeAll empties every table ("Burahin lahat")', () async {

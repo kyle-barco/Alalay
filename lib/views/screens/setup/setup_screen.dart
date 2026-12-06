@@ -52,21 +52,16 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   static String titleFor(SetupController c) => switch (c.step) {
     SetupStep.language => StringsFil.setupLanguageTitle,
     SetupStep.consent => StringsFil.setupHeadTerms,
-    SetupStep.phone => StringsFil.setupHeadPhone,
     SetupStep.reading => StringsFil.setupHeadReading,
     SetupStep.listening => StringsFil.setupHeadListening,
-    SetupStep.voiceCheck => StringsFil.setupHeadReady,
-    SetupStep.medicines => StringsFil.setupHeadMedicines,
-    SetupStep.practice => StringsFil.setupHeadPractice,
-    SetupStep.family => StringsFil.setupHeadFamily,
+    SetupStep.downloads => StringsFil.setupHeadDownloads,
     SetupStep.permissions => StringsFil.setupHeadReady,
-    SetupStep.done => StringsFil.setupReadyFor(c.yourName),
+    SetupStep.done => StringsFil.setupReadyFor(c.settings.seniorName ?? ''),
   };
 
   static String? subtitleFor(SetupStep step) => switch (step) {
-    SetupStep.practice => StringsFil.setupSubPractice,
-    SetupStep.family => StringsFil.setupSubFamily,
-    SetupStep.voiceCheck || SetupStep.permissions => StringsFil.setupSubReady,
+    SetupStep.permissions => StringsFil.setupSubPermissions,
+    SetupStep.downloads => StringsFil.setupSubDownloads,
     SetupStep.language => StringsFil.setupTagline,
     _ => null,
   };
@@ -107,75 +102,80 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     return PopScope(
       canPop: c.isFirstStep,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _go(c.back);
+        if (didPop) return;
+        _go(c.back);
       },
       child: Scaffold(
-        body: Column(
+        body: Stack(
           children: [
-            if (isLanguage)
-              _WelcomeHeader(tagline: subtitleFor(c.step)!)
-            else
-              PageHeader(
-                title: stepLabel,
-                heading: titleFor(c),
-                subtitle: subtitleFor(c.step),
-                leading: c.isFirstStep
-                    ? null
-                    : HeaderDisc(
-                        icon: AlalayGlyph.chevronLeft,
-                        label: StringsFil.bumalik,
-                        onTap: () => _go(c.back),
-                      ),
-                bottom: c.isNumbered
-                    ? _StepSegments(
-                        current: c.stepNumber,
-                        total: c.stepCount,
-                        label: stepLabel,
-                      )
-                    : (c.isFirstStep || isDone)
-                    ? const Padding(
-                        padding: EdgeInsets.only(top: AlalayTheme.space8),
-                        child: AlalayLogo.wordmark(size: 56),
-                      )
-                    : null,
-              ),
-            Expanded(
-              // Not lazy: every option of a step is built, even off screen.
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.all(AlalayTheme.gutter),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (isLanguage) ...[
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          titleFor(c),
-                          style: text.displaySmall?.copyWith(
-                            color: context.colors.ink,
-                            height: 1.2,
+            Column(
+              children: [
+                if (isLanguage)
+                  _WelcomeHeader(tagline: subtitleFor(c.step)!)
+                else
+                  PageHeader(
+                    title: stepLabel,
+                    heading: titleFor(c),
+                    subtitle: subtitleFor(c.step),
+                    leading: c.isFirstStep
+                        ? null
+                        : HeaderDisc(
+                            icon: AlalayGlyph.chevronLeft,
+                            label: StringsFil.bumalik,
+                            onTap: () => _go(c.back),
                           ),
+                    bottom: c.isNumbered
+                        ? _StepSegments(
+                            current: c.stepNumber,
+                            total: c.stepCount,
+                            label: stepLabel,
+                          )
+                        : (c.isFirstStep || isDone)
+                        ? const Padding(
+                            padding: EdgeInsets.only(top: AlalayTheme.space8),
+                            child: AlalayLogo.wordmark(size: 56),
+                          )
+                        : null,
+                  ),
+                Expanded(
+                  // Not lazy: every option of a step is built, even off screen.
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(AlalayTheme.gutter),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (isLanguage) ...[
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              titleFor(c),
+                              style: text.displaySmall?.copyWith(
+                                color: context.colors.ink,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AlalayTheme.space16),
+                        ],
+                        CaptionView(
+                          text: c.caption,
+                          speaking: c.isSpeaking,
+                          onRepeat: c.repeatCaption,
+                          onSlower: c.repeatSlower,
                         ),
-                      ),
-                      const SizedBox(height: AlalayTheme.space16),
-                    ],
-                    CaptionView(
-                      text: c.caption,
-                      speaking: c.isSpeaking,
-                      onRepeat: c.repeatCaption,
-                      onSlower: c.repeatSlower,
+                        const SizedBox(height: AlalayTheme.space20),
+                        SetupStepBody(step: c.step),
+                      ],
                     ),
-                    const SizedBox(height: AlalayTheme.space20),
-                    SetupStepBody(step: c.step),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            _BottomBar(
-              forwardLabel: forwardLabelFor(c.step),
-              forwardEnabled: isDone ? c.canFinish : !c.finishing,
-              onForward: isDone ? () => _finish(c) : () => _go(c.next),
+                _BottomBar(
+                  forwardLabel: forwardLabelFor(c.step),
+                  forwardEnabled: isDone ? c.canFinish : !c.finishing,
+                  onForward: isDone ? () => _finish(c) : () => _go(c.next),
+                ),
+              ],
             ),
           ],
         ),
