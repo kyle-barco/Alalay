@@ -39,12 +39,19 @@ async (page) => {
   await tap(button('Malinaw na po'));
   await step(4); log.push('4 medicines');
   await tap(button('Wala akong gamot'));
-  // It advances by itself once speech ends; web speech never ends, so tap on.
-  await tap(button('Susunod'));
+  // It advances by itself once the reply ends; web speech often never ends, so
+  // tap Susunod only if it is still on step 4 (an extra tap would skip step 5).
+  const advanced = await page.getByText('Hakbang 5 sa 8').first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+  if (!advanced) await tap(button('Susunod'));
   await step(5); log.push('5 practice');
   await tap(button('Susunod'));
   await step(6); log.push('6 family');
-  await page.getByRole('textbox', { name: 'Pangalan ninyo (opsyonal)' }).fill('Rosa');
+  // Text typed before Flutter takes over the focused field stays in the DOM
+  // only. Flutter flips autocorrect "off" -> "on" (TextField default) once it does.
+  const name = page.locator('input[aria-label="Pangalan ninyo (opsyonal)"]');
+  await name.click();
+  await page.locator('input[aria-label="Pangalan ninyo (opsyonal)"][autocorrect="on"]').waitFor({ state: 'attached', timeout: 5000 });
+  await name.fill('Rosa');
   await tap(button('Susunod'));
   await step(7); log.push('7 voice check');
   await tap(button('Susunod'));
@@ -54,7 +61,11 @@ async (page) => {
   await tap(button('Sa phone ko'));
   await tap(page.getByRole('checkbox', { name: 'Naintindihan ko at sumasang-ayon po ako.' }));
   await tap(button('Sumasang-ayon po ako'));
-  await page.getByText('Handa na po, Rosa!').waitFor({ timeout: 10000 }); log.push('done');
+  await page.getByText(/^Handa na po/).first().waitFor({ timeout: 10000 });
+  if (!(await page.getByText('Handa na po, Rosa!').count())) {
+    throw new Error('Setup finished without the name: the step-6 "Rosa" never reached the app. Wipe the origin and rerun.');
+  }
+  log.push('done');
   await tap(button('Pumunta sa Home'));
   await button('Profile').waitFor({ timeout: 15000 });
   await page.getByText(/Rosa/).first().waitFor({ timeout: 10000 });

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alalay/config/app_config.dart';
 import 'package:alalay/controllers/settings_controller.dart';
 import 'package:alalay/controllers/setup_controller.dart';
@@ -344,6 +346,21 @@ void main() {
       expect(tts.spoken, contains(ReplyTemplates.noMedicines));
       expect(setup.schedules, isEmpty);
     });
+
+    test(
+      'Susunod during the "Wala akong gamot" reply does not skip a step',
+      () async {
+        await goTo(SetupStep.medicines);
+        final held = tts.hold = Completer<void>();
+        final skipping = setup.skipMedicines(); // reply still playing
+        tts.hold = null;
+        await setup.next(); // the senior taps Susunod meanwhile
+        expect(setup.step, SetupStep.practice);
+        held.complete(); // the reply ends (or is cut off) late
+        await skipping;
+        expect(setup.step, SetupStep.practice);
+      },
+    );
 
     test('existing schedules load when Setup is reopened', () async {
       await medicines.add(
