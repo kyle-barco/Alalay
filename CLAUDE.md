@@ -265,9 +265,11 @@ New non-trivial logic (a branch, a parser, a state machine) must have at least o
 
 ## Common commands
 
+Run and build with `--dart-define-from-file=secrets.json`. Without it the build has no Gemini key or offline-model URL, and Lai answers with offline rules only (`NullAiService`). Debug Lai AI failures with the `alalay-ai-diagnose` skill.
+
 ```bash
 # Run on connected Android device
-flutter run
+flutter run --dart-define-from-file=secrets.json
 
 # Run all tests
 flutter test
@@ -282,10 +284,10 @@ dart format lib/ test/
 flutter analyze
 
 # Build APK (debug)
-flutter build apk --debug
+flutter build apk --debug --dart-define-from-file=secrets.json
 
 # Build APK (release)
-flutter build apk --release
+flutter build apk --release --dart-define-from-file=secrets.json
 ```
 
 ---

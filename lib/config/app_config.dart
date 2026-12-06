@@ -51,5 +51,7 @@ abstract final class AppConfig {
   static const int localModelBytes = int.fromEnvironment('LOCAL_MODEL_BYTES');
 
   /// The on-device model gives up after this and Lai says internet is needed.
-  static const Duration localAiTimeout = Duration(seconds: 15);
+  /// Measured on a Galaxy A12 (3.7 GB): the first answer after start loads
+  /// the model and compiles GPU kernels, which is far slower than later ones.
+  static const Duration localAiTimeout = Duration(seconds: 45);
 }

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: online-fails-on-phone
+expected_outcome: |
+  Identifies that the APK was built without --dart-define-from-file=secrets.json, so the Gemini
+  key is empty and NullAiService answers with aiNotConfigured. Checks the built APK for the key
+  with a positive control, never prints the key, and gives the corrected build command.
