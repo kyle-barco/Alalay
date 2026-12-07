@@ -45,8 +45,8 @@ void main() {
       {
         "intent": "set_reminder",
         "item": "Uminom ng tubig",
-        "datetime": "2026-11-23T15:00:00+08:00",
-        "originalText": "paalalahanan mo ako mamayang alas tres"
+        "datetime": "2026-11-24T15:00:00+08:00",
+        "originalText": "paalalahanan mo ako bukas ng alas tres"
       }
       ''';
       final res = AiJsonValidator.intent(json, now: now);
