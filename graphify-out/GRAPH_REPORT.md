@@ -1,17 +1,17 @@
 # Graph Report - Alalay  (2026-12-07)
 
 ## Corpus Check
-- 275 files · ~150,346 words
+- 275 files · ~151,664 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 22 file(s) not represented in the graph (top: .xml 13, (none) 5, .properties 2)
 
 ## Summary
-- 4327 nodes · 6376 edges · 184 communities (160 shown, 24 thin omitted)
+- 4362 nodes · 6420 edges · 188 communities (164 shown, 24 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 40 edges (avg confidence: 0.84)
 - Token cost: 739,573 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `28464029`
+- Built from commit: `82f7ec04`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,7 @@
 - Test Fakes
 - Basahin Controller
 - Lai and Paalala Controllers
-- String?
+- big_action_button.dart
 - AppSettings Model
 - Basahin and Confirm Widgets
 - setup_task_controller.dart
@@ -31,7 +31,7 @@
 - Profile Controller
 - Architecture template (tier L)
 - Library Controller
-- home_screen.dart
+- package:flutter_test/flutter_test.dart
 - Paalala Controller
 - App DI Root (app.dart, main.dart)
 - String?
@@ -49,10 +49,10 @@
 - alalay_icons.dart
 - Reminder Model
 - lai_controller_test.dart
-- AlalayGlyph
+- render_test.dart
 - pill_segments.dart
 - App Routes
-- chat_bubbles.dart
+- basahin_controller_test.dart
 - package:alalay/services/database/app_database.dart
 - Practice Item Model
 - Document Rules
@@ -71,7 +71,7 @@
 - Home Controller
 - pump_app.dart
 - Pakinggan Controller
-- setup_screen.dart
+- chat_bubbles.dart
 - Family Link Model
 - Local LLM Service
 - GeminiAiService / HttpGeminiClient (REST)
@@ -80,17 +80,17 @@
 - Database Schema
 - ../../utils/strings_fil.dart
 - Memory Model
-- motion_test.dart
-- library_and_profile_controller_test.dart
+- VoidCallback
+- AlalayGlyph
 - settings_screen.dart
 - Gemini HTTP Client
 - ../../../utils/strings_fil.dart
 - Lai Message Model
 - Practice Repository
 - brand_icons_test.dart
-- brand_icons_test.dart
+- main_shell.dart
 - Spoken Reply Mixin
-- list_card.dart
+- caption_view.dart
 - AI Interaction Model
 - Shell Controller and Logger
 - paalala_controller_test.dart
@@ -104,53 +104,53 @@
 - Medicine Repository
 - Lock Gate Widget
 - PLAN README (feature index and workflow)
-- memory_edit_screen.dart
+- list_row.dart
 - UI redesign v2
 - ../../../models/app_settings.dart
 - task_bodies.dart
-- package:provider/provider.dart
+- State
 - Android MainActivity
 - Practice Log Model
 - Detected Date Model
 - Scanned Document Model
-- Caption View
-- SQLCipher database (Schema v7, 11 tables)
+- setup_controller_test.dart
+- list_card.dart
 - AI Fallback Controllers
 - Launcher Icon Config
 - Edge AI Engine
 - settings_screen.dart
 - Reminder Response Model
 - Safety Rules
-- Highlighted Text
+- highlighted_text.dart
 - Alalay Project Overview
 - reminder_rows.dart
 - Validation and DbCodec
 - practice_question_builder.dart
 - Scam Detector
-- gemini_service_test.dart
+- main.dart
 - Text size presets 1.0/1.2/1.4 + 2.0 emergency (nearestPreset)
 - paalala_controller_test.dart
-- List
+- validation_exception.dart
 - Permission Service
 - theme_contrast_test.dart
 - package:flutter/material.dart
 - package:alalay/config/theme.dart
-- synonyms.dart
+- home_screen.dart
 - Lai chatbot acceptance criteria
-- Name Mask
-- list_row.dart
+- name_mask.dart
+- package:alalay/config/theme.dart
 - Brand and Dark Mode Plan
 - Lai and Offline AI Decisions
 - Date Reminders Plan
-- bool get
+- motion_test.dart
 - lock_service_test.dart
 - Lai implementation plan (6 phases)
 - Lai Chat Feature Plan
 - SettingsController (model state)
 - package:flutter/foundation.dart
-- ai_interaction_repository.dart
+- package:flutter/material.dart
 - Setup split: implementation plan
-- motion_test.dart
+- setup_screen.dart
 - Data model template
 - AI handoff template
 - static const String
@@ -165,16 +165,16 @@
 - Lai Acceptance Criteria
 - Paalala Handoff and Sync
 - Setup split: AI handoff
-- theme_contrast_test.dart
+- String?
 - Playwright MCP Config
 - Edge AI Engine Plan
 - Pakinggan Handoff
 - AlalayColors Extension
 - Test Tags Config
-- App Permission Model
+- gemini_service.dart
 - Basahin Quote Matching
 - Basahin Scam Integration
-- package:alalay/config/theme.dart
+- gemini_client_test.dart
 - Theme Context Extension
 - CI and Auto-merge
 - Secrets Example Fix
@@ -190,11 +190,15 @@
 - Setup split: acceptance criteria
 - lock_service_test.dart
 - 2026-12-07 · Three text sizes (tier S)
-- AI_HANDOFF.md
+- dart:io
 - Gemini REST (HttpGeminiClient + GeminiAiService)
-- main.dart
+- synonyms.dart
+- bool get
+- List
+- ../../../models/app_settings.dart
+- Clock
 - LocalLlmService
-- notificationTapBackground
+- AppPermission
 - DailyTime
 
 ## God Nodes (most connected - your core abstractions)
@@ -207,7 +211,7 @@
 7. `SetupTaskController` - 24 edges
 8. `dependencies` - 23 edges
 9. `Alalay Brand Mark (gold 'i' person glyph)` - 20 edges
-10. `Clock` - 18 edges
+10. `HomeController` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Feature checklist (9 steps)` --semantically_similar_to--> `9-step feature workflow`  [INFERRED] [semantically similar]
@@ -216,10 +220,10 @@
   PLAN/_templates/IMPLEMENTATION_PLAN.md → CLAUDE.md
 - `main` --references--> `SetupController`  [EXTRACTED]
   test/views/setup_screen_test.dart → lib/controllers/setup_controller.dart
-- `main` --references--> `HomeController`  [EXTRACTED]
-  test/views/home_screen_test.dart → lib/controllers/home_controller.dart
 - `Validation commands (format, analyze, test, check_replies)` --references--> `mvc_imports_test.dart (architecture test)`  [INFERRED]
   PLAN/_templates/AI_HANDOFF.md → CLAUDE.md
+- `Feature: Alalay Chatbot (lai)` --conceptually_related_to--> `Gemini REST (HttpGeminiClient + GeminiAiService)`  [INFERRED]
+  PLAN/README.md → CLAUDE.md
 
 ## Import Cycles
 - None detected.
@@ -236,27 +240,27 @@
 - **Sanayin session flow** — plan_sanayin_architecture_sanayincontroller, plan_sanayin_architecture_practicerepository, plan_sanayin_architecture_practicequestionbuilder, plan_sanayin_architecture_textmatcher [EXTRACTED 1.00]
 - **Scam shield pre-read flow** — plan_scam_shield_implementation_plan_scamdetector, plan_scam_shield_implementation_plan_basahincontroller, plan_scam_shield_implementation_plan_basahinscreen [EXTRACTED 1.00]
 
-## Communities (184 total, 24 thin omitted)
+## Communities (188 total, 24 thin omitted)
 
 ### Community 0 - "UI Strings (StringsFil)"
 Cohesion: 0.00
-Nodes (419): addedByFamily, addedBySenior, addMedicine, addTime, alertAppointment, alertBill, alertCustom, alertFootnote (+411 more)
+Nodes (423): addedByFamily, addedBySenior, addMedicine, addTime, alertAppointment, alertBill, alertCustom, alertFootnote (+415 more)
 
 ### Community 1 - "Theme Tokens (AlalayTheme)"
 Cohesion: 0.01
-Nodes (140): accent, accentSoft, AlalayTheme, answerHeight, answerIndent, avatar, avatarLg, background (+132 more)
+Nodes (143): accent, accentSoft, AlalayTheme, answerHeight, answerIndent, avatar, avatarLg, background (+135 more)
 
 ### Community 2 - "Spoken Replies (ReplyTemplates)"
 Cohesion: 0.01
-Nodes (138): aiBusy, aiFailed, aiKeyProblem, aiNotConfigured, aiSlow, alertQuestion, alertTitle, askNotFoundOffline (+130 more)
+Nodes (140): aiBusy, aiFailed, aiKeyProblem, aiNotConfigured, aiSlow, alertQuestion, alertTitle, askNotFoundOffline (+132 more)
 
 ### Community 3 - "Setup Controller"
 Cohesion: 0.03
-Nodes (62): _adjust, _announceStep, back, canFinish, canProceed, chooseLanguage, choosePitchPreset, chooseRatePreset (+54 more)
+Nodes (73): _adjust, _announceStep, back, canFinish, canProceed, chooseLanguage, choosePitchPreset, chooseRatePreset (+65 more)
 
 ### Community 4 - "Test Fakes"
 Cohesion: 0.02
-Nodes (106): alarmsOf, answerDocumentQuestion, applied, applySettings, authenticate, available, cancel, cancelDownload (+98 more)
+Nodes (107): alarmsOf, answerDocumentQuestion, applied, applySettings, authenticate, available, cancel, cancelDownload (+99 more)
 
 ### Community 5 - "Basahin Controller"
 Cohesion: 0.02
@@ -266,9 +270,9 @@ Nodes (86): acceptDateOffer, _active, ai, ask, askBySpeech, BasahinPhase, bigger
 Cohesion: 0.03
 Nodes (72): _add, ai, aiMissing, _answerLocal, _ask, askClearChat, _askDelete, _busy (+64 more)
 
-### Community 7 - "String?"
-Cohesion: 0.07
-Nodes (27): build, ComingSoonScreen, title, build, extra, FeatureRow, hint, icon (+19 more)
+### Community 7 - "big_action_button.dart"
+Cohesion: 0.13
+Nodes (12): BigActionButton, build, color, height, hint, icon, label, onPressed (+4 more)
 
 ### Community 8 - "AppSettings Model"
 Cohesion: 0.03
@@ -276,31 +280,31 @@ Nodes (60): AppLanguage, AppThemeMode, autoSave, consentDate, consentVersion, co
 
 ### Community 9 - "Basahin and Confirm Widgets"
 Cohesion: 0.05
-Nodes (52): _Aiming, _askTyped, _Brackets, build, _c, child, _ControlTile, createState (+44 more)
+Nodes (50): _Aiming, _askTyped, _Brackets, _c, child, _ControlTile, createState, _DarkTopBar (+42 more)
 
 ### Community 10 - "setup_task_controller.dart"
 Cohesion: 0.03
 Nodes (56): _active, _clock, close, confirmMedicine, dispose, _done, doneCount, _family (+48 more)
 
 ### Community 11 - "render_test.dart"
-Cohesion: 0.04
-Nodes (51): Reminder, AppDatabase, main, main, now, salamin, sentences, database (+43 more)
+Cohesion: 0.06
+Nodes (25): Reminder, main, main, main, main, now, salamin, sentences (+17 more)
 
 ### Community 12 - "Profile Controller"
-Cohesion: 0.05
+Cohesion: 0.04
 Nodes (40): biggerText, cancelErase, confirmErase, _erase, EraseStep, _family, fasterVoice, feedback (+32 more)
 
 ### Community 13 - "Architecture template (tier L)"
-Cohesion: 0.03
-Nodes (51): ValidationException, consent, expectInvalid, main, main, invalidField, main, now (+43 more)
+Cohesion: 0.06
+Nodes (28): ValidationException, consent, expectInvalid, main, invalidField, main, now, main (+20 more)
 
 ### Community 14 - "Library Controller"
 Cohesion: 0.04
 Nodes (45): _afterUnlock, cancel, canRelock, canUseFingerprint, categoryOrder, _clock, confirm, delete (+37 more)
 
-### Community 15 - "home_screen.dart"
-Cohesion: 0.15
-Nodes (9): HomeController, build, HomeScreen, _openBasahin, _openSanayin, _openTask, _taskText, main (+1 more)
+### Community 15 - "package:flutter_test/flutter_test.dart"
+Cohesion: 0.08
+Nodes (15): main, now, main, now, main, now, parse, parser (+7 more)
 
 ### Community 16 - "Paalala Controller"
 Cohesion: 0.04
@@ -308,15 +312,15 @@ Nodes (43): answer, answeredAt, _clock, confirmNearestMedicine, _current, _dateE
 
 ### Community 17 - "App DI Root (app.dart, main.dart)"
 Cohesion: 0.06
-Nodes (17): ai, _AlalayMaterialApp, calls, camera, clock, database, feedback, initialSettings (+9 more)
+Nodes (43): ai, AlalayApp, _AlalayMaterialApp, build, calls, camera, clock, database (+35 more)
 
 ### Community 18 - "String?"
-Cohesion: 0.05
-Nodes (39): build, child, LightSurface, AnimatedReveal, build, child, show, build (+31 more)
+Cohesion: 0.07
+Nodes (29): build, child, LightSurface, AnimatedReveal, build, child, show, build (+21 more)
 
 ### Community 19 - "Paalala and Kasaysayan Screens"
 Cohesion: 0.06
-Nodes (36): PaalalaController, build, createState, _Empty, initState, KasaysayanScreen, _KasaysayanScreenState, _tab (+28 more)
+Nodes (37): PaalalaController, build, createState, _Empty, initState, KasaysayanScreen, _KasaysayanScreenState, _tab (+29 more)
 
 ### Community 20 - "Sanayin and Settings Controller Logic"
 Cohesion: 0.05
@@ -328,15 +332,15 @@ Nodes (16): autofocus, build, controller, errorText, helperText, hintText, keybo
 
 ### Community 22 - "Speech Service"
 Cohesion: 0.05
-Nodes (30): errorCode, finalWait, _finish, _finishWithLastWords, hasFilipinoLocale, hasText, init, languageUnavailable (+22 more)
+Nodes (32): errorCode, finalWait, _finish, _finishWithLastWords, hasFilipinoLocale, hasText, init, languageUnavailable (+24 more)
 
 ### Community 23 - "Page Header Widgets"
 Cohesion: 0.05
-Nodes (34): bottom, build, caption, captionDot, centerTitle, child, color, filled (+26 more)
+Nodes (35): bottom, build, caption, captionDot, centerTitle, child, color, filled (+27 more)
 
 ### Community 24 - "setup_task_controller_test.dart"
-Cohesion: 0.04
-Nodes (46): SettingsController, FlutterTtsService, TtsService, build, FeaturesScreen, database, controller, database (+38 more)
+Cohesion: 0.07
+Nodes (28): FlutterTtsService, TtsService, controller, database, feedback, main, repository, tts (+20 more)
 
 ### Community 25 - "Settings Controller"
 Cohesion: 0.05
@@ -347,16 +351,16 @@ Cohesion: 0.06
 Nodes (33): accepted, active, addedBy, compareTo, copyWith, dbValue, durationDays, endDate (+25 more)
 
 ### Community 27 - "gemini_service.dart"
-Cohesion: 0.12
-Nodes (13): c, clock, database, feedback, info, items, main, memories (+5 more)
+Cohesion: 0.09
+Nodes (18): SettingsController, database, c, clock, database, feedback, info, items (+10 more)
 
 ### Community 28 - "Date Parser"
 Cohesion: 0.06
 Nodes (34): _alas, _ambiguousMonths, _ampm, _build, _clock, date, DateMatch, dateTime (+26 more)
 
 ### Community 29 - "library_screen.dart"
-Cohesion: 0.11
-Nodes (16): Medicine, build, c, categoryIcon, categoryLabel, createState, dispose, _Empty (+8 more)
+Cohesion: 0.06
+Nodes (28): Medicine, build, c, categoryIcon, categoryLabel, createState, dispose, _Empty (+20 more)
 
 ### Community 30 - "alalay_icons.dart"
 Cohesion: 0.10
@@ -367,12 +371,12 @@ Cohesion: 0.06
 Nodes (34): alarmId, attempts, confirm, _copy, copyWith, _dailyRule, dbValue, dueAt (+26 more)
 
 ### Community 32 - "lai_controller_test.dart"
-Cohesion: 0.08
-Nodes (21): c, calls, cFamily, cFeedback, chat, clock, cPaalala, cPermissions (+13 more)
+Cohesion: 0.06
+Nodes (26): c, calls, cFamily, cFeedback, chat, clock, cPaalala, cPermissions (+18 more)
 
-### Community 33 - "AlalayGlyph"
-Cohesion: 0.25
-Nodes (8): BasahinScreen, _BasahinScreenState, LaiScreen, _LaiScreenState, _Frame, _FrameState, FadeOnChange, _FadeOnChangeState
+### Community 33 - "render_test.dart"
+Cohesion: 0.07
+Nodes (21): controllerOf, database, grantRequired, main, boundary, bytes, _dark, database (+13 more)
 
 ### Community 34 - "pill_segments.dart"
 Cohesion: 0.10
@@ -382,9 +386,9 @@ Nodes (16): build, child, children, label, labels, _measure, onSelected, onTap (
 Cohesion: 0.06
 Nodes (17): AppRoutes, basahin, home, initialRoute, kasaysayan, memoryEdit, navigatorKey, onGenerateInitialRoutes (+9 more)
 
-### Community 36 - "chat_bubbles.dart"
-Cohesion: 0.05
-Nodes (34): AlalayGlyph, BigActionButton, build, color, height, hint, icon, label (+26 more)
+### Community 36 - "basahin_controller_test.dart"
+Cohesion: 0.07
+Nodes (23): bill, c, calls, camera, clock, database, family, feedback (+15 more)
 
 ### Community 37 - "package:alalay/services/database/app_database.dart"
 Cohesion: 0.12
@@ -400,7 +404,7 @@ Nodes (27): amount, _amountDueWords, AmountMatch, amounts, answerOffline, _check
 
 ### Community 40 - "Lai Screen"
 Cohesion: 0.07
-Nodes (23): _below, _c, controller, createState, dispose, enabled, _entries, filled (+15 more)
+Nodes (25): _below, _c, controller, createState, dispose, enabled, _entries, filled (+17 more)
 
 ### Community 41 - "Alalay Logo Widget"
 Cohesion: 0.07
@@ -411,20 +415,20 @@ Cohesion: 0.07
 Nodes (26): Sanayin acceptance criteria, PinnedConfirm answer buttons commented out (known issue), Sanayin AI handoff, NotificationService, PracticeItem, PracticeLog, PracticeQuestionBuilder, PracticeRepository (+18 more)
 
 ### Community 43 - "paalala_controller_test.dart"
-Cohesion: 0.09
-Nodes (18): clock, controller, db, feedback, main, memories, permissions, speech (+10 more)
+Cohesion: 0.05
+Nodes (35): clock, database, family, feedback, library, lock, main, memories (+27 more)
 
 ### Community 44 - "home_controller_test.dart"
-Cohesion: 0.10
-Nodes (14): gemini, AiInteractionRepository, addDueQuestion, addReminder, clock, database, home, main (+6 more)
+Cohesion: 0.07
+Nodes (18): addDueQuestion, addReminder, clock, database, home, main, practice, reminders (+10 more)
 
 ### Community 45 - "Notification Service"
 Cohesion: 0.07
-Nodes (18): _android, appointmentChannelId, cancel, canScheduleExact, init, launchReminderId, medicineChannelId, pendingIds (+10 more)
+Nodes (19): _android, appointmentChannelId, cancel, canScheduleExact, init, launchReminderId, medicineChannelId, notificationTapBackground (+11 more)
 
 ### Community 46 - "Sanayin Screen"
 Cohesion: 0.09
-Nodes (24): SanayinController, _BottomActions, build, children, createState, _Cta, current, dispose (+16 more)
+Nodes (24): SanayinController, HomeScreen, _BottomActions, build, children, createState, _Cta, current (+16 more)
 
 ### Community 47 - "TTS Service"
 Cohesion: 0.08
@@ -458,9 +462,9 @@ Nodes (21): FakeCalls, FakeCamera, FakeOcr, calls, camera, d, feedback, lock (+1
 Cohesion: 0.08
 Nodes (19): clear, _clock, deriveTopicLabel, dispose, _disposed, _error, feedback, hasTranscript (+11 more)
 
-### Community 55 - "setup_screen.dart"
-Cohesion: 0.08
-Nodes (21): _BottomBar, createState, current, dispose, _finish, forwardEnabled, forwardLabel, forwardLabelFor (+13 more)
+### Community 55 - "chat_bubbles.dart"
+Cohesion: 0.11
+Nodes (16): below, build, color, DatePill, icon, label, LaiAvatar, LaiBubble (+8 more)
 
 ### Community 56 - "Family Link Model"
 Cohesion: 0.09
@@ -475,44 +479,44 @@ Cohesion: 0.09
 Nodes (19): _categoryFilter, _database, _db, delete, findLatestByItem, findLatestByText, fuzzyScanLimit, getById (+11 more)
 
 ### Community 59 - "Local LLM Tests"
-Cohesion: 0.07
-Nodes (24): dartFiles, expectNone, importsFrom, main, sqfliteImport, widgetImports, answer, cancelInstall (+16 more)
+Cohesion: 0.11
+Nodes (17): answer, cancelInstall, delay, dir, generate, goodSha, install, installedNow (+9 more)
 
 ### Community 60 - "Brand and Launcher Icons"
 Cohesion: 0.10
 Nodes (21): Alalay Brand Mark (gold 'i' person glyph), Launcher Foreground Icon (hdpi), Monochrome Themed Launcher Icon (hdpi), ic_stat_alalai notification icon (hdpi), Launcher Foreground Icon (mdpi), Monochrome Themed Launcher Icon (mdpi), ic_stat_alalai notification icon (mdpi), Launcher Foreground Icon (xhdpi) (+13 more)
 
 ### Community 61 - "Database Schema"
-Cohesion: 0.10
-Nodes (20): aiInteractions, allTables, chatMessages, _chatMessagesTable, _createTables, familyLink, familyMessages, medicines (+12 more)
+Cohesion: 0.07
+Nodes (26): aiInteractions, allTables, chatMessages, _chatMessagesTable, _createTables, familyLink, familyMessages, medicines (+18 more)
 
 ### Community 62 - "../../utils/strings_fil.dart"
-Cohesion: 0.09
-Nodes (19): build, child, label, onTap, plainStyle, SavedRow, selected, semanticLabel (+11 more)
+Cohesion: 0.12
+Nodes (13): build, child, label, onTap, plainStyle, SavedRow, selected, semanticLabel (+5 more)
 
 ### Community 63 - "Memory Model"
 Cohesion: 0.10
 Nodes (19): active, category, content, copyWith, createdAt, dbValue, eventDate, fromDb (+11 more)
 
-### Community 64 - "motion_test.dart"
-Cohesion: 0.07
-Nodes (22): bill, c, calls, camera, clock, database, family, feedback (+14 more)
+### Community 64 - "VoidCallback"
+Cohesion: 0.20
+Nodes (9): build, fitsHalf, hint, HomeActionCard, icon, label, onPressed, soft (+1 more)
 
-### Community 65 - "library_and_profile_controller_test.dart"
-Cohesion: 0.11
-Nodes (16): clock, database, family, feedback, library, lock, main, memories (+8 more)
+### Community 65 - "AlalayGlyph"
+Cohesion: 0.08
+Nodes (24): AlalayGlyph, build, extra, FeatureRow, hint, icon, label, onPressed (+16 more)
 
 ### Community 66 - "settings_screen.dart"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (24): ProfileController, build, createState, initState, PamilyaScreen, _PamilyaScreenState, build, ProfileScreen (+16 more)
 
 ### Community 67 - "Gemini HTTP Client"
-Cohesion: 0.07
-Nodes (25): _apiKey, baseUrl, _errorReason, fromUser, GeminiClient, GeminiHttpException, GeminiTurn, generate (+17 more)
+Cohesion: 0.11
+Nodes (17): _apiKey, baseUrl, _errorReason, fromUser, GeminiClient, GeminiTurn, generate, _http (+9 more)
 
 ### Community 68 - "../../../utils/strings_fil.dart"
-Cohesion: 0.13
-Nodes (12): PakingganController, build, _controller, createState, dispose, initState, PakingganScreen, _PakingganScreenState (+4 more)
+Cohesion: 0.25
+Nodes (8): PakingganController, build, _controller, createState, dispose, initState, PakingganScreen, _PakingganScreenState
 
 ### Community 69 - "Lai Message Model"
 Cohesion: 0.11
@@ -526,17 +530,17 @@ Nodes (15): addLog, allLogs, _builder, dailyLimit, _database, _db, dueItems, for
 Cohesion: 0.11
 Nodes (15): bytes, canvas, _densities, image, load, loader, _loadLogoFont, main (+7 more)
 
-### Community 72 - "brand_icons_test.dart"
-Cohesion: 0.08
-Nodes (31): BasahinController, LaiController, LibraryController, ShellController, SpokenReplyMixin, build, _openRequested, LibraryScreen (+23 more)
+### Community 72 - "main_shell.dart"
+Cohesion: 0.07
+Nodes (33): BasahinController, LaiController, LibraryController, ShellController, SpokenReplyMixin, build, build, build (+25 more)
 
 ### Community 73 - "Spoken Reply Mixin"
 Cohesion: 0.11
 Nodes (13): _caption, dispose, _disposed, feedback, isSpeaking, repeatCaption, repeatSlower, _replay (+5 more)
 
-### Community 74 - "list_card.dart"
-Cohesion: 0.17
-Nodes (11): build, headline, icon, label, ListCard, onPressed, onTap, SmallPill (+3 more)
+### Community 74 - "caption_view.dart"
+Cohesion: 0.14
+Nodes (13): build, CaptionView, compact, icon, label, onDark, onPressed, onRepeat (+5 more)
 
 ### Community 75 - "AI Interaction Model"
 Cohesion: 0.11
@@ -567,8 +571,8 @@ Cohesion: 0.11
 Nodes (18): _accents, allowedDistance, answerMatches, containsKeyword, keywordRecall, levenshtein, lineCoverage, _min3 (+10 more)
 
 ### Community 82 - "gemini_service.dart"
-Cohesion: 0.07
-Nodes (26): AiFailure, answerDocumentQuestion, extractIntent, failed, lastFailure, phraseEverydayReply, reachable, serverReached (+18 more)
+Cohesion: 0.09
+Nodes (18): AiFailure, AiService, answerDocumentQuestion, extractIntent, failed, lastFailure, phraseEverydayReply, reachable (+10 more)
 
 ### Community 83 - "app_database.dart"
 Cohesion: 0.11
@@ -584,34 +588,34 @@ Nodes (13): accept, activeOn, add, _clock, _database, _db, _deactivate, getById 
 
 ### Community 86 - "Lock Gate Widget"
 Cohesion: 0.12
-Nodes (17): build, _checking, child, children, createState, _erase, flat, _Key (+9 more)
+Nodes (15): build, _checking, child, children, createState, _erase, flat, _Key (+7 more)
 
 ### Community 87 - "PLAN README (feature index and workflow)"
 Cohesion: 0.17
 Nodes (13): AppRoutes named routes + navigatorKey, PIN storage (alalai_lock_pin_v1, ^\d{4}$), Sprint 2 stubs (/researcher, family pairing), Open phone check (PIN flow, labels, 4th size confirm), 2026-12-06 Setup: PIN step, text sizes, Magpatuloy (tier S), Architecture template (tier L), Feature index (status table), Feature: Paalala (reminders) (+5 more)
 
-### Community 88 - "memory_edit_screen.dart"
+### Community 88 - "list_row.dart"
 Cohesion: 0.14
-Nodes (12): _category, createState, _detail, dispose, _isLocation, _item, memory, MemoryEditScreen (+4 more)
+Nodes (13): build, divider, icon, label, ListRow, onTap, PillTone, semanticLabel (+5 more)
 
 ### Community 89 - "UI redesign v2"
-Cohesion: 0.13
-Nodes (13): _article, _blankToNull, _clean, _dates, _isGenericMedicine, _lockWords, parse, _reminderTitle (+5 more)
+Cohesion: 0.09
+Nodes (18): AiJsonValidator, cleanJson, document, intent, reply, _article, _blankToNull, _clean (+10 more)
 
 ### Community 90 - "../../../models/app_settings.dart"
 Cohesion: 0.08
-Nodes (18): clear, _database, _db, insert, recent, update, addMessage, _database (+10 more)
+Nodes (19): aiCallsToday, allLogsForExport, _clock, _database, _db, record, clear, _database (+11 more)
 
 ### Community 91 - "task_bodies.dart"
 Cohesion: 0.05
 Nodes (44): SetupTaskController, SetupTask, build, _c, createState, _finish, headingFor, initState (+36 more)
 
-### Community 92 - "package:provider/provider.dart"
-Cohesion: 0.22
-Nodes (5): _asking, build, createState, OfflineModelRow, _OfflineModelRowState
+### Community 92 - "State"
+Cohesion: 0.07
+Nodes (25): BasahinScreen, _BasahinScreenState, _Frame, _FrameState, HighlightedText, _HighlightedTextState, LockGate, _LockGateState (+17 more)
 
 ### Community 94 - "Practice Log Model"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (12): askedAt, box, dbValue, fromDb, fromMap, id, practiceItemId, PracticeLog (+4 more)
 
 ### Community 95 - "Detected Date Model"
@@ -622,13 +626,13 @@ Nodes (11): date, DateLabel, DetectedDate, hashCode, hasTime, label, offersRemin
 Cohesion: 0.14
 Nodes (12): capturedAt, fullText, height, isEmpty, left, lines, _ordered, rowTolerance (+4 more)
 
-### Community 97 - "Caption View"
-Cohesion: 0.14
-Nodes (13): build, CaptionView, compact, icon, label, onDark, onPressed, onRepeat (+5 more)
+### Community 97 - "setup_controller_test.dart"
+Cohesion: 0.15
+Nodes (12): clock, database, feedback, goTo, grantRequired, main, permissions, settings (+4 more)
 
-### Community 98 - "SQLCipher database (Schema v7, 11 tables)"
-Cohesion: 0.18
-Nodes (10): build, headline, icon, label, laterLabel, onLater, onStart, SetupTaskCard (+2 more)
+### Community 98 - "list_card.dart"
+Cohesion: 0.17
+Nodes (11): build, headline, icon, label, ListCard, onPressed, onTap, SmallPill (+3 more)
 
 ### Community 99 - "AI Fallback Controllers"
 Cohesion: 0.16
@@ -643,8 +647,8 @@ Cohesion: 0.12
 Nodes (10): _cancel, cancelInstall, EdgeAiEngine, generate, init, install, isInstalled, uninstall (+2 more)
 
 ### Community 102 - "settings_screen.dart"
-Cohesion: 0.12
-Nodes (19): SetupController, SetupStep, build, didChangeAppLifecycleState, initState, build, _ConsentStep, _ConsentStepState (+11 more)
+Cohesion: 0.08
+Nodes (31): SetupController, SetupStep, build, didChangeAppLifecycleState, initState, build, busy, _ConsentStep (+23 more)
 
 ### Community 103 - "Reminder Response Model"
 Cohesion: 0.15
@@ -654,16 +658,16 @@ Nodes (11): answer, answeredAt, dbValue, fromDb, fromMap, fromSpoken, id, Remind
 Cohesion: 0.17
 Nodes (9): _accents, check, isMedical, isUrgent, _medical, normalize, _re, SafetyVerdict (+1 more)
 
-### Community 105 - "Highlighted Text"
-Cohesion: 0.17
-Nodes (11): build, createState, didUpdateWidget, HighlightedText, _HighlightedTextState, _keys, _line, lines (+3 more)
+### Community 105 - "highlighted_text.dart"
+Cohesion: 0.18
+Nodes (9): build, createState, didUpdateWidget, _keys, _line, lines, readingLine, wordEnd (+1 more)
 
 ### Community 106 - "Alalay Project Overview"
 Cohesion: 0.18
 Nodes (11): Alalay, mvc_imports_test architecture test, Basahin (read printed text aloud), SQLCipher encrypted database with Keystore key, GEMINI_API_KEY, Offline Gemma local model (LOCAL_MODEL_URL/SHA256/BYTES), Paalala (reminders), Sanayin (recall practice) (+3 more)
 
 ### Community 107 - "reminder_rows.dart"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (9): ReminderEntry, at, build, divider, entry, reminderIcon, reminderPill, ReminderRow (+1 more)
 
 ### Community 108 - "Validation and DbCodec"
@@ -671,31 +675,27 @@ Cohesion: 0.17
 Nodes (10): DbCodec, dosePattern, emptyToNull, field, fromBool, fromDate, message, toBool (+2 more)
 
 ### Community 109 - "practice_question_builder.dart"
-Cohesion: 0.10
-Nodes (16): AiJsonValidator, cleanJson, document, intent, reply, answerOf, build, itemLocationDays (+8 more)
+Cohesion: 0.14
+Nodes (11): answerOf, build, itemLocationDays, keywords, _matcher, _monthsEn, noteDays, PracticeQuestion (+3 more)
 
 ### Community 110 - "Scam Detector"
 Cohesion: 0.17
 Nodes (10): check, indicators, isScam, _pinOrOtp, _prizeClaim, safe, ScamCheckResult, ScamDetector (+2 more)
-
-### Community 111 - "gemini_service_test.dart"
-Cohesion: 0.20
-Nodes (9): build, fitsHalf, hint, HomeActionCard, icon, label, onPressed, soft (+1 more)
 
 ### Community 112 - "Text size presets 1.0/1.2/1.4 + 2.0 emergency (nearestPreset)"
 Cohesion: 0.20
 Nodes (11): AlalayColors theme extension (context.colors), AlalayTheme design tokens (theme.dart), ConfirmCard widget, AppSettings.emergencyTextSize (2.0), Shared widgets catalogue, StringsFil (all UI strings), Global textScaler (SettingsController.textScale, 1.0-2.2x), inputDecorationTheme labelStyle / floatingLabelStyle fix (+3 more)
 
 ### Community 113 - "paalala_controller_test.dart"
-Cohesion: 0.07
-Nodes (42): AlalayApp, build, ChatRepository, FamilyRepository, MedicineRepository, MemoryRepository, PracticeRepository, ReminderRepository (+34 more)
+Cohesion: 0.12
+Nodes (16): ReminderRepository, c, clock, database, _FailingAnswers, feedback, firstMedicine, main (+8 more)
 
-### Community 114 - "List"
-Cohesion: 0.10
-Nodes (14): AiDocumentAnswer, answer, copyWith, dates, found, fromMap, quotedLine, toMap (+6 more)
+### Community 114 - "validation_exception.dart"
+Cohesion: 0.18
+Nodes (9): AiDocumentAnswer, answer, copyWith, dates, found, fromMap, quotedLine, toMap (+1 more)
 
 ### Community 115 - "Permission Service"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (6): _handler, _map, openSettings, request, status, _system
 
 ### Community 116 - "theme_contrast_test.dart"
@@ -710,21 +710,21 @@ Nodes (10): FakeNotifications, NotificationService / FlutterNotificationService,
 Cohesion: 0.20
 Nodes (10): PakingganController, Pakinggan implementation plan, PakingganScreen, CH-13 continuous captioning requirement, I-save ito conversation note save, Pakinggan (Caption Mode), Scam Shield acceptance criteria, Scam Shield AI handoff (+2 more)
 
-### Community 119 - "synonyms.dart"
-Cohesion: 0.22
-Nodes (5): canonicalize, groups, _matcher, _toCanonical, variantsOf
+### Community 119 - "home_screen.dart"
+Cohesion: 0.09
+Nodes (13): HomeController, _routeReminderTaps, build, FeaturesScreen, _openBasahin, _openSanayin, _openTask, _taskText (+5 more)
 
 ### Community 120 - "Lai chatbot acceptance criteria"
 Cohesion: 0.12
 Nodes (11): _auth, authenticate, canUseFingerprint, checkPin, clearPin, hasPin, _local, _pinKey (+3 more)
 
-### Community 121 - "Name Mask"
+### Community 121 - "name_mask.dart"
 Cohesion: 0.20
 Nodes (7): mask, NameMask, _names, _titles, _token, unmask, unmaskOrNull
 
-### Community 122 - "list_row.dart"
+### Community 122 - "package:alalay/config/theme.dart"
 Cohesion: 0.14
-Nodes (13): build, divider, icon, label, ListRow, onTap, PillTone, semanticLabel (+5 more)
+Nodes (8): hi, la, lb, lo, main, _ratio, main, pump
 
 ### Community 123 - "Brand and Dark Mode Plan"
 Cohesion: 0.20
@@ -737,10 +737,6 @@ Nodes (6): Lai phone check with a real key, Lai AI handoff (built, phone check p
 ### Community 125 - "Date Reminders Plan"
 Cohesion: 0.20
 Nodes (8): Paalala acceptance criteria (PA-01 to PA-09), Real-phone verification (reboot, swiped away, full-screen revoked), settings date_reminder_evening/morning columns (schema v3), BasahinController.acceptDateOffer creates reminder pair, Evening-before and morning-of date reminders (PA-07), Paalala confirm-only reminders feature, Repeat every 10 min up to 3 then missed (PA-05), 7-day rolling medicine reminder window (FR-2)
-
-### Community 126 - "bool get"
-Cohesion: 0.25
-Nodes (6): available, cancelDownload, download, installed, remove, reply
 
 ### Community 127 - "lock_service_test.dart"
 Cohesion: 0.15
@@ -762,13 +758,17 @@ Nodes (8): dev_dependencies, flutter_launcher_icons, flutter_lints, flutter_test
 Cohesion: 0.25
 Nodes (5): AppLogger, error, info, _log, warn
 
-### Community 132 - "ai_interaction_repository.dart"
-Cohesion: 0.15
-Nodes (11): aiCallsToday, allLogsForExport, _clock, _database, _db, record, advance, Clock (+3 more)
+### Community 132 - "package:flutter/material.dart"
+Cohesion: 0.09
+Nodes (15): build, ComingSoonScreen, title, build, greeting, HomeHeader, _SpeakerDisc, build (+7 more)
 
 ### Community 133 - "Setup split: implementation plan"
-Cohesion: 0.29
+Cohesion: 0.20
 Nodes (7): Phase 1: Model + schema v8, Phase 2: Short Setup, Phase 3: SetupTaskController, Phase 4: Task screen, Home card, wiring, Phase 5: Verification, Phase overview, Setup split: implementation plan
+
+### Community 134 - "setup_screen.dart"
+Cohesion: 0.08
+Nodes (21): _BottomBar, createState, current, dispose, _finish, forwardEnabled, forwardLabel, forwardLabelFor (+13 more)
 
 ### Community 135 - "Data model template"
 Cohesion: 0.33
@@ -807,8 +807,8 @@ Cohesion: 0.29
 Nodes (7): ReplyTemplates (all spoken TTS strings), SpokenReplyMixin (say, safeNotify, caption), ReplyTemplates.largestTextConfirm, SetupController.setSharedPhone(false) -> LockService.clearPin, ReplyTemplates.setupLock (setupPinPrompt removed), May kahati po PIN step (Magpatuloy saves PIN), Main flow sequence (Senior -> View -> Controller -> Repository)
 
 ### Community 144 - "gemini_service_test.dart"
-Cohesion: 0.12
-Nodes (13): AiService, GeminiAiService, NullAiService, main, FakeAiService, ai, main, noKey (+5 more)
+Cohesion: 0.16
+Nodes (8): ai, main, noKey, ai, callsToday, client, main, now
 
 ### Community 145 - "Lai Online/Offline Fixes"
 Cohesion: 0.33
@@ -826,9 +826,9 @@ Nodes (6): Known issue: PinnedConfirm answer buttons commented out, Paalala AI h
 Cohesion: 0.20
 Nodes (10): Blockers and open questions, Context, Decisions, Files touched, Known issues, Next recommended action, Progress, Read before coding (+2 more)
 
-### Community 149 - "theme_contrast_test.dart"
-Cohesion: 0.29
-Nodes (6): hi, la, lb, lo, main, _ratio
+### Community 149 - "String?"
+Cohesion: 0.10
+Nodes (16): build, label, MicBar, onPressed, build, child, onTap, OptionTile (+8 more)
 
 ### Community 150 - "Playwright MCP Config"
 Cohesion: 0.50
@@ -842,6 +842,10 @@ Nodes (3): EdgeAiLocalLlmService, flutter_edge_ai LiteRT-LM engine, LocalEngine 
 Cohesion: 0.50
 Nodes (4): Pakinggan caption mode acceptance (CH-13), PakingganController, PakingganScreen, Pakinggan AI handoff (built, check pending)
 
+### Community 155 - "gemini_service.dart"
+Cohesion: 0.12
+Nodes (13): AiLogCallback, _alternating, answerDocumentQuestion, _classify, _client, _countCallsToday, DailyAiCountQuery, extractIntent (+5 more)
+
 ### Community 156 - "Basahin Quote Matching"
 Cohesion: 0.67
 Nodes (3): Gemini adapter owns masking, online switch, quote check, DocumentRules.quotesDocument (70% word match), Follow-up: wrong number in quote still passes
@@ -850,9 +854,9 @@ Nodes (3): Gemini adapter owns masking, online switch, quote check, DocumentRule
 Cohesion: 0.67
 Nodes (3): BasahinController, BasahinScreen, ScamDetector
 
-### Community 158 - "package:alalay/config/theme.dart"
-Cohesion: 0.20
-Nodes (4): _host, main, main, pump
+### Community 158 - "gemini_client_test.dart"
+Cohesion: 0.18
+Nodes (8): GeminiHttpException, client, main, reply, seen, seenBody, server, status
 
 ### Community 175 - "Setup split: acceptance criteria"
 Cohesion: 0.22
@@ -862,19 +866,35 @@ Nodes (8): Definition of Done, Edge cases, Error handling, PRD requirements, Set
 Cohesion: 0.33
 Nodes (5): 2026-12-07 · Three text sizes (tier S), Follow-up the same day: header spacing at larger sizes (user's phone screenshots), Open, Verified, What changed and why (user request)
 
-### Community 178 - "AI_HANDOFF.md"
-Cohesion: 0.20
-Nodes (6): Data flow, Entities, Fields, Migration, Safety checks, Setup split: data model
+### Community 178 - "dart:io"
+Cohesion: 0.18
+Nodes (7): dartFiles, expectNone, importsFrom, main, sqfliteImport, widgetImports, main
 
 ### Community 179 - "Gemini REST (HttpGeminiClient + GeminiAiService)"
 Cohesion: 0.40
 Nodes (6): AppConfig (Gemini model, timeouts, caps, promptVersion), Known issue: Gemini key in the APK, Gemini REST (HttpGeminiClient + GeminiAiService), LocalLlmService (on-device Gemma), Feature: Alalay Chatbot (lai), Feature: Offline Lai (on-device AI)
 
-### Community 180 - "main.dart"
-Cohesion: 0.13
-Nodes (5): main, open, _routeReminderTaps, main, main
+### Community 180 - "synonyms.dart"
+Cohesion: 0.22
+Nodes (5): canonicalize, groups, _matcher, _toCanonical, variantsOf
 
-### Community 181 - "LocalLlmService"
+### Community 181 - "bool get"
+Cohesion: 0.25
+Nodes (6): available, cancelDownload, download, installed, remove, reply
+
+### Community 182 - "List"
+Cohesion: 0.25
+Nodes (5): enabled, FeedbackPattern, _hasVibrator, timings, vibrate
+
+### Community 183 - "../../../models/app_settings.dart"
+Cohesion: 0.29
+Nodes (5): _database, _db, eraseAllData, load, save
+
+### Community 184 - "Clock"
+Cohesion: 0.47
+Nodes (5): advance, Clock, FixedClock, _now, SystemClock
+
+### Community 185 - "LocalLlmService"
 Cohesion: 0.50
 Nodes (4): EdgeAiLocalLlmService, LocalLlmService, NullLocalLlmService, FakeLocalLlm
 
@@ -901,23 +921,23 @@ Nodes (4): EdgeAiLocalLlmService, LocalLlmService, NullLocalLlmService, FakeLoca
   android/app/src/main/res/drawable-xxxhdpi/ic_stat_alalai.png · relation: implements
 
 ## Knowledge Gaps
-- **3087 isolated node(s):** `database`, `initialSettings`, `clock`, `tts`, `speech` (+3082 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3400 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **3120 isolated node(s):** `AlalayTheme`, `_font`, `minButtonHeight`, `gutter`, `brandInk` (+3115 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3433 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AppDatabase` connect `render_test.dart` to `motion_test.dart`, `lai_controller_test.dart`, `library_and_profile_controller_test.dart`, `ai_interaction_repository.dart`, `GeminiAiService / HttpGeminiClient (REST)`, `Practice Repository`, `package:alalay/services/database/app_database.dart`, `paalala_controller_test.dart`, `home_controller_test.dart`, `Architecture template (tier L)`, `App DI Root (app.dart, main.dart)`, `paalala_controller_test.dart`, `Reminder Repository`, `app_database.dart`, `Medicine Repository`, `setup_task_controller_test.dart`, `../../../models/app_settings.dart`, `gemini_service.dart`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **What connects `database`, `initialSettings`, `clock` to the rest of the system?**
-  _3087 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `AppDatabase` connect `App DI Root (app.dart, main.dart)` to `render_test.dart`, `Architecture template (tier L)`, `setup_task_controller_test.dart`, `gemini_service.dart`, `lai_controller_test.dart`, `render_test.dart`, `basahin_controller_test.dart`, `package:alalay/services/database/app_database.dart`, `paalala_controller_test.dart`, `home_controller_test.dart`, `Reminder Repository`, `../../../models/app_settings.dart`, `GeminiAiService / HttpGeminiClient (REST)`, `Practice Repository`, `app_database.dart`, `Medicine Repository`, `../../../models/app_settings.dart`, `setup_controller_test.dart`, `paalala_controller_test.dart`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **What connects `AlalayTheme`, `_font`, `minButtonHeight` to the rest of the system?**
+  _3120 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `UI Strings (StringsFil)` be split into smaller, more focused modules?**
-  _Cohesion score 0.004761904761904762 - nodes in this community are weakly interconnected._
-- **Why does `SettingsController` connect `setup_task_controller_test.dart` to `Setup Controller`, `Basahin Controller`, `Lai and Paalala Controllers`, `setup_task_controller.dart`, `Profile Controller`, `Library Controller`, `Paalala Controller`, `App DI Root (app.dart, main.dart)`, `gemini_service_test.dart`, `Sanayin and Settings Controller Logic`, `Settings Controller`, `gemini_service.dart`, `lai_controller_test.dart`, `home_controller_test.dart`, `motion_test.dart`, `library_and_profile_controller_test.dart`, `settings_screen.dart`, `brand_icons_test.dart`, `package:provider/provider.dart`, `paalala_controller_test.dart`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+  _Cohesion score 0.0047169811320754715 - nodes in this community are weakly interconnected._
+- **Why does `SettingsController` connect `gemini_service.dart` to `Setup Controller`, `Basahin Controller`, `Lai and Paalala Controllers`, `setup_task_controller.dart`, `Profile Controller`, `Library Controller`, `Paalala Controller`, `App DI Root (app.dart, main.dart)`, `Sanayin and Settings Controller Logic`, `setup_task_controller_test.dart`, `Settings Controller`, `lai_controller_test.dart`, `basahin_controller_test.dart`, `paalala_controller_test.dart`, `main_shell.dart`, `gemini_service.dart`, `State`, `setup_controller_test.dart`, `home_screen.dart`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Should `Theme Tokens (AlalayTheme)` be split into smaller, more focused modules?**
-  _Cohesion score 0.013605442176870748 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.013333333333333334 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
