@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/memory.dart';
 import '../models/practice_item.dart';
 import '../models/practice_log.dart';
 import '../repositories/memory_repository.dart';
@@ -58,15 +59,22 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
   final List<PracticeItem> _retest = [];
   PracticeItem? _current;
   String _savedAnswer = '';
+  MemoryCategory _savedCategory = MemoryCategory.itemLocation;
   bool _isRetest = false;
   SanayinPhase _phase = SanayinPhase.idle;
   int _total = 0;
   int _asked = 0;
   bool? _lastCorrect;
   String? _scheduledFor;
+  int _hintCount = 0;
+  String? _hintText;
+
+  static const int maxHints = 2;
 
   SanayinPhase get phase => _phase;
   PracticeItem? get current => _current;
+  String? get hintText => _hintText;
+  bool get hasHint => _hintText != null;
 
   /// "Tanong 2 sa 3": the question being asked, and how many there are.
   /// A missed one asked again at the end keeps the last number.
@@ -198,19 +206,60 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   /// A spoken or typed answer (SA-06). Blank answers are ignored.
+  /// On a miss, offers a category hint up to [maxHints] times before
+  /// revealing the answer.
   Future<void> answer(String text) async {
     final item = _current;
     if (_phase != SanayinPhase.asking || item == null) return;
     if (text.trim().isEmpty) return;
     final ok = _matcher.answerMatches(text, item.answerKeywords);
-    await _record(ok ? PracticeResult.correct : PracticeResult.wrong);
+    if (ok) {
+      await _record(PracticeResult.correct);
+      return;
+    }
+    if (_hintCount < maxHints) {
+      await _offerHint();
+      return;
+    }
+    await _record(PracticeResult.wrong);
   }
 
-  /// "Hindi ko po maalala".
+  /// "Hindi ko po maalala": offers a category hint up to [maxHints] times
+  /// before recording a miss and revealing the answer.
   Future<void> dontRemember() async {
-    if (_phase != SanayinPhase.asking || _current == null) return;
+    final item = _current;
+    if (_phase != SanayinPhase.asking || item == null) return;
+    if (_hintCount < maxHints) {
+      await _offerHint();
+      return;
+    }
     await _record(PracticeResult.forgot);
   }
+
+  /// Reveals the answer immediately when the senior taps "Ipakita ang sagot".
+  Future<void> revealAnswer() async {
+    if (_phase != SanayinPhase.asking || _current == null) return;
+    await _record(PracticeResult.wrong);
+  }
+
+  Future<void> _offerHint() async {
+    _hintCount++;
+    _hintText = _categoryLabel(_savedCategory);
+    safeNotify();
+    await say(
+      ReplyTemplates.practiceHintCategory(_hintText!),
+      pattern: FeedbackPattern.reply,
+    );
+  }
+
+  String _categoryLabel(MemoryCategory category) => switch (category) {
+    MemoryCategory.personalInfo => 'impormasyon tungkol sa inyo',
+    MemoryCategory.conversationNote => 'usapan',
+    MemoryCategory.itemLocation => 'lugar ng gamit',
+    MemoryCategory.homeCheck => 'tsek sa bahay',
+    MemoryCategory.medicineLog => 'gamot',
+    MemoryCategory.document => 'dokumento',
+  };
 
   /// Answers by voice. Nothing heard is asked again, never scored.
   Future<void> listen() async {
@@ -262,7 +311,10 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
       }
       _current = _isRetest ? picked : fresh;
       if (!_isRetest) _asked++;
+      _hintCount = 0;
+      _hintText = null;
       _savedAnswer = _builder.answerOf(memory);
+      _savedCategory = memory.category;
       _phase = SanayinPhase.asking;
       safeNotify();
       await say(picked.question, pattern: FeedbackPattern.confirm);
