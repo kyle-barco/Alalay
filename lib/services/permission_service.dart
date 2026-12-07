@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -7,18 +8,40 @@ import '../utils/logger.dart';
 export '../models/app_permission.dart';
 
 /// Checks and requests runtime permissions.
-///
-/// Concrete class; tests subclass it (see FakePermissions). Full-screen alerts use a
-/// small platform channel in MainActivity.kt, because Android 14 exposes
+abstract class PermissionService {
+  Future<PermissionState> status(AppPermission permission);
+
+  /// Requests [permission]. Exact alarms, full-screen alerts and battery
+  /// exemption open a system screen; check [status] again when the app
+  /// resumes.
+  Future<PermissionState> request(AppPermission permission);
+
+  /// Opens this app's page in the phone's Settings.
+  Future<bool> openSettings();
+}
+
+/// The real permissions, through permission_handler. Full-screen alerts use
+/// a small platform channel in MainActivity.kt, because Android 14 exposes
 /// that check only through NotificationManager.canUseFullScreenIntent().
-class PermissionService {
-  PermissionService();
+///
+/// Only Android has these permissions. Anywhere else (the web build in
+/// Chrome, a desktop run) every permission reads as granted, so Setup is
+/// not stuck on requests the platform cannot answer.
+class ConcretePermissionService implements PermissionService {
+  ConcretePermissionService({bool? isAndroid})
+    : _isAndroid =
+          isAndroid ??
+          (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  final bool _isAndroid;
 
   static const MethodChannel _system = MethodChannel(
     'com.alalayai.alalay/system',
   );
 
+  @override
   Future<PermissionState> status(AppPermission permission) async {
+    if (!_isAndroid) return PermissionState.granted;
     try {
       if (permission == AppPermission.fullScreenAlerts) {
         final ok = await _system.invokeMethod<bool>('canUseFullScreenIntent');
@@ -31,10 +54,9 @@ class PermissionService {
     }
   }
 
-  /// Requests [permission]. Exact alarms, full-screen alerts and battery
-  /// exemption open a system screen; check [status] again when the app
-  /// resumes.
+  @override
   Future<PermissionState> request(AppPermission permission) async {
+    if (!_isAndroid) return PermissionState.granted;
     try {
       if (permission == AppPermission.fullScreenAlerts) {
         if (await status(permission) == PermissionState.granted) {
@@ -50,8 +72,9 @@ class PermissionService {
     }
   }
 
-  /// Opens this app's page in the phone's Settings.
+  @override
   Future<bool> openSettings() async {
+    if (!_isAndroid) return false;
     try {
       return await openAppSettings();
     } catch (_) {

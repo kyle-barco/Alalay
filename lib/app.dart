@@ -131,7 +131,7 @@ class AlalayApp extends StatelessWidget {
         Provider<SpeechService>(create: (_) => speech ?? SpeechToTextService()),
         Provider<FeedbackService>(create: (_) => feedback ?? FeedbackService()),
         Provider<PermissionService>(
-          create: (_) => permissions ?? PermissionService(),
+          create: (_) => permissions ?? ConcretePermissionService(),
         ),
         Provider<OcrService>(
           create: (_) => ocr ?? OcrService(),

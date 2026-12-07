@@ -297,7 +297,7 @@ class FakeFeedback extends FeedbackService {
 }
 
 /// Permission states held in a map; request() grants unless told not to.
-class FakePermissions extends PermissionService {
+class FakePermissions implements PermissionService {
   final Map<AppPermission, PermissionState> states = {
     for (final p in AppPermission.values) p: PermissionState.denied,
   };

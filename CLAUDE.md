@@ -108,7 +108,7 @@ New services must have an abstract class and a concrete implementation:
 abstract class MyService { ... }
 class ConcreteMyService implements MyService { ... }
 ```
-Already split: `Clock`, `NotificationService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`, `LocalLlmService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `PermissionService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
+Already split: `Clock`, `NotificationService`, `PermissionService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`, `LocalLlmService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
 Test fakes extend or implement the service directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
 
 ### Views (`lib/views/`)
