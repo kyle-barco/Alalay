@@ -92,6 +92,9 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   String _heard = '';
   final Map<AppPermission, PermissionState> _permissionStates = {};
   AppPermission? _needsFix;
+  AppPermission? _requesting;
+  final List<AppPermission> _queued = [];
+  bool _draining = false;
   bool _finishing = false;
   bool _started = false;
 
@@ -121,17 +124,33 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   String get heard => _heard;
   PermissionState? permissionState(AppPermission p) => _permissionStates[p];
   AppPermission? get needsFix => _needsFix;
+
+  /// The permission being asked right now.
+  AppPermission? get requesting => _requesting;
+
+  /// Being asked now or waiting its turn; its checkbox shows a spinner.
+  bool isPending(AppPermission p) => _requesting == p || _queued.contains(p);
   bool get finishing => _finishing;
 
   /// Whether "Ituloy" is allowed on the current step.
   bool get canProceed => switch (_step) {
     SetupStep.consent => _consentAccepted,
+    SetupStep.permissions => requiredPermissionsGranted,
     SetupStep.done => false,
     _ => true,
   };
 
   /// Setup cannot finish without consent.
   bool get canFinish => _consentAccepted && !_finishing;
+
+  /// Whether the yellow bottom button is enabled. On the permissions step it
+  /// stays gray until every required permission is granted; on the consent
+  /// step it stays tappable so a tap can speak why it cannot go on.
+  bool get forwardEnabled => switch (_step) {
+    SetupStep.done => canFinish,
+    SetupStep.permissions => requiredPermissionsGranted && !_finishing,
+    _ => !_finishing,
+  };
 
   // ---- Navigation ----
 
@@ -145,6 +164,8 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     _heard = '';
     _permissionStates.clear();
     _needsFix = null;
+    _requesting = null;
+    _queued.clear();
     _started = false;
     safeNotify();
   }
@@ -162,6 +183,11 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
       if (_step == SetupStep.consent) {
         await say(
           ReplyTemplates.setupConsentRequired,
+          pattern: FeedbackPattern.error,
+        );
+      } else if (_step == SetupStep.permissions) {
+        await say(
+          ReplyTemplates.setupPermissionsRequired,
           pattern: FeedbackPattern.error,
         );
       }
@@ -312,6 +338,57 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   // ---- Permissions ----
+
+  /// Without these, reminders do not ring and Lai cannot hear the senior,
+  /// so the permissions step cannot be passed until all are granted.
+  static const Set<AppPermission> requiredPermissions = {
+    AppPermission.microphone,
+    AppPermission.notifications,
+    AppPermission.exactAlarms,
+    AppPermission.batteryExemption,
+  };
+
+  /// The order shown on the permissions step: required ones first.
+  static const List<AppPermission> permissionOrder = [
+    AppPermission.microphone,
+    AppPermission.notifications,
+    AppPermission.exactAlarms,
+    AppPermission.batteryExemption,
+    AppPermission.camera,
+    AppPermission.fullScreenAlerts,
+  ];
+
+  static bool isRequired(AppPermission p) => requiredPermissions.contains(p);
+
+  bool isGranted(AppPermission p) =>
+      _permissionStates[p] == PermissionState.granted;
+
+  bool get requiredPermissionsGranted => requiredPermissions.every(isGranted);
+
+  /// A tap on a permission row. Rows can be tapped one after another
+  /// without waiting: Android shows one permission popup at a time, so the
+  /// taps queue and are asked in turn, each spinning until answered. A
+  /// granted one cannot be taken back from inside the app; a blocked one
+  /// can only be changed in the phone's Settings.
+  Future<void> togglePermission(AppPermission p) async {
+    if (isGranted(p) || isPending(p)) return;
+    if (_permissionStates[p] == PermissionState.blocked) {
+      if (!_draining) await openPhoneSettings();
+      return;
+    }
+    _queued.add(p);
+    safeNotify();
+    if (_draining) return;
+    _draining = true;
+    try {
+      while (_queued.isNotEmpty) {
+        await requestPermission(_queued.removeAt(0));
+      }
+    } finally {
+      _draining = false;
+    }
+  }
+
   Future<void> refreshPermissions() async {
     for (final p in AppPermission.values) {
       _permissionStates[p] = await _permissions.status(p);
@@ -323,15 +400,35 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     safeNotify();
   }
 
-  /// Speaks the reason, then asks. If still not granted, explains the fix.
+  /// Speaks the reason and asks at once (the reason keeps playing over the
+  /// popup, so the popup is not held back). If still not granted, explains
+  /// the fix.
   Future<void> requestPermission(AppPermission permission) async {
-    await say(reasonFor(permission));
-    final state = await _permissions.request(permission);
+    _requesting = permission;
+    safeNotify();
+    final PermissionState state;
+    try {
+      unawaited(say(reasonFor(permission)));
+      state = await _permissions.request(permission);
+    } finally {
+      _requesting = null;
+    }
     _permissionStates[permission] = state;
     if (state == PermissionState.granted) {
       _needsFix = null;
       safeNotify();
       unawaited(feedback.vibrate(FeedbackPattern.success));
+    } else if (state == PermissionState.blocked && _queued.isEmpty) {
+      // Android no longer shows the popup for this permission ("Don't
+      // allow" was chosen before), so a tap would do nothing visible. Say
+      // so and open AlalAi's page in Settings; the box updates on return.
+      _needsFix = permission;
+      safeNotify();
+      await say(
+        ReplyTemplates.permissionBlocked,
+        pattern: FeedbackPattern.error,
+      );
+      await openPhoneSettings();
     } else {
       _needsFix = permission;
       safeNotify();

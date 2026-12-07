@@ -20,6 +20,7 @@ import 'package:alalay/repositories/memory_repository.dart';
 import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
 import 'package:alalay/controllers/setup_controller.dart';
+import 'package:alalay/models/app_permission.dart';
 import 'package:alalay/views/screens/setup/setup_screen.dart';
 import 'package:alalay/controllers/setup_task_controller.dart';
 import 'package:alalay/views/screens/setup_task/setup_task_screen.dart';
@@ -200,12 +201,15 @@ void main() {
     await shot(tester, 'LibrarySeeded');
   });
   testWidgets('setup steps', (tester) async {
-    await pumpAlalay(
+    final devices = await pumpAlalay(
       tester,
       database: database,
       settings: const AppSettings(themeMode: _mode),
       size: _size,
     );
+    for (final p in SetupController.requiredPermissions) {
+      devices.permissions.states[p] = PermissionState.granted;
+    }
     await settle(tester);
     final c = tester.element(find.byType(SetupScreen)).read<SetupController>();
     c.setConsent(true);

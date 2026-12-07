@@ -1,4 +1,5 @@
 import 'package:alalay/controllers/setup_controller.dart';
+import 'package:alalay/models/app_permission.dart';
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/utils/reply_templates.dart';
@@ -16,6 +17,12 @@ void main() {
 
   setUp(() async => database = await openTestDatabase());
   tearDown(() => database.close());
+
+  void grantRequired(TestDevices devices) {
+    for (final p in SetupController.requiredPermissions) {
+      devices.permissions.states[p] = PermissionState.granted;
+    }
+  }
 
   SetupController controllerOf(WidgetTester tester) =>
       Provider.of<SetupController>(
@@ -57,11 +64,12 @@ void main() {
 
   testWidgets('every step renders without overflow at the largest text size '
       '(NF-07)', (tester) async {
-    await pumpAlalay(
+    final devices = await pumpAlalay(
       tester,
       database: database,
       settings: const AppSettings(textSize: AppSettings.maxTextSize),
     );
+    grantRequired(devices);
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);
@@ -85,7 +93,12 @@ void main() {
   testWidgets('Simulan is disabled until consent is given (SU-06)', (
     tester,
   ) async {
-    await pumpAlalay(tester, database: database, settings: const AppSettings());
+    final devices = await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(),
+    );
+    grantRequired(devices);
     await settle(tester);
     final c = controllerOf(tester);
     // Walk past consent once with consent, then withdraw it at the end.
@@ -127,9 +140,46 @@ void main() {
     );
   });
 
+  testWidgets('Susunod is gray until the required permission boxes are '
+      'checked (SU-07)', (tester) async {
+    await pumpAlalay(tester, database: database, settings: const AppSettings());
+    await settle(tester);
+    await tester.tap(find.text(StringsFil.ctaContinue));
+    await settle(tester);
+    final c = controllerOf(tester);
+    ElevatedButton susunod() => tester.widget<ElevatedButton>(
+      find.ancestor(
+        of: find.text(StringsFil.ctaNext),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    expect(susunod().onPressed, isNull);
+
+    for (final title in const [
+      StringsFil.permMicrophone,
+      StringsFil.permNotifications,
+      StringsFil.permExactAlarms,
+      StringsFil.permBattery,
+    ]) {
+      final row = find.text(title, skipOffstage: false);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await settle(tester);
+    }
+    expect(c.requiredPermissionsGranted, isTrue);
+    expect(c.isGranted(AppPermission.camera), isFalse);
+    expect(susunod().onPressed, isNotNull);
+  });
+
   testWidgets('the reading check shows three sizes, each applied at once '
       '(SU-02)', (tester) async {
-    await pumpAlalay(tester, database: database, settings: const AppSettings());
+    final devices = await pumpAlalay(
+      tester,
+      database: database,
+      settings: const AppSettings(),
+    );
+    grantRequired(devices);
     await settle(tester);
     final c = controllerOf(tester);
     c.setConsent(true);

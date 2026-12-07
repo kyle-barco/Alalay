@@ -301,7 +301,12 @@ class FakePermissions extends PermissionService {
   final Map<AppPermission, PermissionState> states = {
     for (final p in AppPermission.values) p: PermissionState.denied,
   };
+
+  /// Refused for good: Android no longer shows the popup.
   final Set<AppPermission> refuse = {};
+
+  /// Refused once: asking again may still work.
+  final Set<AppPermission> deny = {};
   final List<AppPermission> requested = [];
   int settingsOpened = 0;
 
@@ -314,6 +319,8 @@ class FakePermissions extends PermissionService {
     requested.add(permission);
     states[permission] = refuse.contains(permission)
         ? PermissionState.blocked
+        : deny.contains(permission)
+        ? PermissionState.denied
         : PermissionState.granted;
     return states[permission]!;
   }

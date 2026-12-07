@@ -118,7 +118,9 @@ abstract final class ReplyTemplates {
       'Mukhang mali po ang numero. Pakisuri po ulit.';
   static const String setupPermissions =
       'Kailangan ko po ng ilang pahintulot para gumana nang maayos. '
-      'Pindutin po ang bawat Payagan.';
+      'Pindutin po ang bawat kahon.';
+  static const String setupPermissionsRequired =
+      'Pakicheck po muna ang mga kailangan bago tayo tumuloy.';
   static const String permissionCamera =
       'Kailangan ko po ang camera para mabasa ang papel, gamot at text.';
   static const String permissionMicrophone =
@@ -138,6 +140,9 @@ abstract final class ReplyTemplates {
   static const String permissionDenied =
       'Hindi pa po ito pinayagan. Pindutin po ang Buksan ang Settings at '
       'payagan ang AlalAi.';
+  static const String permissionBlocked =
+      'Hindi na po lumalabas ang tanong para dito. Bubuksan ko po ang '
+      'Settings; pindutin po ang Permissions at payagan ang AlalAi.';
   static const String setupDone =
       'Tapos na po ang pagsisimula. Pindutin po ang Pumunta sa Home para '
       'magamit ang AlalAi.';

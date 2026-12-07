@@ -172,7 +172,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 ),
                 _BottomBar(
                   forwardLabel: forwardLabelFor(c.step),
-                  forwardEnabled: isDone ? c.canFinish : !c.finishing,
+                  forwardEnabled: c.forwardEnabled,
                   onForward: isDone ? () => _finish(c) : () => _go(c.next),
                 ),
               ],

@@ -164,6 +164,11 @@ abstract final class AlalayTheme {
   static const double rowDisc = 44;
   static const double listenMic = 72;
   static const double homeCardHeight = 168;
+
+  /// The checkbox on a Setup permission row, and its spinner stroke.
+  static const double checkBox = 30;
+  static const double radiusCheck = 8;
+  static const double spinnerStroke = 3;
   static const double homeCardPadding = 18;
 
   /// Padding of a full-width Home action card (large text): a row needs

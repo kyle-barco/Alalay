@@ -531,16 +531,20 @@ abstract final class StringsFil {
       'Ang pagkonekta sa telepono ng kapamilya ay nasa Pamilya sa susunod na '
       'bersyon.';
   static const String setupPermissionsTitle = 'Mga Pahintulot';
-  static const String payagan = 'Payagan';
-  static const String pinayagan = 'Pinayagan na';
-  static const String hindiPinayagan = 'Hindi pa pinayagan';
   static const String buksanSettings = 'Buksan ang Settings';
+  static const String opsyonal = 'Opsyonal';
   static const String permCamera = 'Camera';
   static const String permMicrophone = 'Mikropono';
-  static const String permNotifications = 'Mga abiso (notification)';
-  static const String permExactAlarms = 'Eksaktong oras ng paalala';
-  static const String permFullScreen = 'Paalala sa buong screen';
-  static const String permBattery = 'Huwag patayin ng battery saver';
+  static const String permNotifications = 'Abiso';
+  static const String permExactAlarms = 'Eksaktong oras';
+  static const String permFullScreen = 'Buong screen';
+  static const String permBattery = 'Battery saver';
+  static const String permCameraWhy = 'Para mabasa ang papel at gamot.';
+  static const String permMicrophoneWhy = 'Para marinig ko kayo.';
+  static const String permNotificationsWhy = 'Para sa paalala ng gamot.';
+  static const String permExactAlarmsWhy = 'Para tumunog sa tamang oras.';
+  static const String permFullScreenWhy = 'Para makita agad ang paalala.';
+  static const String permBatteryWhy = 'Para hindi mapatay ang paalala.';
   static const String batteryBrandHelp =
       'Sa ilang telepono (hal. Oppo, Vivo, Xiaomi, Realme, Samsung), buksan '
       'din ang Settings > Battery > AlalAi at piliin ang "Allow background '

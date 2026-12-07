@@ -50,8 +50,16 @@ void main() {
 
   tearDown(() => database.close());
 
+  /// The permissions step cannot be passed until these are granted.
+  void grantRequired() {
+    for (final p in SetupController.requiredPermissions) {
+      permissions.states[p] = PermissionState.granted;
+    }
+  }
+
   Future<void> goTo(SetupStep step) async {
     setup.setConsent(true);
+    grantRequired();
     while (setup.step != step) {
       await setup.next();
     }
@@ -81,6 +89,7 @@ void main() {
     expect(setup.stepCount, 5);
     final numbers = <int>[];
     setup.setConsent(true);
+    grantRequired();
     while (setup.step != SetupStep.done) {
       numbers.add(setup.stepNumber);
       await setup.next();
@@ -109,6 +118,7 @@ void main() {
 
   test('cannot pass consent or finish without accepting', () async {
     await setup.start();
+    grantRequired();
     // Consent is the last numbered step (Terms, step 5 of 5).
     while (setup.step != SetupStep.consent) {
       await setup.next();
@@ -220,16 +230,91 @@ void main() {
       expect(permissions.requested, AppPermission.values);
     });
 
+    test('Susunod stays off until every required permission is granted, '
+        'optional ones do not block', () async {
+      await setup.next(); // permissions, nothing granted yet
+      expect(setup.step, SetupStep.permissions);
+      expect(setup.canProceed, isFalse);
+      expect(setup.forwardEnabled, isFalse);
+
+      await setup.next();
+      expect(setup.step, SetupStep.permissions);
+      expect(tts.last, ReplyTemplates.setupPermissionsRequired);
+
+      for (final p in SetupController.requiredPermissions) {
+        expect(setup.forwardEnabled, isFalse);
+        await setup.togglePermission(p);
+      }
+      expect(setup.isGranted(AppPermission.camera), isFalse);
+      expect(setup.isGranted(AppPermission.fullScreenAlerts), isFalse);
+      expect(setup.forwardEnabled, isTrue);
+      await setup.next();
+      expect(setup.step, SetupStep.reading);
+    });
+
+    test(
+      'the checkbox spins while asking, then stops, even when denied',
+      () async {
+        permissions.refuse.add(AppPermission.microphone);
+        await setup.next();
+        final seen = <AppPermission?>[];
+        setup.addListener(() => seen.add(setup.requesting));
+        await setup.requestPermission(AppPermission.microphone);
+        expect(seen.first, AppPermission.microphone);
+        expect(setup.requesting, isNull);
+        expect(setup.isGranted(AppPermission.microphone), isFalse);
+      },
+    );
+
+    test('rows tapped while another is loading wait their turn', () async {
+      await setup.next();
+      final first = setup.togglePermission(AppPermission.microphone);
+      final second = setup.togglePermission(AppPermission.notifications);
+      final again = setup.togglePermission(AppPermission.notifications);
+      expect(setup.isPending(AppPermission.microphone), isTrue);
+      expect(setup.isPending(AppPermission.notifications), isTrue);
+      await Future.wait([first, second, again]);
+      expect(permissions.requested, [
+        AppPermission.microphone,
+        AppPermission.notifications,
+      ]);
+      expect(setup.isGranted(AppPermission.notifications), isTrue);
+      expect(setup.isPending(AppPermission.notifications), isFalse);
+    });
+
+    test(
+      'tapping a blocked row opens Settings; a granted row does nothing',
+      () async {
+        permissions.refuse.add(AppPermission.notifications);
+        await setup.next();
+        await setup.togglePermission(AppPermission.notifications);
+        expect(
+          setup.permissionState(AppPermission.notifications),
+          PermissionState.blocked,
+        );
+        expect(permissions.settingsOpened, 1);
+        await setup.togglePermission(AppPermission.notifications);
+        expect(permissions.settingsOpened, 2);
+        expect(permissions.requested, [AppPermission.notifications]);
+
+        await setup.togglePermission(AppPermission.camera);
+        final asked = permissions.requested.length;
+        await setup.togglePermission(AppPermission.camera);
+        expect(permissions.requested.length, asked);
+      },
+    );
+
     test('a denied permission explains how to fix it', () async {
-      permissions.refuse.add(AppPermission.exactAlarms);
+      permissions.deny.add(AppPermission.exactAlarms);
       await goTo(SetupStep.permissions);
       await setup.requestPermission(AppPermission.exactAlarms);
       expect(
         setup.permissionState(AppPermission.exactAlarms),
-        PermissionState.blocked,
+        PermissionState.denied,
       );
       expect(setup.needsFix, AppPermission.exactAlarms);
       expect(tts.last, ReplyTemplates.permissionDenied);
+      expect(permissions.settingsOpened, 0);
       await setup.openPhoneSettings();
       expect(permissions.settingsOpened, 1);
 
@@ -237,6 +322,20 @@ void main() {
       await setup.refreshPermissions();
       expect(setup.needsFix, isNull);
     });
+  });
+
+  test('a permission Android no longer asks for opens Settings at once '
+      '(camera after Do not allow)', () async {
+    permissions.refuse.add(AppPermission.camera);
+    await goTo(SetupStep.permissions);
+    await setup.togglePermission(AppPermission.camera);
+    expect(
+      setup.permissionState(AppPermission.camera),
+      PermissionState.blocked,
+    );
+    expect(tts.spoken, contains(ReplyTemplates.permissionBlocked));
+    expect(permissions.settingsOpened, 1);
+    expect(setup.requesting, isNull);
   });
 
   test('finish stores consent date and form version', () async {
