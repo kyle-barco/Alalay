@@ -66,6 +66,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Brand logo + dark theme (match Light and Dark refs) | `brand-dark` | SE-01, NF-05 (theme mode is an ASSUMPTION) | — | **Built, check pending** (fidelity pass for remaining screens open) | [brand-dark/](brand-dark/AI_HANDOFF.md) |
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |
 | Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | **Built, check pending** (phases 1–7) | [sanayin/](sanayin/PRD.md) |
+| Sanayin: scaffolded hints | `sanayin-hints` | SA-06, SA-07 | — | **Built, check pending** | [sanayin-hints/](sanayin-hints/PRD.md) |
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |
 | Researcher screen | `researcher` | RE-01–RE-03 | 5 | Planned | none |
 | Pamilya (family messaging) | `pamilya` | none | — | Deferred: **open question** | none |

@@ -671,4 +671,8 @@ abstract final class StringsFil {
       'Huwag po ibigay ang inyong impormasyon.';
   static const String scamDismiss = 'Huwag basahin';
   static const String scamProceed = 'Basahin pa rin';
+
+  // Sanayin: scaffolded hints on misses.
+  static const String sanayinHintTitle = 'Gabay (Kategorya)';
+  static const String sanayinRevealAnswer = 'Ipakita ang sagot';
 }

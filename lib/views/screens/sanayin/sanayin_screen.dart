@@ -191,6 +191,36 @@ class _SanayinScreenState extends State<SanayinScreen> {
                         ),
                       ),
                     ],
+                    if (asking && c.hasHint) ...[
+                      const SizedBox(height: AlalayTheme.space16),
+                      Semantics(
+                        container: true,
+                        label: '${StringsFil.sanayinHintTitle}: ${c.hintText}',
+                        child: Container(
+                          padding: const EdgeInsets.all(AlalayTheme.space16),
+                          decoration: BoxDecoration(
+                            color: context.colors.card,
+                            borderRadius: BorderRadius.circular(
+                              AlalayTheme.radiusCard,
+                            ),
+                            border: Border.all(color: context.colors.inkMuted),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                StringsFil.sanayinHintTitle,
+                                style: text.labelLarge?.copyWith(
+                                  color: context.colors.inkMuted,
+                                ),
+                              ),
+                              const SizedBox(height: AlalayTheme.space4),
+                              Text(c.hintText!, style: text.titleMedium),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -210,13 +240,21 @@ class _SanayinScreenState extends State<SanayinScreen> {
                   outlined: true,
                   onPressed: c.later,
                 ),
-              ] else if (asking)
+              ] else if (asking) ...[
+                if (c.hasHint) ...[
+                  _Cta(
+                    label: StringsFil.sanayinRevealAnswer,
+                    outlined: true,
+                    onPressed: c.revealAnswer,
+                  ),
+                  gap,
+                ],
                 _Cta(
                   label: StringsFil.hindiKoMaalala,
                   outlined: true,
                   onPressed: c.dontRemember,
-                )
-              else if (done)
+                ),
+              ] else if (done)
                 _Cta(
                   label: StringsFil.backHome,
                   onPressed: () => Navigator.of(context).maybePop(),

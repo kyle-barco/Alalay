@@ -464,6 +464,9 @@ abstract final class ReplyTemplates {
       ? 'Ano po ang naitala ninyong usapan?'
       : 'Ano po ang naitala ninyo tungkol sa $item?';
 
+  static String practiceHintCategory(String category) =>
+      'Subukan po natin ulit. Ito po ay tungkol sa $category.';
+
   static const String scamWarning =
       'Mag-ingat po. May nakita pong posibleng scam sa mensaheng ito. '
       'Huwag po ibigay ang inyong PIN o OTP.';

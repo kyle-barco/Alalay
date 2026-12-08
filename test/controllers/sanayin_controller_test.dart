@@ -134,6 +134,8 @@ void main() {
     await c.start();
     await c.accept();
     await c.answer('Lola');
+    await c.answer('Lola');
+    await c.answer('Lola');
     expect(tts.spoken, contains(ReplyTemplates.practiceWrong('Bantay')));
     // Same question again at the end.
     expect(c.phase, SanayinPhase.asking);
@@ -163,6 +165,8 @@ void main() {
 
       await c.start();
       await c.accept();
+      await c.dontRemember();
+      await c.dontRemember();
       await c.dontRemember();
       expect((await items()).first.box, 1);
       final first = (await practice.allLogs()).first;
@@ -245,5 +249,57 @@ void main() {
       await notifications.pendingIds(),
       contains(NotificationService.practiceDailyId),
     );
+  });
+
+  group('Scaffolded Hints on Misses', () {
+    test('offers category hint up to 2 times before revealing answer', () async {
+      await info('kaibigan', 'si Maria');
+      await c.start();
+      await c.accept();
+
+      // Miss 1 -> hint 1
+      await c.answer('si Pedro');
+      expect(c.phase, SanayinPhase.asking);
+      expect(c.hasHint, isTrue);
+      expect(c.hintText, 'impormasyon tungkol sa inyo');
+      expect(
+        tts.last,
+        ReplyTemplates.practiceHintCategory('impormasyon tungkol sa inyo'),
+      );
+
+      // Miss 2 -> hint 2
+      await c.answer('si Juan');
+      expect(c.phase, SanayinPhase.asking);
+      expect(c.hasHint, isTrue);
+
+      // Miss 3 -> reveals answer and moves on
+      await c.answer('hindi ko alam');
+      expect(tts.spoken, contains(ReplyTemplates.practiceWrong('si Maria')));
+    });
+
+    test('retry after hint can succeed without revealing wrong', () async {
+      await info('kaibigan', 'si Maria');
+      await c.start();
+      await c.accept();
+
+      await c.answer('si Pedro');
+      expect(c.hasHint, isTrue);
+
+      await c.answer('si Maria');
+      expect(c.lastCorrect, isTrue);
+      expect(tts.spoken, contains(ReplyTemplates.practiceCorrect));
+    });
+
+    test('revealAnswer reveals answer immediately after hint', () async {
+      await info('kaibigan', 'si Maria');
+      await c.start();
+      await c.accept();
+
+      await c.answer('si Pedro');
+      expect(c.hasHint, isTrue);
+
+      await c.revealAnswer();
+      expect(tts.spoken, contains(ReplyTemplates.practiceWrong('si Maria')));
+    });
   });
 }
