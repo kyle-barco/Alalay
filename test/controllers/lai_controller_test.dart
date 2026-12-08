@@ -641,4 +641,59 @@ void main() {
       expect(model.questions, isEmpty);
     });
   });
+
+  group('online/offline detection and response guarantee', () {
+    test(
+      'refreshStatus recovers from offline to online without restart',
+      () async {
+        final fakeAi = FakeAiService()..online = false;
+        final lai = createLaiWithAi(fakeAi);
+
+        expect(await lai.refreshStatus(), isFalse);
+        expect(lai.online, isFalse);
+
+        fakeAi.online = true;
+        expect(await lai.refreshStatus(), isTrue);
+        expect(lai.online, isTrue);
+      },
+    );
+
+    test('send displays AI response and clears busy/thinking', () async {
+      final fakeAi = FakeAiService()
+        ..online = true
+        ..nextIntent = const ParsedIntent(
+          intent: IntentType.everydayQuestion,
+          originalText: 'Mainit ba ngayon?',
+          path: IntentPath.ai,
+        )
+        ..nextEverydayReply = 'Opo, mainit po ngayon. Uminom po ng tubig.';
+      final lai = createLaiWithAi(fakeAi);
+
+      await lai.send('Mainit ba ngayon?');
+
+      expect(lai.busy, isFalse);
+      expect(lai.thinking, isFalse);
+      expect(lai.messages.last.kind, LaiMessageKind.reply);
+      expect(
+        lai.messages.last.text,
+        'Opo, mainit po ngayon. Uminom po ng tubig.',
+      );
+    });
+
+    test(
+      'send clears busy/thinking and shows fallback on AI failure',
+      () async {
+        final fakeAi = FakeAiService()
+          ..online = false
+          ..failure = AiFailure.timeout;
+        final lai = createLaiWithAi(fakeAi);
+
+        await lai.send('Ano ang ulam?');
+
+        expect(lai.busy, isFalse);
+        expect(lai.thinking, isFalse);
+        expect(lai.messages.length, greaterThanOrEqualTo(2));
+      },
+    );
+  });
 }
