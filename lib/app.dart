@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'config/theme.dart';
 import 'controllers/assistant_bubble_controller.dart';
+import 'controllers/chat_history_controller.dart';
 import 'controllers/basahin_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/lai_controller.dart';
@@ -305,6 +306,7 @@ class AlalayApp extends StatelessWidget {
             feedback: c.read<FeedbackService>(),
             ai: c.read<AiService>(),
             local: c.read<LocalLlmService>(),
+            documents: c.read<DocumentRules>(),
           ),
         ),
         ChangeNotifierProvider<SanayinController>(
@@ -329,6 +331,16 @@ class AlalayApp extends StatelessWidget {
             clock: c.read<Clock>(),
           ),
         ),
+        // Lai's history screen (lai-sessions).
+        ChangeNotifierProvider<ChatHistoryController>(
+          create: (c) => ChatHistoryController(
+            chat: c.read<ChatRepository>(),
+            lai: c.read<LaiController>(),
+            clock: c.read<Clock>(),
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+          ),
+        ),
         // Lai's floating message follows every controller that speaks
         // outside the chat page. Setup, Setup tasks and Sanayin keep their
         // own caption on the page.
@@ -342,6 +354,7 @@ class AlalayApp extends StatelessWidget {
               c.read<PaalalaController>(),
               c.read<BasahinController>(),
               c.read<PakingganController>(),
+              c.read<ChatHistoryController>(),
             ],
           ),
         ),

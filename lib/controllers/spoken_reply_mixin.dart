@@ -48,6 +48,10 @@ mixin SpokenReplyMixin on ChangeNotifier {
   /// message leaves it alone.
   bool get captionInline => false;
 
+  /// Whether a floating message from this controller is kept in Lai's
+  /// "Abiso" history (the history screen's own replies are not).
+  bool get captionLogged => true;
+
   Future<void> say(
     String text, {
     FeedbackPattern pattern = FeedbackPattern.reply,

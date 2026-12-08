@@ -1,3 +1,4 @@
+import 'package:alalay/models/basahin_start.dart';
 import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/controllers/basahin_controller.dart';
 import 'package:alalay/controllers/paalala_controller.dart';
@@ -493,5 +494,25 @@ void main() {
     await c.start();
     await c.stop();
     expect(camera.isOpen, isFalse);
+  });
+
+  test('for Lai: a gallery pick after a camera photo still opens the '
+      'picker, and neither is read aloud here (lai-photo FR-2)', () async {
+    ocr.queue.add(docOf(['MERALCO', 'P 1,250.00']));
+    await c.start(entry: const BasahinStart.forLai());
+    await c.capture();
+    expect(c.handedOff, isTrue);
+    expect(c.takeHandoff()?.lines.map((l) => l.text), [
+      'MERALCO',
+      'P 1,250.00',
+    ]);
+    await c.stop();
+
+    camera.galleryPath = '/tmp/shot.png';
+    ocr.queue.add(docOf(['Text message mula kay Ana']));
+    await c.start(entry: const BasahinStart.forLai(gallery: true));
+    expect(c.handedOff, isTrue);
+    expect(c.takeHandoff()?.fullText, 'Text message mula kay Ana');
+    expect(tts.spoken, isNot(contains('P 1,250.00')));
   });
 }

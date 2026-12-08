@@ -6,12 +6,14 @@ import '../models/lai_message.dart';
 import '../models/memory.dart';
 import '../models/parsed_intent.dart';
 import '../models/reminder.dart';
+import '../models/scanned_document.dart';
 import '../models/validation_exception.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/family_repository.dart';
 import '../repositories/memory_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/ai/ai_service.dart';
+import '../services/ai/document_answerer.dart';
 import '../services/ai/gemini_client.dart';
 import '../services/ai/local_llm_service.dart';
 import '../services/ai/null_ai_service.dart';
@@ -19,14 +21,17 @@ import '../services/ai/null_local_llm_service.dart';
 import '../services/call_service.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
+import '../services/nlp/document_rules.dart';
 import '../services/nlp/local_questions.dart';
 import '../services/nlp/offline_intent_parser.dart';
 import '../services/nlp/safety_rules.dart';
+import '../services/nlp/scam_detector.dart';
 import '../services/permission_service.dart';
 import '../services/speech_service.dart';
 import '../services/tts_service.dart';
 import '../utils/logger.dart';
 import '../utils/reply_templates.dart';
+import '../utils/strings_fil.dart';
 import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
@@ -65,6 +70,8 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     required this.feedback,
     this.ai = const NullAiService(),
     this.local = const NullLocalLlmService(),
+    this._documents = const DocumentRules(),
+    this._scam = const ScamDetector(),
   }) {
     _ready = _loadHistory();
   }
@@ -89,6 +96,8 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   final SafetyRules _safety;
   final OfflineIntentParser _parser;
   final Clock _clock;
+  final DocumentRules _documents;
+  final ScamDetector _scam;
 
   static final RegExp _yes = RegExp(r'^(oo|opo|sige|yes|tama)(\s+po)?$');
   static final RegExp _no = RegExp(r'^(hindi|hindi po|ayoko|no|wag|huwag)$');
@@ -105,6 +114,23 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   AppScreen? _screenRequest;
   bool _cancelListen = false;
   final List<LaiMessage> _messages = [];
+
+  /// A photo sent with the + button: its text stays in memory only, never
+  /// in the database, and goes with the chat (lai-photo FR-7).
+  ScannedDocument? _doc;
+
+  /// Replies that quote the photo: shown, but not saved or sent as chat
+  /// context.
+  final Set<LaiMessage> _unsaved = Set.identity();
+
+  /// The open chat session: started on the first message of a new chat, or
+  /// chosen from the history. Shared, so two quick messages never start two.
+  Future<int>? _session;
+  int? _sessionId;
+
+  /// When the open chat last moved; a quiet spell of
+  /// [AppConfig.sessionIdle] starts a new chat.
+  DateTime? _lastAt;
 
   /// Set while a turn is answered by the rules because Gemini was wanted
   /// but could not be used; the replies get the "Offline na sagot" tag.
@@ -131,6 +157,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   /// The chat so far, oldest first.
   List<LaiMessage> get messages => List.unmodifiable(_messages);
 
+  /// The open session's id, or null for a new chat not yet saved.
+  int? get sessionId => _sessionId;
+
   /// The memory saved last, for the "Mali" button.
   Memory? get lastMemory => _lastMemory;
   bool get urgent => _urgent;
@@ -141,13 +170,208 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   AppScreen? get screenRequest => _screenRequest;
   bool get hasFamilyPhone => (_familyPhone ?? '').isNotEmpty;
 
+  /// Reopens the newest chat unless it has been quiet too long; then the
+  /// Lai page starts empty and the old chat waits in the history.
   Future<void> _loadHistory() async {
     try {
-      _messages.insertAll(0, await _chat.recent());
+      final last = await _chat.latest();
+      if (last == null || _idleSince(last.lastAt)) return;
+      final messages = await _chat.messages(last.id!);
+      // A chat opened or started meanwhile wins.
+      if (_session != null) return;
+      _useSession(last.id!, last.lastAt);
+      _messages.insertAll(0, messages);
       safeNotify();
     } catch (e, stack) {
       AppLogger.error('Lai history unavailable', e, stack);
     }
+  }
+
+  bool _idleSince(DateTime at) =>
+      _clock.now().difference(at) >= AppConfig.sessionIdle;
+
+  void _useSession(int id, DateTime lastAt) {
+    _session = Future.value(id);
+    _sessionId = id;
+    _lastAt = lastAt;
+  }
+
+  /// Clears the screen for a new chat; the session is made on its first
+  /// message. A question waiting for Oo goes with the old chat.
+  void _resetChat() {
+    _messages.clear();
+    _session = null;
+    _sessionId = null;
+    _lastAt = null;
+    _pending = null;
+    _thinking = false;
+    _doc = null;
+    _unsaved.clear();
+  }
+
+  /// The Lai page was opened: after a quiet spell, show a new empty chat
+  /// (unless Lai is in the middle of something).
+  Future<void> resumeChat() async {
+    await _ready;
+    final last = _lastAt;
+    if (last == null || _busy || _pending != null || !_idleSince(last)) {
+      return;
+    }
+    _resetChat();
+    safeNotify();
+  }
+
+  /// "Bagong usapan": a new, empty chat. Nothing is deleted, so there is
+  /// nothing to confirm; the old chat stays in the history.
+  Future<void> startNewSession() async {
+    await _ready;
+    if (_busy) return;
+    await stopSpeaking();
+    _resetChat();
+    safeNotify();
+  }
+
+  /// Continues a chat chosen from the history.
+  Future<void> openSession(int id) async {
+    await _ready;
+    if (_busy) return;
+    try {
+      final messages = await _chat.messages(id);
+      await stopSpeaking();
+      _resetChat();
+      // Continuing counts as activity, so it does not roll over at once.
+      _useSession(id, _clock.now());
+      _messages.addAll(messages);
+      safeNotify();
+    } catch (e, stack) {
+      AppLogger.error('Lai session not opened', e, stack);
+      await _lai(ReplyTemplates.historyUnavailable);
+    }
+  }
+
+  /// Something Lai said on another screen ("Abiso"): kept in the chat as a
+  /// notice, in the same session and under the same quiet-spell rule.
+  Future<void> addNotice(String text) async {
+    await _ready;
+    await _add(
+      LaiMessage.safe(
+        kind: LaiMessageKind.reply,
+        text: text,
+        at: _clock.now(),
+      ).copyWith(notice: true),
+    );
+  }
+
+  /// The empty chat's greeting: "Magandang umaga, Lola Rosa", or
+  /// "Magandang umaga po" until a name is known.
+  String get greeting {
+    final h = _clock.now().hour;
+    final base = h < 12
+        ? StringsFil.greetMorning
+        : h < 18
+        ? StringsFil.greetAfternoon
+        : StringsFil.greetEvening;
+    final who = _settings.settings.seniorName?.trim() ?? '';
+    return who.isEmpty ? '$base po' : '$base, $who';
+  }
+
+  /// Whether a photo sent with + is open in this chat.
+  bool get hasDocument => _doc != null;
+
+  /// The photo's text, for "Buksan sa Basahin".
+  ScannedDocument? get document => _doc;
+
+  /// A photo read with the + button (lai-photo): a short summary in the
+  /// chat, a scam warning first when it looks like one (BA-11). The text
+  /// is kept in memory only.
+  Future<void> attachDocument(ScannedDocument doc) async {
+    if (_busy || doc.isEmpty) return;
+    _busy = true;
+    _thinking = true;
+    safeNotify();
+    try {
+      await _ready;
+      await stopSpeaking();
+      await _add(
+        LaiMessage.safe(
+          kind: LaiMessageKind.user,
+          text: StringsFil.photoSent,
+          at: _clock.now(),
+        ),
+      );
+      _doc = doc;
+      _pending = null;
+      if (_scam.check(doc).isScam) {
+        await _lai(ReplyTemplates.scamWarning, pattern: FeedbackPattern.error);
+      } else if (_documents.isMedicineLabel(doc)) {
+        await _lai(ReplyTemplates.photoMedicineLabel);
+      } else {
+        final summary = _documents.summarize(doc, now: _clock.now());
+        await _lai(
+          ReplyTemplates.photoSummary(summary.title, summary.content),
+          save: false,
+        );
+      }
+    } catch (e, stack) {
+      AppLogger.error('Lai photo failed', e, stack);
+      await _lai(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+    } finally {
+      _busy = false;
+      _thinking = false;
+      safeNotify();
+    }
+  }
+
+  /// A question about the photo: only the photo's own lines answer it
+  /// (BA-06); a reply that quotes it is not saved. False when the photo
+  /// does not say, and [orSay] is false (nothing is said then).
+  Future<bool> _askDocument(
+    ScannedDocument doc,
+    String question, {
+    bool orSay = true,
+  }) async {
+    final reply = await DocumentAnswerer(
+      ai: ai,
+      rules: _documents,
+      safety: _safety,
+    ).answer(doc, question, now: _clock.now());
+    switch (reply.kind) {
+      case DocumentReplyKind.urgent:
+        await _urgentAlert();
+      case DocumentReplyKind.labelWords:
+        await _lai(ReplyTemplates.readLabel(reply.text!), save: false);
+      case DocumentReplyKind.medicalRefusal:
+        await _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
+      case DocumentReplyKind.quote:
+        await _lai(ReplyTemplates.documentAnswer(reply.text!), save: false);
+      case DocumentReplyKind.notFound:
+        if (!orSay) return false;
+        await _lai(ReplyTemplates.photoNotFound);
+    }
+    return true;
+  }
+
+  /// A session was deleted from the history; if it is the open one, the
+  /// page shows a new chat.
+  void sessionDeleted(int id) {
+    if (_sessionId != id) return;
+    _resetChat();
+    safeNotify();
+  }
+
+  Future<int> _sessionFor(DateTime at) {
+    final open = _session;
+    if (open != null) return open;
+    final started = _chat.startSession(at).then((s) {
+      _sessionId = s.id;
+      return s.id!;
+    });
+    _session = started;
+    started.catchError((Object _) {
+      if (identical(_session, started)) _session = null;
+      return 0;
+    });
+    return started;
   }
 
   /// Checks whether Gemini can be used now, for the header status.
@@ -299,6 +523,12 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         return _urgentAlert();
       case SafetyVerdict.medical:
         _pending = null;
+        // A medicine label in the chat: its own words, no advice (BA-09).
+        final doc = _doc;
+        if (doc != null && _documents.isMedicineLabel(doc)) {
+          await _askDocument(doc, text);
+          return;
+        }
         return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
       case SafetyVerdict.none:
         break;
@@ -361,7 +591,16 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.logMedicine:
         return _proposeSave(intent, now, closeMedicineReminder: true);
       case IntentType.recall:
-        return _recall(intent, now);
+        // With a photo open, "Ano ang ... dito?" may be about it: what was
+        // saved answers first (CH-04), then the photo, then "not found".
+        final doc = _doc;
+        if (doc == null) {
+          await _recall(intent, now);
+          return;
+        }
+        if (await _recall(intent, now, orSay: false)) return;
+        if (await _askDocument(doc, text, orSay: false)) return;
+        return _lai(ReplyTemplates.notFound);
       case IntentType.setReminder:
         return _proposeReminder(intent, now);
       case IntentType.edit:
@@ -369,6 +608,12 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.delete:
         return _proposeDelete(intent);
       case IntentType.everydayQuestion:
+        // With a photo in the chat, a question is about the photo.
+        final doc = _doc;
+        if (doc != null) {
+          await _askDocument(doc, text);
+          return;
+        }
         return _everyday(text, history, failure: failure);
       case IntentType.openScreen:
         final screen = intent.screen;
@@ -385,6 +630,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       case IntentType.urgent:
         return _urgentAlert();
       case IntentType.unknown:
+        final doc = _doc;
+        if (doc != null) {
+          await _askDocument(doc, text);
+          return;
+        }
         // The rules could not tell: an everyday question for the phone's own
         // model, if the senior downloaded it (CH-10).
         final onPhone = await _onPhoneAnswer(text, history);
@@ -471,7 +721,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     final turns = <GeminiTurn>[];
     for (var i = before - 1; i >= 0; i--) {
       final m = _messages[i];
-      if (m.failed || m.kind == LaiMessageKind.ask) continue;
+      if (m.failed || m.kind == LaiMessageKind.ask || _unsaved.contains(m)) {
+        continue;
+      }
       turns.insert(0, GeminiTurn(fromUser: m.isUser, text: m.text));
       if (turns.length >= AppConfig.chatContextTurns * 2) break;
     }
@@ -503,13 +755,26 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   /// Adds a chat entry at once and saves it; a database failure is logged
   /// and the chat carries on in memory.
-  Future<LaiMessage> _add(LaiMessage m) async {
+  Future<LaiMessage> _add(LaiMessage m, {bool save = true}) async {
+    // A quiet spell starts a new chat, unless a question still waits.
+    final last = _lastAt;
+    if (last != null &&
+        _pending == null &&
+        m.at.difference(last) >= AppConfig.sessionIdle) {
+      _resetChat();
+    }
+    _lastAt = m.at;
     _messages.add(m);
-    if (!m.isUser) _thinking = false;
+    if (!m.isUser && !m.notice) _thinking = false;
     if (_messages.length > AppConfig.chatHistoryLimit) _messages.removeAt(0);
     safeNotify();
+    if (!save) {
+      _unsaved.add(m);
+      return m;
+    }
     try {
-      final saved = await _chat.insert(m);
+      final sessionId = await _sessionFor(m.at);
+      final saved = await _chat.insert(m.copyWith(sessionId: sessionId));
       final i = _messages.indexOf(m);
       if (i >= 0) _messages[i] = saved;
       return saved;
@@ -531,23 +796,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
   }
 
-  /// "Bagong usapan": clears the chat after the usual Oo / Hindi.
-  Future<void> askClearChat() async {
-    if (_busy) return;
-    await _ask(ReplyTemplates.confirmClearChat, () async {
-      await _chat.clear();
-      _messages.clear();
-      safeNotify();
-      return ReplyTemplates.chatCleared;
-    });
-  }
-
   /// "Burahin lahat" emptied the database: drop what is still in memory, so
   /// the next person never sees the old chat.
   void forget() {
-    _messages.clear();
+    _resetChat();
     _lastMemory = null;
-    _pending = null;
     safeNotify();
   }
 
@@ -575,6 +828,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     MemoryCategory? savedCategory,
     bool failed = false,
     bool? fallback,
+    bool save = true,
   }) async {
     await _add(
       LaiMessage.safe(
@@ -585,6 +839,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         fallback: fallback ?? _turnFallback,
         failed: failed,
       ),
+      save: save,
     );
     await say(text, pattern: pattern);
   }
@@ -703,7 +958,13 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   // ---- Recall (CH-04, CH-05, CC-04) ----
 
-  Future<void> _recall(ParsedIntent intent, DateTime now) async {
+  /// Says the latest matching memory. False when nothing matches and
+  /// [orSay] is false (nothing is said then).
+  Future<bool> _recall(
+    ParsedIntent intent,
+    DateTime now, {
+    bool orSay = true,
+  }) async {
     Memory? found;
     if (intent.category == MemoryCategory.medicineLog) {
       found = await _memories.latestMedicineLog(
@@ -717,11 +978,14 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
           await _memories.findLatestByText(intent.item!, categories: cats);
     }
     if (found == null) {
+      if (!orSay) return false;
       // Never guess: no match means this fixed sentence.
-      return _lai(ReplyTemplates.notFound);
+      await _lai(ReplyTemplates.notFound);
+      return true;
     }
     _lastMemory = found;
     await _lai(ReplyTemplates.recall(found, now));
+    return true;
   }
 
   // ---- Urgent call buttons (the app never dials by itself) ----

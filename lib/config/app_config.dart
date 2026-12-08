@@ -38,7 +38,7 @@ abstract final class AppConfig {
   /// Turns before the current one sent to Gemini as context.
   static const int chatContextTurns = 3;
 
-  /// Chat messages kept on the phone; older ones are deleted.
+  /// Messages kept in each chat session; older ones are deleted.
   static const int chatHistoryLimit = 100;
 
   /// Where the offline Lai model (a Gemma `.litertlm` file) is downloaded
@@ -62,4 +62,9 @@ abstract final class AppConfig {
   /// shows, and the least time between two hints.
   static const Duration laiHintShow = Duration(seconds: 2);
   static const Duration laiHintCooldown = Duration(seconds: 10);
+
+  /// Lai session history: a quiet spell this long starts a new session, and
+  /// the phone keeps this many sessions of each kind (Usapan, Abiso).
+  static const Duration sessionIdle = Duration(minutes: 30);
+  static const int sessionKeep = 30;
 }

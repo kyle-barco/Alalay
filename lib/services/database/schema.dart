@@ -1,5 +1,7 @@
 import 'package:sqflite_sqlcipher/sqlite_api.dart';
 
+import '../../models/chat_session.dart';
+
 /// Table definitions and migrations for the single AlalAi database.
 ///
 /// The schema version is stored in `PRAGMA user_version` (sqflite does this
@@ -10,7 +12,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 ///
 /// Never edit a migration that has shipped to a respondent's phone.
 abstract final class Schema {
-  static const int version = 8;
+  static const int version = 11;
 
   static const String memories = 'memories';
   static const String medicines = 'medicines';
@@ -23,6 +25,7 @@ abstract final class Schema {
   static const String settings = 'settings';
   static const String aiInteractions = 'ai_interactions';
   static const String chatMessages = 'chat_messages';
+  static const String chatSessions = 'chat_sessions';
 
   /// All tables, children first (safe order for deleting everything).
   static const List<String> allTables = [
@@ -33,6 +36,7 @@ abstract final class Schema {
     medicines,
     aiInteractions,
     chatMessages,
+    chatSessions,
     familyMessages,
     familyLink,
     memories,
@@ -126,6 +130,47 @@ abstract final class Schema {
           "'medicines,family,practice,phoneLock' WHERE setup_done = 1",
         );
       }
+      if (oldVersion < 9) {
+        // Lai session history: the chat so far becomes one Lai session.
+        // Keeps all data.
+        await db.execute(_chatSessionsTable);
+        if (oldVersion >= 7) {
+          // Created above with the column when upgrading from before v7.
+          await db.execute(
+            'ALTER TABLE $chatMessages ADD COLUMN session_id INTEGER',
+          );
+        }
+        await db.execute(_chatSessionIndex);
+        await _moveChatIntoOneSession(db);
+      }
+      if (oldVersion < 10) {
+        // One history: what Lai said on other screens ("Abiso") joins the
+        // chat as notices. Keeps all data.
+        if (oldVersion >= 7) {
+          // Created above with the column when upgrading from before v7.
+          await db.execute(
+            'ALTER TABLE $chatMessages ADD COLUMN notice INTEGER NOT NULL '
+            'DEFAULT 0',
+          );
+        }
+        await db.execute(
+          'UPDATE $chatMessages SET notice = 1 WHERE session_id IN '
+          "(SELECT id FROM $chatSessions WHERE kind = 'assistant')",
+        );
+        await db.execute("UPDATE $chatSessions SET kind = 'lai'");
+      }
+      if (oldVersion < 11 && oldVersion >= 9) {
+        // Pinned and archived chats in the history panel. (From before v9
+        // the table was just created with both columns.)
+        await db.execute(
+          'ALTER TABLE $chatSessions ADD COLUMN pinned INTEGER NOT NULL '
+          'DEFAULT 0',
+        );
+        await db.execute(
+          'ALTER TABLE $chatSessions ADD COLUMN archived INTEGER NOT NULL '
+          'DEFAULT 0',
+        );
+      }
     }
   }
 
@@ -141,8 +186,52 @@ abstract final class Schema {
         at INTEGER NOT NULL,
         saved_category TEXT,
         fallback INTEGER NOT NULL DEFAULT 0,
-        failed INTEGER NOT NULL DEFAULT 0
+        failed INTEGER NOT NULL DEFAULT 0,
+        session_id INTEGER,
+        notice INTEGER NOT NULL DEFAULT 0
       )''';
+
+  static const String _chatSessionsTable =
+      '''
+      CREATE TABLE $chatSessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('lai', 'assistant')),
+        title TEXT,
+        started_at INTEGER NOT NULL,
+        last_at INTEGER NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        archived INTEGER NOT NULL DEFAULT 0
+      )''';
+
+  static const String _chatSessionIndex =
+      'CREATE INDEX idx_chat_messages_session '
+      'ON $chatMessages (session_id, id)';
+
+  /// v9: the one chat kept before sessions becomes a single Lai session,
+  /// titled from its first user message.
+  static Future<void> _moveChatIntoOneSession(Database db) async {
+    final span = (await db.rawQuery(
+      'SELECT MIN(at) AS first, MAX(at) AS last, COUNT(*) AS n '
+      'FROM $chatMessages',
+    )).single;
+    if ((span['n'] as int? ?? 0) == 0) return;
+    final firstUser = await db.query(
+      chatMessages,
+      columns: ['text'],
+      where: "kind = 'user'",
+      orderBy: 'id',
+      limit: 1,
+    );
+    final id = await db.insert(chatSessions, {
+      'kind': 'lai',
+      'title': firstUser.isEmpty
+          ? null
+          : ChatSession.titleFrom(firstUser.single['text'] as String),
+      'started_at': span['first'],
+      'last_at': span['last'],
+    });
+    await db.update(chatMessages, {'session_id': id});
+  }
 
   /// The current (latest) table definitions, used by onCreate and by the
   /// destructive v1 rebuild.
@@ -308,5 +397,7 @@ abstract final class Schema {
       )''');
 
     batch.execute(_chatMessagesTable);
+    batch.execute(_chatSessionsTable);
+    batch.execute(_chatSessionIndex);
   }
 }

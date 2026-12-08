@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/basahin_controller.dart';
+import '../../../models/basahin_start.dart';
 import '../../../models/detected_date.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
@@ -19,7 +20,10 @@ import '../../widgets/alalay_icons.dart';
 /// Basahin: point the camera at printed text, capture, and hear it read
 /// aloud with large highlighted captions. Works without internet.
 class BasahinScreen extends StatefulWidget {
-  const BasahinScreen({super.key});
+  const BasahinScreen({super.key, this.start = const BasahinStart.camera()});
+
+  /// How it opens: the camera, for Lai's + button, or a document to show.
+  final BasahinStart start;
 
   @override
   State<BasahinScreen> createState() => _BasahinScreenState();
@@ -29,6 +33,7 @@ class _BasahinScreenState extends State<BasahinScreen> {
   late final BasahinController _c = context.read<BasahinController>();
   final TextEditingController _question = TextEditingController();
   bool _sheetOpen = false;
+  bool _closing = false;
   bool _dateSheetOpen = false;
 
   /// The offer whose sheet the senior already closed; it is not reopened by
@@ -40,7 +45,7 @@ class _BasahinScreenState extends State<BasahinScreen> {
     super.initState();
     _c.addListener(_onChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _c.start();
+      if (mounted) _c.start(entry: widget.start);
     });
   }
 
@@ -56,6 +61,15 @@ class _BasahinScreenState extends State<BasahinScreen> {
   /// date sheet once the reading is done.
   void _onChange() {
     if (!mounted) return;
+    // For Lai: the photo was read; close and give the text to the chat.
+    if (_c.handedOff && !_closing) {
+      _closing = true;
+      final doc = _c.takeHandoff();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop(doc);
+      });
+      return;
+    }
     if (_c.urgent && !_sheetOpen) {
       _sheetOpen = true;
       UrgentAlertSheet.show(
@@ -386,70 +400,76 @@ class _Recognizing extends StatelessWidget {
           children: [
             const _DarkTopBar(title: StringsFil.binabasa),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AlalayTheme.gutterWide),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(
-                      width: AlalayTheme.iconDisc,
-                      height: AlalayTheme.iconDisc,
-                      child: CircularProgressIndicator(
-                        strokeWidth: AlalayTheme.borderStrong * 2,
-                      ),
-                    ),
-                    const SizedBox(height: AlalayTheme.space24),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        StringsFil.binabasaPo,
-                        style: text.headlineSmall?.copyWith(
-                          color: AlalayTheme.onPrimary,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AlalayTheme.space4),
-                    Text(
-                      StringsFil.sandaliLang,
-                      style: text.bodyMedium?.copyWith(
-                        color: context.colors.onDarkSoft,
-                      ),
-                    ),
-                    const SizedBox(height: AlalayTheme.space20),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AlalayTheme.space16,
-                        vertical: AlalayTheme.space12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.colors.cardDark,
-                        borderRadius: BorderRadius.circular(
-                          AlalayTheme.radiusPill,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AlalayIcon(
-                            AlalayGlyph.wifiOff,
-                            size: 18,
-                            color: context.colors.onDarkSoft,
+              // Centred, and scrolls when large text makes it taller.
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(
+                          width: AlalayTheme.iconDisc,
+                          height: AlalayTheme.iconDisc,
+                          child: CircularProgressIndicator(
+                            strokeWidth: AlalayTheme.borderStrong * 2,
                           ),
-                          const SizedBox(width: AlalayTheme.space8),
-                          Flexible(
-                            child: Text(
-                              StringsFil.offlinePill,
-                              style: text.labelSmall?.copyWith(
-                                color: context.colors.onDarkSoft,
-                              ),
+                        ),
+                        const SizedBox(height: AlalayTheme.space24),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            StringsFil.binabasaPo,
+                            style: text.headlineSmall?.copyWith(
+                              color: AlalayTheme.onPrimary,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: AlalayTheme.space4),
+                        Text(
+                          StringsFil.sandaliLang,
+                          style: text.bodyMedium?.copyWith(
+                            color: context.colors.onDarkSoft,
+                          ),
+                        ),
+                        const SizedBox(height: AlalayTheme.space20),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AlalayTheme.space16,
+                            vertical: AlalayTheme.space12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.colors.cardDark,
+                            borderRadius: BorderRadius.circular(
+                              AlalayTheme.radiusPill,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AlalayIcon(
+                                AlalayGlyph.wifiOff,
+                                size: 18,
+                                color: context.colors.onDarkSoft,
+                              ),
+                              const SizedBox(width: AlalayTheme.space8),
+                              Flexible(
+                                child: Text(
+                                  StringsFil.offlinePill,
+                                  style: text.labelSmall?.copyWith(
+                                    color: context.colors.onDarkSoft,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

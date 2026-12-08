@@ -54,6 +54,7 @@ void main() {
   late ShellController shell;
   late _Speaker library;
   late AssistantBubbleController bubble;
+  late ChatRepository chat;
 
   setUp(() async {
     database = await openTestDatabase();
@@ -75,7 +76,7 @@ void main() {
       memories: memories,
       reminders: reminders,
       family: FamilyRepository(database),
-      chat: ChatRepository(database),
+      chat: chat = ChatRepository(database),
       settings: settings,
       paalala: PaalalaController(
         reminders: reminders,
@@ -204,5 +205,28 @@ void main() {
     speech.queue.add(const SpeechResult(text: 'kumusta ulit'));
     await bubble.laiButtonTapped();
     expect(speech.calls, hasLength(2));
+  });
+
+  test('what another screen says joins Lai chat as an Abiso notice, '
+      'once; Lai own replies are not doubled (FR-5)', () async {
+    await library.say('Wala pa pong naitala.');
+    await library.repeatCaption();
+    // The notice is saved without being awaited; wait for the database.
+    for (
+      var i = 0;
+      i < 100 && !lai.messages.any((m) => m.notice && m.id != null);
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final notices = lai.messages.where((m) => m.notice).toList();
+    expect(notices.map((m) => m.text), ['Wala pa pong naitala.']);
+    expect(lai.sessionId, isNotNull, reason: 'same session as the chat');
+    final stored = await chat.messages(lai.sessionId!);
+    expect(stored.single.notice, isTrue);
+
+    speech.queue.add(const SpeechResult(text: 'kumusta'));
+    await bubble.laiButtonTapped();
+    expect(lai.messages.where((m) => m.notice), hasLength(1));
   });
 }

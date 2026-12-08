@@ -252,30 +252,33 @@ void main() {
   });
 
   group('Scaffolded Hints on Misses', () {
-    test('offers category hint up to 2 times before revealing answer', () async {
-      await info('kaibigan', 'si Maria');
-      await c.start();
-      await c.accept();
+    test(
+      'offers category hint up to 2 times before revealing answer',
+      () async {
+        await info('kaibigan', 'si Maria');
+        await c.start();
+        await c.accept();
 
-      // Miss 1 -> hint 1
-      await c.answer('si Pedro');
-      expect(c.phase, SanayinPhase.asking);
-      expect(c.hasHint, isTrue);
-      expect(c.hintText, 'impormasyon tungkol sa inyo');
-      expect(
-        tts.last,
-        ReplyTemplates.practiceHintCategory('impormasyon tungkol sa inyo'),
-      );
+        // Miss 1 -> hint 1
+        await c.answer('si Pedro');
+        expect(c.phase, SanayinPhase.asking);
+        expect(c.hasHint, isTrue);
+        expect(c.hintText, 'impormasyon tungkol sa inyo');
+        expect(
+          tts.last,
+          ReplyTemplates.practiceHintCategory('impormasyon tungkol sa inyo'),
+        );
 
-      // Miss 2 -> hint 2
-      await c.answer('si Juan');
-      expect(c.phase, SanayinPhase.asking);
-      expect(c.hasHint, isTrue);
+        // Miss 2 -> hint 2
+        await c.answer('si Juan');
+        expect(c.phase, SanayinPhase.asking);
+        expect(c.hasHint, isTrue);
 
-      // Miss 3 -> reveals answer and moves on
-      await c.answer('hindi ko alam');
-      expect(tts.spoken, contains(ReplyTemplates.practiceWrong('si Maria')));
-    });
+        // Miss 3 -> reveals answer and moves on
+        await c.answer('hindi ko alam');
+        expect(tts.spoken, contains(ReplyTemplates.practiceWrong('si Maria')));
+      },
+    );
 
     test('retry after hint can succeed without revealing wrong', () async {
       await info('kaibigan', 'si Maria');

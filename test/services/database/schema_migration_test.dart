@@ -186,6 +186,7 @@ void main() {
             'pitch': 1.0,
             'setup_done': 0,
           });
+          await db.execute(_v8ChatMessages);
         },
       ),
     );
@@ -196,7 +197,7 @@ void main() {
       options: OpenDatabaseOptions(
         version: Schema.version,
         onUpgrade: (db, oldVersion, newVersion) async {
-          // Only the v8 step applies to this hand-made v7 table.
+          // Only the v8 and v9 steps apply to these hand-made v7 tables.
           await Schema.onUpgrade(db, 7, newVersion);
         },
       ),
@@ -206,4 +207,133 @@ void main() {
     expect(row['setup_tasks_done'], '');
     expect(AppSettings.fromMap(row).setupTasksDone, isEmpty);
   });
+
+  Future<Database> openV8WithChat(
+    String path,
+    List<Map<String, Object?>> rows,
+  ) async {
+    final v8 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: (db, _) async {
+          await db.execute(_v8ChatMessages);
+          for (final r in rows) {
+            await db.insert('chat_messages', r);
+          }
+        },
+      ),
+    );
+    await v8.close();
+    return databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onUpgrade: (db, oldVersion, newVersion) =>
+            Schema.onUpgrade(db, 8, newVersion),
+      ),
+    );
+  }
+
+  test('v8 chat becomes one Lai session titled from its first user message '
+      '(lai-sessions)', () async {
+    final v9 = await openV8WithChat(p.join(dir.path, 'alalay_v8.db'), [
+      {'kind': 'reply', 'text': 'Magandang araw po.', 'at': 1000},
+      {'kind': 'user', 'text': 'Nasaan ang susi ko?', 'at': 2000},
+      {'kind': 'reply', 'text': 'Nasa mesa po.', 'at': 3000},
+    ]);
+    addTearDown(v9.close);
+    final session = (await v9.query('chat_sessions')).single;
+    expect(session['kind'], 'lai');
+    expect(session['title'], 'Nasaan ang susi ko?');
+    expect(session['started_at'], 1000);
+    expect(session['last_at'], 3000);
+    final messages = await v9.query('chat_messages');
+    expect(messages, hasLength(3));
+    expect(messages.every((m) => m['session_id'] == session['id']), isTrue);
+  });
+
+  test('v9 Abiso sessions join the chat history as notices (v10)', () async {
+    final path = p.join(dir.path, 'alalay_v9.db');
+    final v9 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 9,
+        onCreate: (db, _) async {
+          await db.execute(_v8ChatMessages);
+          await db.execute(
+            'ALTER TABLE chat_messages ADD COLUMN session_id INTEGER',
+          );
+          await db.execute('''
+            CREATE TABLE chat_sessions (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              kind TEXT NOT NULL CHECK (kind IN ('lai', 'assistant')),
+              title TEXT, started_at INTEGER NOT NULL,
+              last_at INTEGER NOT NULL)''');
+          await db.insert('chat_sessions', {
+            'id': 1,
+            'kind': 'lai',
+            'title': 'Nasaan ang susi ko?',
+            'started_at': 1000,
+            'last_at': 2000,
+          });
+          await db.insert('chat_sessions', {
+            'id': 2,
+            'kind': 'assistant',
+            'started_at': 3000,
+            'last_at': 3000,
+          });
+          await db.insert('chat_messages', {
+            'kind': 'user',
+            'text': 'Nasaan ang susi ko?',
+            'at': 1000,
+            'session_id': 1,
+          });
+          await db.insert('chat_messages', {
+            'kind': 'reply',
+            'text': 'May paalala po kayo.',
+            'at': 3000,
+            'session_id': 2,
+          });
+        },
+      ),
+    );
+    await v9.close();
+    final v10 = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onUpgrade: (db, oldVersion, newVersion) =>
+            Schema.onUpgrade(db, 9, newVersion),
+      ),
+    );
+    addTearDown(v10.close);
+    final kinds = (await v10.query('chat_sessions')).map((r) => r['kind']);
+    expect(kinds, ['lai', 'lai']);
+    final messages = await v10.query('chat_messages', orderBy: 'id');
+    expect(messages.map((m) => m['notice']), [0, 1]);
+    // v11: every chat starts unpinned and not archived.
+    final flags = await v10.query(
+      'chat_sessions',
+      columns: ['pinned', 'archived'],
+    );
+    expect(flags.map((r) => [r['pinned'], r['archived']]), [
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
+  test('an empty v8 chat gets no session', () async {
+    final v9 = await openV8WithChat(p.join(dir.path, 'alalay_v8e.db'), []);
+    addTearDown(v9.close);
+    expect(await v9.query('chat_sessions'), isEmpty);
+  });
 }
+
+/// chat_messages as v7 and v8 created it (no session_id).
+const String _v8ChatMessages = '''
+  CREATE TABLE chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL,
+    saved_category TEXT, fallback INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0)''';

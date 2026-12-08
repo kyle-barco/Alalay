@@ -316,7 +316,6 @@ abstract final class StringsFil {
   static const String settingsPractice = 'Oras ng pagsasanay';
   static const String settingsFamilyPhone = 'Numero ng kapamilya';
   static const String settingsPrivacy = 'Kasunduan at Privacy';
-  static const String settingsTitle = 'Settings';
   static const String settingsHeading = 'Mga setting';
   static const String settingsAll = 'Lahat ng setting';
   static const String settingsVoiceName = 'Boses ni Lai';
@@ -585,6 +584,50 @@ abstract final class StringsFil {
   static const String laiThinking = 'Nag-iisip po si Lai';
   static const String typeMessageHint = 'Mag-type dito';
   static const String bagongUsapan = 'Bagong usapan';
+
+  // ---- Lai history (lai-sessions) ----
+  static const String laiHistory = 'Mga usapan';
+  static const String kamakailan = 'Kamakailan';
+  static const String nakaPin = 'Naka-pin';
+  static const String nakaArchive = 'Naka-archive';
+  static const String iPin = 'I-pin';
+  static const String alisinSaPin = 'Alisin sa pin';
+  static const String palitanAngPangalan = 'Palitan ang pangalan';
+  static const String iArchive = 'I-archive';
+  static const String ibalik = 'Ibalik';
+  static const String bagongPangalan = 'Bagong pangalan';
+
+  /// "Naka-archive (3)", the folded section at the bottom of the panel.
+  static String archivedCount(int n) => '$nakaArchive ($n)';
+  static const String abiso = 'Abiso';
+  static const String moreActions = 'Iba pang gagawin';
+
+  /// The senior's chat entry for a photo sent to Lai (its text is not kept).
+  static const String photoSent = 'Nagpadala ng larawan';
+  static const String takePhoto = 'Kumuha ng litrato';
+  static const String pickPhoto = 'Pumili ng larawan';
+  static const String openInBasahin = 'Buksan sa Basahin';
+
+  // The empty Lai chat: a greeting and things to try.
+  static const String laiTryLabel = 'Maaari ninyong subukan';
+  static const String suggestFind = 'Nasaan ang salamin ko?';
+  static const String suggestToday = 'Ano ang mga paalala ko ngayon?';
+  static const String suggestRemember = 'Ipatanda ang isang bagay';
+  static const String rememberStart = 'Tandaan mo, ';
+  static const String suggestRead = 'Basahin ang isang papel';
+  static const String attachPhoto = 'Magpadala ng larawan';
+  static const String emptyUsapan = 'Wala pa pong nakaraang usapan.';
+  static const String historyFailed =
+      'Hindi mabuksan ang mga nakaraang usapan ngayon.';
+  static const String openNow = 'Bukas ngayon';
+  static const String burahinUsapan = 'Burahin ang usapan';
+
+  /// "Ngayon, 8:15 AM", "Kahapon, 3:00 PM" or "Nob 21, 9:00 AM".
+  static String dayTime(DateTime t, DateTime now) =>
+      '${dayLabel(t, now)}, ${clockLabel(t)}';
+
+  /// "12 mensahe" under a history row.
+  static String messageCount(int n) => '$n mensahe';
   static const String laiGuardNote =
       'Hindi ako nagbibigay ng diagnosis o payo sa gamot.';
   static const String taposNa = 'Tapos na';

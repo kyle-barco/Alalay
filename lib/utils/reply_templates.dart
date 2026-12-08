@@ -220,9 +220,22 @@ abstract final class ReplyTemplates {
       'Pakisabi po sa gumawa ng app.';
   static const String aiBusy =
       'Marami po ang nagtatanong ngayon. Pindutin po ang Subukan ulit mamaya.';
-  static const String confirmClearChat =
-      'Buburahin ko po ang buong usapan natin. Tama po ba?';
-  static const String chatCleared = 'Nabura ko na po ang usapan.';
+  // ---- Lai history (lai-sessions) ----
+  static const String confirmDeleteSession =
+      'Buburahin ko po ang usapang ito. Tama po ba?';
+  static const String sessionDeleted = 'Nabura ko na po ang usapan.';
+  static const String sessionKept = 'Sige po, hindi ko buburahin.';
+  static const String sessionPinned = 'Naka-pin na po ang usapan.';
+  static const String sessionUnpinned = 'Inalis ko na po ito sa pin.';
+  static const String sessionArchived = 'Naka-archive na po ang usapan.';
+  static const String sessionUnarchived = 'Ibinalik ko na po ang usapan.';
+  static const String sessionRenamed = 'Napalitan ko na po ang pangalan.';
+  static const String sessionChangeFailed =
+      'Hindi ko po ito nabago. Subukan po ulit.';
+  static const String historyUnavailable =
+      'Hindi ko po mabuksan ang mga lumang usapan ngayon.';
+  static const String sessionDeleteFailed =
+      'Hindi ko po nabura ang usapan. Pakisubukan po ulit.';
 
   // ---- Lai answers from the phone (online or offline) ----
   static String localTime(DateTime now) => 'Ngayon po ay ${clockPhrase(now)}.';
@@ -466,6 +479,27 @@ abstract final class ReplyTemplates {
 
   static String practiceHintCategory(String category) =>
       'Subukan po natin ulit. Ito po ay tungkol sa $category.';
+
+  // ---- Lai: a photo from the + button (lai-photo) ----
+
+  /// "Nabasa ko po ang larawan: MERALCO. Total Amount Due P 1,250.00.
+  /// Itanong po ninyo ..."
+  static String photoSummary(String title, String content) {
+    String clean(String t) => t.trim().replaceAll(RegExp(r'[.;:,\s]+$'), '');
+    final head = clean(title);
+    final body = clean(content);
+    final read = body.isEmpty || body == head ? head : '$head. $body';
+    return 'Nabasa ko po ang larawan: $read. '
+        'Itanong po ninyo kung may gusto kayong malaman tungkol dito.';
+  }
+
+  static const String photoMedicineLabel =
+      'Mukhang label po ito ng gamot. Pindutin po ang Buksan sa Basahin para '
+      'mabasa ang buong nakasulat. Para sa tamang pag-inom, tanungin po ang '
+      'inyong doktor o parmasyutiko.';
+  static const String photoNotFound =
+      'Hindi ko po makita iyan sa larawan. Pindutin po ang Buksan sa Basahin '
+      'para mabasa ang buong nakasulat.';
 
   static const String scamWarning =
       'Mag-ingat po. May nakita pong posibleng scam sa mensaheng ito. '

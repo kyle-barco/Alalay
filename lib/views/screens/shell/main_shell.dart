@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -97,7 +99,9 @@ class _MainShellState extends State<MainShell>
       case AppTab.profile:
         context.read<ProfileController>().load();
       case AppTab.lai:
-        context.read<LaiController>().refreshStatus();
+        context.read<LaiController>()
+          ..resumeChat()
+          ..refreshStatus();
       case AppTab.features:
         break;
     }
@@ -399,16 +403,33 @@ class _TabBar extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
+                            // Grows with the pull: clearly lifted.
                             boxShadow: [
-                              if (pull.value > 0)
+                              if (pull.value > 0) ...[
                                 BoxShadow(
-                                  color: context.colors.shadow,
-                                  blurRadius: AlalayTheme.pullShadowBlur,
+                                  color: AlalayTheme.scrim.withValues(
+                                    alpha:
+                                        AlalayTheme.fabLiftAlpha *
+                                        math.min(1, pull.value * 4),
+                                  ),
+                                  blurRadius: AlalayTheme.fabLiftBlur,
+                                  spreadRadius: AlalayTheme.fabLiftSpread,
                                   offset: const Offset(
                                     0,
-                                    AlalayTheme.pullShadowLift,
+                                    AlalayTheme.fabLiftDrop,
                                   ),
                                 ),
+                                BoxShadow(
+                                  color: AlalayTheme.scrim.withValues(
+                                    alpha: AlalayTheme.fabLiftTightAlpha,
+                                  ),
+                                  blurRadius: AlalayTheme.fabLiftTightBlur,
+                                  offset: const Offset(
+                                    0,
+                                    AlalayTheme.fabLiftTightDrop,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           child: child,

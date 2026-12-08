@@ -93,10 +93,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(
-            title: StringsFil.settingsTitle,
-            heading: StringsFil.settingsHeading,
-          ),
+          // One title in the top row; a second, larger heading repeated it.
+          const PageHeader(title: StringsFil.settingsHeading),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(

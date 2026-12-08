@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:camera/camera.dart' show CameraController;
 import 'package:flutter/foundation.dart';
 
+import '../models/basahin_start.dart';
 import '../models/detected_date.dart';
 import '../models/memory.dart';
 import '../models/reminder.dart';
@@ -12,6 +13,7 @@ import '../repositories/family_repository.dart';
 import '../repositories/memory_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/ai/ai_service.dart';
+import '../services/ai/document_answerer.dart';
 import '../services/ai/null_ai_service.dart';
 import '../services/call_service.dart';
 import '../services/camera_guidance.dart';
@@ -124,6 +126,13 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   /// The camera view shows its own spoken hint over the preview.
   @override
   bool get captionInline => _phase != BasahinPhase.showing;
+
+  /// What Basahin says is mostly the document itself (its lines, amounts,
+  /// answers), so none of it is kept in Lai's chat as an Abiso notice:
+  /// document text is never stored or sent as chat context (NF-09).
+  @override
+  bool get captionLogged => false;
+
   bool get cameraReady => _cameraReady;
   bool get cameraFailed => _cameraFailed;
   CameraController? get cameraController => _camera.controller;
@@ -170,10 +179,15 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
 
   // ---- Camera ----
 
-  /// Opens the camera and starts spoken guidance.
-  Future<void> start() async {
+  /// Opens the camera and starts spoken guidance; for Lai's + button, the
+  /// camera or the gallery hands the text back instead ([entry]); a
+  /// document Lai already read is shown at once.
+  Future<void> start({BasahinStart entry = const BasahinStart.camera()}) async {
     if (_active) return;
     _active = true;
+    _entry = entry;
+    _handoff = null;
+    _handedOff = false;
     _document = null;
     _dateOffers.clear();
     _lastSaved = null;
@@ -184,8 +198,41 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     _heard = '';
     _progressSub ??= tts.progress.listen(_onProgress);
     _familyPhone = (await _family.load()).familyPhone;
-    await _openCamera();
-    await say(ReplyTemplates.basahinIntro);
+    // A photo handed to Lai last time left the phase at "recognizing".
+    _phase = BasahinPhase.aiming;
+    switch (entry.mode) {
+      case BasahinStartMode.show:
+        await showDocument(entry.document!);
+      case BasahinStartMode.laiGallery:
+        await pickFromGallery();
+      case BasahinStartMode.camera:
+      case BasahinStartMode.laiCamera:
+        await _openCamera();
+        await say(ReplyTemplates.basahinIntro);
+    }
+  }
+
+  // ---- Lai's + button ----
+
+  BasahinStart _entry = const BasahinStart.camera();
+  ScannedDocument? _handoff;
+  bool _handedOff = false;
+
+  /// For Lai: the photo was read (or the picker closed); the screen closes
+  /// and gives [takeHandoff] back to the chat.
+  bool get handedOff => _handedOff;
+
+  /// The document read for Lai, once; null if nothing was read.
+  ScannedDocument? takeHandoff() {
+    final doc = _handoff;
+    _handoff = null;
+    return doc;
+  }
+
+  void _handOff(ScannedDocument? doc) {
+    _handoff = doc;
+    _handedOff = true;
+    safeNotify();
   }
 
   Future<void> _openCamera() async {
@@ -257,6 +304,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     await _camera.stopGuidance();
     final path = await _camera.pickScreenshot();
     if (path == null) {
+      if (_entry.mode == BasahinStartMode.laiGallery) return _handOff(null);
       if (_cameraReady) await _camera.startGuidance(onFrame);
       return;
     }
@@ -281,9 +329,13 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
         doc == null ? ReplyTemplates.ocrFailed : ReplyTemplates.noTextFound,
         pattern: FeedbackPattern.error,
       );
+      // From the gallery there is no camera to try again with.
+      if (_entry.mode == BasahinStartMode.laiGallery) return _handOff(null);
       if (_cameraReady) await _camera.startGuidance(onFrame);
       return;
     }
+    // For Lai: the chat summarises it; nothing is read aloud here.
+    if (_entry.forLai) return _handOff(doc);
     await showDocument(doc);
   }
 
@@ -582,59 +634,26 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     final doc = _document;
     if (doc == null || question.trim().isEmpty) return;
     await tigil();
-    switch (_safety.check(question)) {
-      case SafetyVerdict.urgent:
+    final reply = await DocumentAnswerer(
+      ai: ai,
+      rules: _rules,
+      safety: _safety,
+    ).answer(doc, question, now: _clock.now());
+    switch (reply.kind) {
+      case DocumentReplyKind.urgent:
         _urgent = true;
         safeNotify();
         await say(ReplyTemplates.urgent, pattern: FeedbackPattern.urgent);
-        return;
-      case SafetyVerdict.medical:
-        if (_isMedicineLabel) {
-          await say(ReplyTemplates.readLabel(_labelLines(doc)));
-        } else {
-          await say(ReplyTemplates.medicalRefusal);
-        }
-        return;
-      case SafetyVerdict.none:
-        break;
+      case DocumentReplyKind.labelWords:
+        await say(ReplyTemplates.readLabel(reply.text!));
+      case DocumentReplyKind.medicalRefusal:
+        await say(ReplyTemplates.medicalRefusal);
+      case DocumentReplyKind.quote:
+        await say(ReplyTemplates.documentAnswer(reply.text!));
+      case DocumentReplyKind.notFound:
+        await say(ReplyTemplates.askNotFoundOffline);
+        await readAloud();
     }
-    final answer = _rules.answerOffline(question, doc, now: _clock.now());
-    if (answer != null) {
-      await say(ReplyTemplates.documentAnswer(answer.quotedLine));
-      return;
-    }
-
-    // BA-06: online AI fallback. The AI adapter hides names and obeys the
-    // online-AI switch; the quote must still come from the document.
-    try {
-      final fullOcr = doc.lines.map((l) => l.text).join('\n');
-      final aiAnswer = await ai.answerDocumentQuestion(fullOcr, question);
-      final quoted = aiAnswer?.quotedLine?.trim();
-      if (aiAnswer != null &&
-          aiAnswer.found &&
-          quoted != null &&
-          _rules.quotesDocument(quoted, doc)) {
-        await say(ReplyTemplates.documentAnswer(quoted));
-        return;
-      }
-    } catch (_) {
-      // Fall back to offline flow on error
-    }
-
-    await say(ReplyTemplates.askNotFoundOffline);
-    await readAloud();
-  }
-
-  /// The label lines about taking the medicine, word for word, or the whole
-  /// label when none stand out.
-  static String _labelLines(ScannedDocument doc) {
-    final usage = RegExp(
-      r'\b(take|inumin|dosage|dose|tablet|capsule|tableta|kapsula|mg|ml|'
-      r'times|beses|daily|araw-araw|direction|paraan)\b',
-      caseSensitive: false,
-    );
-    final picked = doc.lines.map((l) => l.text).where(usage.hasMatch).toList();
-    return (picked.isEmpty ? doc.lines.map((l) => l.text) : picked).join('. ');
   }
 
   // ---- Urgent call buttons (the app never dials by itself) ----
@@ -657,6 +676,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   /// Releases the camera when the screen closes.
   Future<void> stop() async {
     _active = false;
+    _entry = const BasahinStart.camera();
     _stopRequested = true;
     await _progressSub?.cancel();
     _progressSub = null;

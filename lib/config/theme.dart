@@ -191,9 +191,50 @@ abstract final class AlalayTheme {
   static const double pullShadowBlur = 18;
   static const double pullShadowLift = 4;
 
+  /// The Lai button lifted off the bar while dragged: a wide soft shadow
+  /// and a tight one under it, so it reads as raised over any tab.
+  static const double fabLiftBlur = 30;
+  static const double fabLiftDrop = 12;
+  static const double fabLiftSpread = 2;
+  static const double fabLiftAlpha = 0.55;
+  static const double fabLiftTightBlur = 8;
+  static const double fabLiftTightDrop = 4;
+  static const double fabLiftTightAlpha = 0.35;
+
   /// How dark the tab behind gets (share of black) when the chat page is
   /// pulled all the way up; it darkens gradually with the pull.
   static const double pullDim = 0.5;
+
+  /// Lai's history panel (from ☰): share of the screen width, its widest,
+  /// and the rounded highlight of a row.
+  static const double historyPanelShare = 0.86;
+  static const double historyPanelMax = 380;
+  static const double radiusRow = 14;
+
+  /// The history panel's ⋯ menu: its narrowest, and the "+" disc beside
+  /// "Bagong usapan".
+  static const double menuMinWidth = 232;
+  static const double panelActionDisc = 32;
+  static const double panelActionGlyph = 20;
+
+  /// The history icon beside "Mga usapan" on the dark header band (dark in
+  /// both themes): larger than a disc glyph, in a quiet mid gray.
+  static const double historyGlyph = 40;
+  static const Color historyIcon = Color(0xFF8E9196);
+
+  /// The Lai chat input box and the stroke of the dots in a "more" icon.
+  static const double radiusInput = 24;
+
+  /// Lai's chat input, slim like a messaging app: the box height (also
+  /// the + and send tap squares), and the send icon's bolder line.
+  static const double inputBoxHeight = 52;
+  static const double inputGlyph = 24;
+  static const double sendStroke = 2.2;
+  static const double cursorWidth = 2;
+  static const double moreStroke = 3;
+
+  /// The send icon while it cannot send (empty box, Lai answering).
+  static const double sendDimAlpha = 0.35;
 
   /// The listening card: width share and tallest share of the screen.
   static const double listeningWidth = 0.84;

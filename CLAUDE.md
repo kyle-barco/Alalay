@@ -181,12 +181,13 @@ Named routes, no GoRouter. All routes defined in `AppRoutes` (`lib/routes/app_ro
 /setup      → SetupScreen   (first launch, setupDone=false; 5 numbered steps: permissions, text size, voice, downloads, consent)
 /setup-task → SetupTaskScreen (SetupTask argument; opened from the Home "Ihanda ang AlalAi" card: medicines, family, practice time, phone lock)
 /           → MainShell     (5-tab IndexedStack)
-/basahin    → BasahinScreen
+/basahin    → BasahinScreen (optional BasahinStart argument: Lai's + button opens it for a photo and gets the ScannedDocument back; "Buksan sa Basahin" shows a document)
 /paalala    → PaalalaScreen (optional int reminder-id route argument; used by notification taps)
 /sanayin    → SanayinScreen
 /pamilya    → PamilyaScreen (saved contact + urgent-alert switch; no pairing yet)
 /settings   → SettingsScreen (opened from Profile)
 /kasaysayan → KasaysayanScreen (reminder history; opened from the Paalala list)
+/lai-history → LaiHistoryRoute (side panel of Lai's chats; circle reveal from ☰ on the Lai page, which passes the ☰ centre as an Offset argument)
 /memory-edit → MemoryEditScreen (Memory argument; opened from a Library row)
 /researcher → ComingSoonScreen (Sprint 2)
 ```
@@ -197,9 +198,9 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v8 (11 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v11 (12 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`, v9 adds `chat_sessions` and `chat_messages.session_id`, v10 adds `chat_messages.notice` and merges Abiso into the Lai chats, v11 adds `chat_sessions.pinned` and `archived`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
 
-Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat, newest 100, doses blanked).
+Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat; `notice` = 1 for what Lai said on another screen, shown with an Abiso tag; newest 100 per session, doses blanked), `chat_sessions` (Lai history: newest 30 unpinned kept, pinned never pruned; renamed, pinned or archived from the panel's ⋯ menu).
 
 Rules:
 - Dates stored as `INTEGER` (milliseconds epoch). Booleans as `0`/`1`. Use `DbCodec`.

@@ -1,6 +1,7 @@
 import 'package:alalay/controllers/lai_controller.dart';
 import 'package:alalay/controllers/paalala_controller.dart';
 import 'package:alalay/controllers/settings_controller.dart';
+import 'package:alalay/models/document_answer.dart';
 import 'package:alalay/models/memory.dart';
 import 'package:alalay/models/parsed_intent.dart';
 import 'package:alalay/models/reminder.dart';
@@ -21,6 +22,7 @@ import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
 import 'package:alalay/services/speech_service.dart';
 import 'package:alalay/utils/reply_templates.dart';
+import 'package:alalay/utils/strings_fil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -41,6 +43,12 @@ void main() {
   late FakePermissions cPermissions;
   late FakeFeedback cFeedback;
   final clock = FixedClock(DateTime(2026, 11, 23, 10));
+
+  /// The newest Lai session on disk, oldest message first.
+  Future<List<LaiMessage>> stored() async {
+    final s = await chat.latest();
+    return s == null ? [] : chat.messages(s.id!, limit: 1000);
+  }
 
   setUp(() async {
     database = await openTestDatabase();
@@ -270,7 +278,7 @@ void main() {
       await c.handle('Nasaan ang susi ko?');
     }
     expect(c.messages, hasLength(100));
-    expect(await chat.recent(limit: 500), hasLength(100));
+    expect(await stored(), hasLength(100));
   });
 
   LaiController createLaiWithAi(FakeAiService fakeAi) {
@@ -542,19 +550,81 @@ void main() {
       ]);
     });
 
-    test('Bagong usapan clears the chat only after Oo', () async {
+    test('Bagong usapan starts an empty chat and keeps the old one in the '
+        'history (FR-1)', () async {
       await c.handle('Nasaan ang susi ko?');
-      await c.askClearChat();
-      expect(await chat.recent(), isNotEmpty);
-      await c.confirm();
-      expect(c.messages.single.text, ReplyTemplates.chatCleared);
-      expect(await chat.recent(), hasLength(1));
+      final old = c.sessionId;
+      expect(old, isNotNull);
+      await c.startNewSession();
+      expect(c.messages, isEmpty);
+      expect(c.sessionId, isNull);
+      await c.handle('Salamat po');
+      expect(c.sessionId, isNot(old));
+      final sessions = await chat.sessions();
+      expect(sessions.map((s) => s.title), [
+        'Salamat po',
+        'Nasaan ang susi ko?',
+      ]);
+    });
+
+    test('a quiet spell of 30 minutes starts a new chat; less joins the '
+        'open one (FR-2)', () async {
+      await c.handle('Nasaan ang susi ko?');
+      final first = c.sessionId;
+      clock.advance(const Duration(minutes: 29));
+      await c.handle('Salamat po');
+      expect(c.sessionId, first);
+      clock.advance(const Duration(minutes: 30));
+      await c.resumeChat();
+      expect(c.messages, isEmpty, reason: 'the Lai page opens empty');
+      await c.handle('Salamat po ulit');
+      expect(c.sessionId, isNot(first));
+      expect(c.messages.first.text, 'Salamat po ulit');
+    });
+
+    test('a restart after a quiet spell opens an empty chat', () async {
+      await c.handle('Nasaan ang susi ko?');
+      clock.advance(const Duration(minutes: 31));
+      final restarted = createLaiWithAi(FakeAiService()..online = false);
+      await restarted.resumeChat();
+      expect(restarted.messages, isEmpty);
+    });
+
+    test('an old chat opened from the history continues, and Gemini only '
+        'hears its turns (FR-4)', () async {
+      await c.handle('Nasaan ang susi ko?');
+      final old = c.sessionId!;
+      await c.startNewSession();
+      await c.handle('Salamat po');
+
+      final ai = FakeAiService()
+        ..nextIntent = const ParsedIntent(
+          intent: IntentType.everydayQuestion,
+          originalText: 'Uulan ba bukas?',
+          path: IntentPath.ai,
+        )
+        ..nextEverydayReply = 'Hindi ko po alam ang panahon bukas.';
+      final lai = createLaiWithAi(ai);
+      await lai.openSession(old);
+      expect(lai.messages.first.text, 'Nasaan ang susi ko?');
+      await lai.handle('Uulan ba bukas?');
+      expect(lai.sessionId, old);
+      final heard = (ai.lastEverydayHistory ?? []).map((t) => t.text).toList();
+      expect(heard, contains('Nasaan ang susi ko?'));
+      expect(heard, isNot(contains('Salamat po')));
+    });
+
+    test('deleting the open chat leaves an empty one', () async {
+      await c.handle('Nasaan ang susi ko?');
+      c.sessionDeleted(c.sessionId!);
+      expect(c.messages, isEmpty);
+      expect(c.sessionId, isNull);
     });
 
     test('a spoken dose never reaches the chat history', () async {
       await c.handle('Nakainom na ako ng 2 tableta');
-      final stored = await chat.recent();
-      expect(stored.first.text, isNot(contains('2 tableta')));
+      final kept = await stored();
+      expect(kept.first.text, isNot(contains('2 tableta')));
     });
   });
 
@@ -695,5 +765,100 @@ void main() {
         expect(lai.messages.length, greaterThanOrEqualTo(2));
       },
     );
+  });
+
+  group('a photo from the + button (lai-photo)', () {
+    final bill = docOf([
+      'MERALCO',
+      'Account No. 4471-2209',
+      'Total Amount Due',
+      'P 1,250.00',
+      'Due Date: Nov 30, 2026',
+    ]);
+
+    test('attach: "Nagpadala ng larawan", then a summary; the photo text '
+        'is never stored (FR-3, FR-7)', () async {
+      await c.attachDocument(bill);
+      expect(c.hasDocument, isTrue);
+      expect(c.messages.first.text, StringsFil.photoSent);
+      final reply = c.messages.last.text;
+      expect(reply, startsWith('Nabasa ko po ang larawan: MERALCO'));
+      expect(tts.spoken, contains(reply));
+      expect(
+        cFeedback.played,
+        isNotEmpty,
+        reason: 'captioned and felt (CC-01)',
+      );
+      final saved = await stored();
+      expect(saved.map((m) => m.text), [StringsFil.photoSent]);
+    });
+
+    test('a scam-looking photo is warned about first (FR-4, BA-11)', () async {
+      await c.attachDocument(
+        docOf([
+          'Congratulations! Nanalo ka ng P50,000',
+          'Ibigay ang OTP para ma-claim: bit.ly/premyo',
+        ]),
+      );
+      expect(c.messages.last.text, ReplyTemplates.scamWarning);
+    });
+
+    test('offline: a question is answered from the photo by the rules, and '
+        'that answer is not stored (FR-5)', () async {
+      await c.attachDocument(bill);
+      await c.handle('Magkano ang babayaran?');
+      final answer = c.messages.last.text;
+      expect(answer, startsWith('Ayon po sa nakasulat:'));
+      expect(answer, contains('1,250.00'));
+      final saved = await stored();
+      expect(saved.any((m) => m.text.contains('1,250.00')), isFalse);
+    });
+
+    test('online: the AI answers only with a line from the photo (FR-5, '
+        'BA-06)', () async {
+      final fakeAi = FakeAiService()
+        ..nextDocumentAnswer = const AiDocumentAnswer(
+          found: true,
+          answer: 'Ang account ay 4471-2209.',
+          quotedLine: 'Account No. 4471-2209',
+        );
+      final lai = createLaiWithAi(fakeAi);
+      addTearDown(lai.dispose);
+      await lai.attachDocument(bill);
+      await lai.handle('Ano ang numero ng account ko dito?');
+      expect(fakeAi.lastDocumentQuestion, 'Ano ang numero ng account ko dito?');
+      expect(
+        lai.messages.last.text,
+        ReplyTemplates.documentAnswer('Account No. 4471-2209'),
+      );
+    });
+
+    test('not in the photo: Lai offers Basahin', () async {
+      await c.attachDocument(bill);
+      await c.handle('Uulan ba bukas?');
+      expect(c.messages.last.text, ReplyTemplates.photoNotFound);
+    });
+
+    test('a recall question the photo cannot answer still finds what was '
+        'saved', () async {
+      await c.handle('Tandaan mo, nasa mesa ang salamin ko');
+      await c.confirm();
+      await c.attachDocument(bill);
+      await c.handle('Nasaan ang salamin ko?');
+      expect(c.messages.last.text, contains('mesa'));
+    });
+
+    test('saving still works with a photo open (CC-03)', () async {
+      await c.attachDocument(bill);
+      await c.handle('Tandaan mo, nasa mesa ang salamin ko');
+      expect(c.pendingQuestion, isNotNull);
+    });
+
+    test('Bagong usapan forgets the photo (FR-7)', () async {
+      await c.attachDocument(bill);
+      await c.startNewSession();
+      expect(c.hasDocument, isFalse);
+      expect(c.document, isNull);
+    });
   });
 }

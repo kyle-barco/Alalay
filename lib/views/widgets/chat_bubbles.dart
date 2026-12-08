@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import '../../controllers/spoken_reply_mixin.dart';
+import 'caption_view.dart';
 import 'lai_icon.dart';
 import 'alalay_icons.dart';
 
@@ -64,15 +66,105 @@ class UserBubble extends StatelessWidget {
 }
 
 /// Lai's reply: the yellow avatar and a beige bubble. [below] holds the
-/// extras that hang under the bubble (Ulitin pills, notes, saved card).
+/// extras that hang under the bubble (notes, saved card, retry).
+///
+/// With [onTap] (her newest reply) the bubble works like the floating
+/// message: a tap goes slower, then stops, then repeats (CC-02), with a
+/// corner icon and a one-line hint, and a yellow ring while she speaks.
+/// [notice] marks something she said on another screen ("Abiso").
 class LaiBubble extends StatelessWidget {
-  const LaiBubble({super.key, required this.text, this.below = const []});
+  const LaiBubble({
+    super.key,
+    required this.text,
+    this.below = const [],
+    this.notice = false,
+    this.action,
+    this.speaking = false,
+    this.onTap,
+  });
 
   final String text;
   final List<Widget> below;
+  final bool notice;
+  final CaptionAction? action;
+  final bool speaking;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AlalayTheme.radiusListCard);
+    final act = action;
+    final tappable = onTap != null && act != null;
+    final body = Padding(
+      padding: const EdgeInsets.all(AlalayTheme.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (notice)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AlalayTheme.space8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AlalayIcon(
+                    AlalayGlyph.bell,
+                    size: AlalayTheme.bubbleGlyph,
+                    color: colors.inkMuted,
+                  ),
+                  const SizedBox(width: AlalayTheme.space4),
+                  Text(
+                    StringsFil.abiso,
+                    style: theme.labelSmall?.copyWith(color: colors.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  text,
+                  style: theme.bodyLarge?.copyWith(
+                    fontSize: AlalayTheme.laiBubbleText,
+                  ),
+                ),
+              ),
+              if (tappable) ...[
+                const SizedBox(width: AlalayTheme.space8),
+                AlalayIcon(
+                  CaptionView.glyphFor(act),
+                  size: AlalayTheme.bubbleGlyph,
+                  color: colors.inkMuted,
+                ),
+              ],
+            ],
+          ),
+          if (tappable)
+            Padding(
+              padding: const EdgeInsets.only(top: AlalayTheme.space8),
+              child: Text(
+                CaptionView.hintFor(act),
+                style: theme.labelSmall?.copyWith(color: colors.inkMuted),
+              ),
+            ),
+        ],
+      ),
+    );
+    final bubble = Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: speaking && tappable ? AlalayTheme.accent : colors.card,
+          width: AlalayTheme.borderStrong,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: tappable ? InkWell(onTap: onTap, child: body) : body,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -82,23 +174,14 @@ class LaiBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AlalayTheme.space16),
-                decoration: BoxDecoration(
-                  color: context.colors.card,
-                  borderRadius: BorderRadius.circular(
-                    AlalayTheme.radiusListCard,
-                  ),
-                ),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    text,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(fontSize: AlalayTheme.laiBubbleText),
-                  ),
-                ),
+              Semantics(
+                liveRegion: true,
+                button: tappable,
+                label: notice ? '${StringsFil.abiso}. $text' : text,
+                hint: tappable ? CaptionView.actionLabel(act) : null,
+                onTap: tappable ? onTap : null,
+                excludeSemantics: true,
+                child: SizedBox(width: double.infinity, child: bubble),
               ),
               for (final w in below) ...[
                 const SizedBox(height: AlalayTheme.space12),

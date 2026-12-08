@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../models/basahin_start.dart';
 import '../models/memory.dart';
+import '../models/scanned_document.dart';
 import '../utils/strings_fil.dart';
 import '../views/screens/basahin/basahin_screen.dart';
 import '../views/screens/coming_soon_screen.dart';
 import '../views/screens/kasaysayan/kasaysayan_screen.dart';
+import '../views/screens/lai_history/lai_history_screen.dart';
 import '../views/screens/library/memory_edit_screen.dart';
 import '../views/screens/pamilya/pamilya_screen.dart';
 import '../views/screens/paalala/paalala_screen.dart';
@@ -39,6 +42,7 @@ abstract final class AppRoutes {
   static const String researcher = '/researcher';
   static const String settings = '/settings';
   static const String kasaysayan = '/kasaysayan';
+  static const String laiHistory = '/lai-history';
 
   /// Full-page edit of one Library memory; the [Memory] is the argument.
   static const String memoryEdit = '/memory-edit';
@@ -55,10 +59,23 @@ abstract final class AppRoutes {
   ];
 
   static Route<dynamic> onGenerateRoute(RouteSettings route) {
+    // Lai's history slides in as a panel from the ☰ (circle wave).
+    if (route.name == laiHistory) {
+      return LaiHistoryRoute(
+        origin: route.arguments is Offset
+            ? route.arguments! as Offset
+            : Offset.zero,
+        settings: route,
+      );
+    }
     final Widget page = switch (route.name) {
       home => const MainShell(),
       setup => const SetupScreen(),
-      basahin => const BasahinScreen(),
+      basahin => BasahinScreen(
+        start: route.arguments is BasahinStart
+            ? route.arguments! as BasahinStart
+            : const BasahinStart.camera(),
+      ),
       // The reminder id arrives as the route argument (alert or tap).
       paalala => PaalalaScreen(
         reminderId: route.arguments is int ? route.arguments as int : null,
@@ -74,6 +91,13 @@ abstract final class AppRoutes {
       researcher => const ComingSoonScreen(title: StringsFil.researcherTitle),
       _ => const MainShell(),
     };
+    // Basahin opened from Lai's + button closes with the read document.
+    if (route.name == basahin) {
+      return MaterialPageRoute<ScannedDocument>(
+        builder: (_) => page,
+        settings: route,
+      );
+    }
     return MaterialPageRoute<void>(builder: (_) => page, settings: route);
   }
 }

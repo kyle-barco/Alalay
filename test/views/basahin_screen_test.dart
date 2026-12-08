@@ -1,6 +1,7 @@
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/repositories/reminder_repository.dart';
 import 'package:alalay/services/clock.dart';
+import 'package:alalay/repositories/chat_repository.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/utils/reply_templates.dart';
 import 'package:alalay/utils/strings_fil.dart';
@@ -76,6 +77,11 @@ void main() {
     );
     // A bill offer schedules two reminders: the day before and the due day.
     expect(pending, hasLength(2));
+    // Nothing Basahin read aloud is kept in Lai's chat (NF-09).
+    final chats = await tester.runAsync(
+      () => ChatRepository(database).sessions(),
+    );
+    expect(chats, isEmpty);
   });
 
   testWidgets('reading screen does not overflow at the largest text size', (
@@ -112,6 +118,8 @@ void main() {
       await tester.tap(find.text(StringsFil.dateNo));
       await tester.pumpAndSettle();
     }
+    // Let any pending database work finish before the database closes.
+    await settle(tester);
     expect(tester.takeException(), isNull);
     expect(find.text(StringsFil.dateYes), findsNothing);
   });

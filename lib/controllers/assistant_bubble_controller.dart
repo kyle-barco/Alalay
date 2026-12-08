@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
+import '../utils/logger.dart';
 import 'lai_controller.dart';
 import 'shell_controller.dart';
 import 'spoken_reply_mixin.dart';
@@ -22,6 +23,7 @@ class AssistantBubbleController extends ChangeNotifier {
     required this._lai,
     required this._shell,
     required List<SpokenReplyMixin> sources,
+    this._logNotices = true,
     this._hold = AppConfig.bubbleHold,
   }) {
     _sources = [_lai, ...sources];
@@ -38,6 +40,10 @@ class AssistantBubbleController extends ChangeNotifier {
   final LaiController _lai;
   final ShellController _shell;
   final Duration _hold;
+
+  /// Whether messages shown away from the Lai page are kept in her chat.
+  final bool _logNotices;
+  String? _lastLogged;
   late final List<SpokenReplyMixin> _sources;
   final Map<SpokenReplyMixin, int> _seen = {};
   final Map<SpokenReplyMixin, VoidCallback> _listeners = {};
@@ -132,13 +138,43 @@ class AssistantBubbleController extends ChangeNotifier {
     _notify();
   }
 
+  /// Keeps what another screen's Lai said in her chat as an "Abiso"
+  /// notice. Lai's own replies are already there; a replay of the same
+  /// words is not kept twice.
+  void _record(SpokenReplyMixin s) {
+    final text = s.caption;
+    if (!_logNotices ||
+        identical(s, _lai) ||
+        !s.captionLogged ||
+        text == _lastLogged) {
+      return;
+    }
+    _lastLogged = text;
+    unawaited(_save(text));
+  }
+
+  Future<void> _save(String text) async {
+    try {
+      await _lai.addNotice(text);
+    } catch (e, stack) {
+      AppLogger.error('Abiso not saved', e, stack);
+    }
+  }
+
   void _onSource(SpokenReplyMixin s) {
     final serial = s.captionSerial;
     if (serial != _seen[s]) {
       _seen[s] = serial;
-      if (!_dismissing && !s.captionInline && s.caption.isNotEmpty) {
+      // What Lai says on her own page is read there; it never floats
+      // later, when another screen opens.
+      final onLaiPage = _onShellScreen && _shell.tab == AppTab.lai;
+      if (!_dismissing &&
+          !s.captionInline &&
+          s.caption.isNotEmpty &&
+          !(onLaiPage && identical(s, _lai))) {
         _current = s;
         _shown = true;
+        _record(s);
       }
     }
     if (identical(s, _current)) {

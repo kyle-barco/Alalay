@@ -62,7 +62,8 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
 | Alalay Chatbot (Tandaan / Itanong) | `lai` | CH-01–CH-12, CC-03–CC-05 | 3 | **Built, check pending** (Gemini REST + offline answers, saved chat; phone check with a real key open) | [lai/](lai/AI_HANDOFF.md) |
 | Lai floating message + talk from the navbar (M) | `lai-bubble` | CC-01–CC-03, CH-01, CH-02, CH-11 | — | **Built, check pending** (phone check open) | [lai-bubble/](lai-bubble/AI_HANDOFF.md) |
-| Lai session history (M + data) | `lai-sessions` | CH (extension; ASSUMPTION) | — | Planned (separate execution, after lai-bubble) | none yet |
+| Lai session history (M + data) | `lai-sessions` | CH (extension; FR-1–FR-7, ASSUMPTION) | — | **Built, check pending** | [lai-sessions/](lai-sessions/AI_HANDOFF.md) |
+| Lai photo (+ camera / upload) (M) | `lai-photo` | BA-02, BA-03, BA-06, BA-09–BA-11, CC-01, CC-03, CH-10, NF-09 | — | **Built, check pending** | [lai-photo/](lai-photo/AI_HANDOFF.md) |
 | Offline Lai (on-device AI for everyday questions) | `offline-lai` | CH-10 (extended), CH-11, CH-12, CC-05 | 3 | **In Progress** (code done; 2026-12-06 phone check on a 3.7 GB Galaxy A12: no model gives usable Filipino, so no model is configured; next: decide on a 6 GB+ test phone) | [offline-lai/](offline-lai/AI_HANDOFF.md) |
 | UI redesign v2 (match the Light design refs) | `ui-redesign` | presentation only (see handoff) | — | **Built, check pending** (setup bodies, dark theme and phone check open) | [ui-redesign/](ui-redesign/AI_HANDOFF.md) |
 | Brand logo + dark theme (match Light and Dark refs) | `brand-dark` | SE-01, NF-05 (theme mode is an ASSUMPTION) | — | **Built, check pending** (fidelity pass for remaining screens open) | [brand-dark/](brand-dark/AI_HANDOFF.md) |
