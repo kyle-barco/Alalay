@@ -137,4 +137,38 @@ void main() {
     expect(find.text(StringsFil.pamilyaUrgent), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shared phone: Pamilya requires PIN before showing contact', (
+    tester,
+  ) async {
+    final devices = TestDevices()..lock.pin = '0420';
+    await pumpAlalay(
+      tester,
+      database: database,
+      devices: devices,
+      settings: const AppSettings(
+        setupDone: true,
+        sharedPhone: true,
+        lockMethod: LockMethod.pin,
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('tab-profile')));
+    await settle(tester);
+    await tester.tap(find.text(StringsFil.pamilyaTitle));
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text(StringsFil.lockedTitle), findsOneWidget);
+    expect(find.text(StringsFil.pamilyaUrgent), findsNothing);
+
+    for (final d in ['0', '4', '2', '0']) {
+      await tester.tap(find.byKey(ValueKey('pin-$d')));
+      await tester.pump();
+    }
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text(StringsFil.pamilyaUrgent), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

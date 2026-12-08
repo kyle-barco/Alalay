@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+  import 'package:flutter/foundation.dart';
 
 import '../models/app_settings.dart';
 import '../models/family_link.dart';
@@ -51,15 +51,53 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   EraseStep _erase = EraseStep.none;
   String? _phoneError;
   int _versionTaps = 0;
+  bool _unlocked = false;
+  bool? _fingerprintAvailable;
 
   AppSettings get settings => _settings.settings;
   FamilyLink get family => _link;
   EraseStep get eraseStep => _erase;
   String? get phoneError => _phoneError;
+  bool get locked => _settings.settings.needsLock && !_unlocked;
+  bool get canUseFingerprint =>
+      _settings.settings.lockMethod == LockMethod.fingerprint &&
+      (_fingerprintAvailable ?? false);
 
   Future<void> load() async {
+    if (locked) {
+      _fingerprintAvailable ??= await _lock.canUseFingerprint();
+      safeNotify();
+      return;
+    }
     _link = await _family.load();
     safeNotify();
+  }
+
+  Future<bool> unlockWithFingerprint() async {
+    final ok = await _lock.authenticate(ReplyTemplates.locked);
+    return _afterUnlock(ok);
+  }
+
+  Future<bool> unlockWithPin(String pin) async =>
+      _afterUnlock(await _lock.checkPin(pin));
+
+  Future<bool> _afterUnlock(bool ok) async {
+    if (!ok) {
+      await say(ReplyTemplates.unlockFailed, pattern: FeedbackPattern.error);
+      return false;
+    }
+    _unlocked = true;
+    await load();
+    return true;
+  }
+
+  /// Locks again when the senior leaves Pamilya/Settings or the app.
+  void relock({bool notify = true}) {
+    if (!_settings.settings.needsLock || !_unlocked) return;
+    _unlocked = false;
+    _erase = EraseStep.none;
+    _link = const FamilyLink();
+    if (notify) safeNotify();
   }
 
   // ---- Comfort settings ----
@@ -164,6 +202,10 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
 
   /// Saves the family number (empty removes it).
   Future<bool> saveFamilyPhone(String phone) async {
+    if (locked) {
+      await say(ReplyTemplates.locked, pattern: FeedbackPattern.error);
+      return false;
+    }
     final trimmed = phone.trim();
     if (trimmed.isNotEmpty && !AppSettings.isValidPhone(trimmed)) {
       _phoneError = ReplyTemplates.invalidPhone;
@@ -198,6 +240,10 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   /// "Tawagan ang pamilya" and the urgent alert need a saved number; this
   /// turns the urgent alert on or off (FamilyLink.urgentAlertEnabled).
   Future<void> setUrgentAlert(bool on) async {
+    if (locked) {
+      await say(ReplyTemplates.locked, pattern: FeedbackPattern.error);
+      return;
+    }
     final phone = _link.familyPhone ?? '';
     if (on && phone.isEmpty) {
       await say(
@@ -229,6 +275,10 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   // ---- Burahin lahat (two confirmations) ----
 
   Future<void> startErase() async {
+    if (locked) {
+      await say(ReplyTemplates.locked, pattern: FeedbackPattern.error);
+      return;
+    }
     _erase = EraseStep.first;
     safeNotify();
     await say(ReplyTemplates.eraseConfirm1, pattern: FeedbackPattern.confirm);
@@ -237,6 +287,7 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
   /// "Oo" to the current question. Returns true once everything is erased;
   /// the view then opens Setup.
   Future<bool> confirmErase() async {
+    if (locked) return false;
     switch (_erase) {
       case EraseStep.none:
         return false;

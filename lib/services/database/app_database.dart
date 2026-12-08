@@ -89,13 +89,16 @@ class AppDatabase {
     return AppDatabase(db);
   }
 
-  /// "Burahin lahat": deletes every row in every table.
+  /// "Burahin lahat": deletes every row in every table, then compacts the
+  /// database file so freed pages do not retain old data.
   Future<void> wipeAll() async {
     await db.transaction((txn) async {
       for (final table in Schema.allTables) {
         await txn.delete(table);
       }
     });
+    // VACUUM cannot run inside a transaction in SQLite.
+    await db.execute('VACUUM');
   }
 
   Future<void> close() => db.close();

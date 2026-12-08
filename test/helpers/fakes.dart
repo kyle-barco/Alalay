@@ -135,6 +135,9 @@ class FakeLock extends LockService {
 
   @override
   Future<void> clearPin() async => pin = null;
+
+  @override
+  Future<Duration> remainingLockout() async => Duration.zero;
 }
 
 /// Records numbers sent to the dialer; never dials.

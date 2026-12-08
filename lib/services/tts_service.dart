@@ -67,7 +67,7 @@ class FlutterTtsService implements TtsService {
       tts.setProgressHandler((text, start, end, word) {
         _progress.add(TtsProgress(text: text, start: start, end: end));
       });
-      tts.setErrorHandler((message) => AppLogger.warn('TTS error: $message'));
+      tts.setErrorHandler((_) => AppLogger.warn('TTS error'));
     });
     _ready = true;
     return tts;

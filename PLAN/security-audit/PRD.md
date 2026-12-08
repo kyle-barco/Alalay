@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Tier** | M |
 | **PRD IDs** | CC-06, NF-09, NF-10, SE-02 |
 | **Sprint / phase** | Cross-cutting (Security Hardening) |

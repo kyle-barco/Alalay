@@ -81,7 +81,7 @@ class OcrService {
       final file = File(path);
       if (await file.exists()) await file.delete();
     } catch (e) {
-      AppLogger.warn('Could not delete a temporary image: $e');
+      AppLogger.warn('Could not delete a temporary image (${e.runtimeType})');
     }
   }
 

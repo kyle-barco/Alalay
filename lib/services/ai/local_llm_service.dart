@@ -59,12 +59,14 @@ class EdgeAiLocalLlmService implements LocalLlmService {
     this._engine, {
     this.url = AppConfig.localModelUrl,
     this.sha256Hex = AppConfig.localModelSha256,
+    this.expectedBytes = AppConfig.localModelBytes,
     this.timeout = AppConfig.localAiTimeout,
   });
 
   final LocalEngine _engine;
   final String url;
   final String sha256Hex;
+  final int expectedBytes;
   final Duration timeout;
 
   /// Both are needed: no checksum means no download (FR-3).
@@ -84,10 +86,21 @@ class EdgeAiLocalLlmService implements LocalLlmService {
   @override
   Future<bool> download({void Function(double progress)? onProgress}) async {
     if (!available) return false;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme.toLowerCase() != 'https') {
+      AppLogger.warn('Offline model URL must use HTTPS.');
+      return false;
+    }
     try {
       final path = await _engine.install(url, (p) => onProgress?.call(p));
       if (path == null) return false;
-      final digest = await sha256.bind(File(path).openRead()).first;
+      final file = File(path);
+      if (expectedBytes > 0 && await file.length() != expectedBytes) {
+        AppLogger.warn('Offline model size mismatch; file removed.');
+        await remove();
+        return false;
+      }
+      final digest = await sha256.bind(file.openRead()).first;
       if (digest.toString() != sha256Hex.toLowerCase()) {
         AppLogger.warn('Offline model checksum mismatch; file removed.');
         await remove();
@@ -141,12 +154,8 @@ class EdgeAiLocalLlmService implements LocalLlmService {
       );
       return reply;
     } catch (e) {
-      // Engine and plugin errors describe engine state, not the chat text;
-      // capped so a long native message stays one line.
-      final detail = '$e'.replaceAll(RegExp(r'\s+'), ' ');
       AppLogger.warn(
-        'Offline model failed after ${sw.elapsedMilliseconds} ms '
-        '(${e.runtimeType}): ${detail.length > 160 ? detail.substring(0, 160) : detail}',
+        'Offline model failed after ${sw.elapsedMilliseconds} ms (${e.runtimeType})',
       );
       return null;
     }

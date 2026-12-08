@@ -162,4 +162,75 @@ void main() {
     // v7: the Lai chat table exists and starts empty.
     expect(await v3.query(Schema.chatMessages), isEmpty);
   });
+
+  test(
+    'wipeAll clears all tables, compacts with VACUUM, and allows fresh load',
+    () async {
+      final path = p.join(dir.path, 'alalay_wipe.db');
+      final db = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: Schema.version,
+          onConfigure: Schema.onConfigure,
+          onCreate: Schema.onCreate,
+          onUpgrade: Schema.onUpgrade,
+        ),
+      );
+      final database = AppDatabase(db);
+      addTearDown(database.close);
+
+      await db.insert(Schema.memories, {
+        'category': 'item_location',
+        'item': 'salamin',
+        'place': 'mesa',
+        'created_at': 1000,
+        'source': 'lai',
+      });
+      final repo = SettingsRepository(database);
+      await repo.save(const AppSettings(setupDone: true, seniorName: 'Lola'));
+
+      await database.wipeAll();
+
+      for (final table in Schema.allTables) {
+        expect(await db.query(table), isEmpty);
+      }
+      final fresh = await repo.load();
+      expect(fresh.setupDone, isFalse);
+      expect(fresh.seniorName, isNull);
+    },
+  );
+
+  test('wipeAll clears all tables, compacts with VACUUM, and allows fresh load', () async {
+    final path = p.join(dir.path, 'alalay_wipe.db');
+    final db = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: Schema.version,
+        onConfigure: Schema.onConfigure,
+        onCreate: Schema.onCreate,
+        onUpgrade: Schema.onUpgrade,
+      ),
+    );
+    final database = AppDatabase(db);
+    addTearDown(database.close);
+
+    await db.insert(Schema.memories, {
+      'category': 'item_location',
+      'item': 'salamin',
+      'place': 'mesa',
+      'created_at': 1000,
+      'source': 'lai',
+    });
+    final repo = SettingsRepository(database);
+    await repo.save(const AppSettings(setupDone: true, seniorName: 'Lola'));
+
+    await database.wipeAll();
+
+    for (final table in Schema.allTables) {
+      expect(await db.query(table), isEmpty);
+    }
+    final fresh = await repo.load();
+    expect(fresh.setupDone, isFalse);
+    expect(fresh.seniorName, isNull);
+  });
 }

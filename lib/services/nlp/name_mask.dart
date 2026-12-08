@@ -1,7 +1,5 @@
-/// Hides personal names before text goes to Gemini and puts them back in
-/// the answer (privacy rule 2). Each name becomes `[PANGALAN1]`,
-/// `[PANGALAN2]` ..., so a save like "ang anak ko ay si Maria" keeps the name
-/// on the phone while Gemini only sees the token.
+/// Hides personal names, email addresses, and phone numbers before text goes
+/// to Gemini and puts them back in the answer (privacy rule 2).
 class NameMask {
   NameMask(Iterable<String?> names) {
     final words = <String>{};
@@ -54,11 +52,44 @@ class NameMask {
   };
 
   late final List<String> _names;
+  final List<String> _emails = [];
+  final List<String> _phones = [];
 
   static final RegExp _token = RegExp(r'\[PANGALAN(\d+)\]');
+  static final RegExp _emailToken = RegExp(r'\[EMAIL(\d+)\]');
+  static final RegExp _phoneToken = RegExp(r'\[TELEPONO(\d+)\]');
+
+  static final RegExp _emailPattern = RegExp(
+    r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b',
+  );
+
+  // Matches Philippine mobile numbers (09xx / +639xx) and international +xx numbers
+  // without matching ordinary dates, times, or short quantities.
+  static final RegExp _phonePattern = RegExp(
+    r'(?<![\p{L}\p{N}])(?:\+?63[\s-]?9\d{2}|09\d{2}|\+\d{1,3}[\s-]?\d{2,4})[\s-]?\d{3}[\s-]?\d{4}(?![\p{L}\p{N}])',
+    unicode: true,
+  );
 
   String mask(String text) {
     var out = text;
+    out = out.replaceAllMapped(_emailPattern, (m) {
+      final value = m.group(0)!;
+      var idx = _emails.indexOf(value);
+      if (idx == -1) {
+        _emails.add(value);
+        idx = _emails.length - 1;
+      }
+      return '[EMAIL${idx + 1}]';
+    });
+    out = out.replaceAllMapped(_phonePattern, (m) {
+      final value = m.group(0)!;
+      var idx = _phones.indexOf(value);
+      if (idx == -1) {
+        _phones.add(value);
+        idx = _phones.length - 1;
+      }
+      return '[TELEPONO${idx + 1}]';
+    });
     for (var i = 0; i < _names.length; i++) {
       out = out.replaceAll(
         RegExp(
@@ -72,10 +103,21 @@ class NameMask {
     return out;
   }
 
-  String unmask(String text) => text.replaceAllMapped(_token, (m) {
-    final i = int.parse(m.group(1)!) - 1;
-    return i >= 0 && i < _names.length ? _names[i] : m.group(0)!;
-  });
+  String unmask(String text) {
+    var out = text.replaceAllMapped(_token, (m) {
+      final i = int.parse(m.group(1)!) - 1;
+      return i >= 0 && i < _names.length ? _names[i] : m.group(0)!;
+    });
+    out = out.replaceAllMapped(_emailToken, (m) {
+      final i = int.parse(m.group(1)!) - 1;
+      return i >= 0 && i < _emails.length ? _emails[i] : m.group(0)!;
+    });
+    out = out.replaceAllMapped(_phoneToken, (m) {
+      final i = int.parse(m.group(1)!) - 1;
+      return i >= 0 && i < _phones.length ? _phones[i] : m.group(0)!;
+    });
+    return out;
+  }
 
   String? unmaskOrNull(String? text) => text == null ? null : unmask(text);
 }
