@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/detected_date.dart';
+import '../models/app_settings.dart';
 import '../models/memory.dart';
 import '../models/reminder.dart';
 
@@ -475,4 +476,9 @@ abstract final class ReplyTemplates {
     }
     return 'nasa $place';
   }
+
+  static String stillThere(AppLanguage language) =>
+      language == AppLanguage.english
+      ? 'Are you still there?'
+      : 'Andyan pa po ba kayo?';
 }

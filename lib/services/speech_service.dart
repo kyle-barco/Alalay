@@ -54,7 +54,7 @@ class SpeechToTextService implements SpeechService {
     : _speech = speech ?? SpeechToText();
 
   /// Silence that ends a turn.
-  static const Duration pauseFor = Duration(seconds: 3);
+  static const Duration pauseFor = Duration(seconds: 5);
 
   /// Longest single turn.
   static const Duration listenFor = Duration(seconds: 30);
@@ -105,7 +105,7 @@ class SpeechToTextService implements SpeechService {
           onDevice: onDevice,
           partialResults: true,
           cancelOnError: true,
-          listenMode: ListenMode.confirmation,
+          listenMode: ListenMode.dictation,
           pauseFor: pauseFor,
           listenFor: listenFor,
         ),
