@@ -28,7 +28,7 @@ class LaiScreen extends StatefulWidget {
   State<LaiScreen> createState() => _LaiScreenState();
 }
 
-class _LaiScreenState extends State<LaiScreen> {
+class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
   late final LaiController _c = context.read<LaiController>();
   final TextEditingController _input = TextEditingController();
   bool _sheetOpen = false;
@@ -39,12 +39,21 @@ class _LaiScreenState extends State<LaiScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _c.addListener(_onChange);
     _c.refreshStatus();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _c.refreshStatus();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _c.removeListener(_onChange);
     _input.dispose();
     super.dispose();

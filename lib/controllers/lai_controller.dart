@@ -244,6 +244,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       await _respond(text, before: _messages.indexOf(user));
     } finally {
       _busy = false;
+      _thinking = false;
       safeNotify();
     }
   }
@@ -263,6 +264,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       await _respond(_messages[userAt].text, before: userAt);
     } finally {
       _busy = false;
+      _thinking = false;
       safeNotify();
     }
   }
