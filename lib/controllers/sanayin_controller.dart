@@ -72,6 +72,10 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
   static const int maxHints = 2;
 
   SanayinPhase get phase => _phase;
+
+  /// The practice screen shows each question beside Lai's avatar.
+  @override
+  bool get captionInline => true;
   PracticeItem? get current => _current;
   String? get hintText => _hintText;
   bool get hasHint => _hintText != null;

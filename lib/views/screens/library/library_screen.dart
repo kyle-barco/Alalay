@@ -8,7 +8,6 @@ import '../../../models/memory.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
-import '../../widgets/caption_view.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/icon_disc.dart';
 import '../../widgets/list_row.dart';
@@ -210,12 +209,6 @@ class _LibraryBody extends StatelessWidget {
                 ),
             ],
           ),
-        ),
-        CaptionView(
-          text: c.caption,
-          speaking: c.isSpeaking,
-          onRepeat: c.repeatCaption,
-          onSlower: c.repeatSlower,
         ),
         if (c.loaded && c.isEmpty) _Empty(text: ReplyTemplates.libraryEmpty),
         if (c.nothingMatches) const _Empty(text: StringsFil.noSearchMatch),

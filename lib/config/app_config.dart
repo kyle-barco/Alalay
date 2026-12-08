@@ -54,4 +54,12 @@ abstract final class AppConfig {
   /// Measured on a Galaxy A12 (3.7 GB): the first answer after start loads
   /// the model and compiles GPU kernels, which is far slower than later ones.
   static const Duration localAiTimeout = Duration(seconds: 45);
+
+  /// How long Lai's floating message stays after she stops speaking.
+  static const Duration bubbleHold = Duration(seconds: 4);
+
+  /// The "pull the Lai button up" hint after a tab switch: how long it
+  /// shows, and the least time between two hints.
+  static const Duration laiHintShow = Duration(seconds: 2);
+  static const Duration laiHintCooldown = Duration(seconds: 10);
 }

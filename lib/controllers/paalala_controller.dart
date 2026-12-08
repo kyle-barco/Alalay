@@ -75,6 +75,10 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
 
   Reminder? get current => _current;
 
+  /// The full-screen alarm shows its own large caption.
+  @override
+  bool get captionInline => _current != null;
+
   PaalalaTab _tab = PaalalaTab.today;
   List<ReminderEntry> _todayEntries = const [];
   List<Medicine> _medicineList = const [];

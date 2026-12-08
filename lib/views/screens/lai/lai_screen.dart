@@ -3,10 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/theme.dart';
 import '../../../controllers/lai_controller.dart';
-import '../../../controllers/shell_controller.dart';
 import '../../../models/memory.dart';
-import '../../../models/parsed_intent.dart';
-import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
@@ -14,9 +11,7 @@ import '../../widgets/confirm_card.dart';
 import '../../widgets/lai_icon.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
-import '../../widgets/urgent_alert_sheet.dart';
 import '../../widgets/alalay_icons.dart';
-import '../../widgets/mic_bar.dart';
 
 /// The Lai tab (Lai, LaiAsk, LaiGuard, LaiSaved, LaiListen in the design
 /// refs): the chat so far, an Oo/Hindi question before anything is saved,
@@ -31,16 +26,11 @@ class LaiScreen extends StatefulWidget {
 class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
   late final LaiController _c = context.read<LaiController>();
   final TextEditingController _input = TextEditingController();
-  bool _sheetOpen = false;
-
-  /// The bottom row shows the text box instead of the mic bar.
-  bool _typing = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _c.addListener(_onChange);
     _c.refreshStatus();
   }
 
@@ -54,7 +44,6 @@ class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _c.removeListener(_onChange);
     _input.dispose();
     super.dispose();
   }
@@ -66,46 +55,11 @@ class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
     _c.send(text);
   }
 
-  /// "Buksan ang Paalala": switches tab or pushes the screen, once.
-  void _openRequested() {
-    final screen = _c.screenRequest;
-    if (screen == null) return;
-    _c.clearScreenRequest();
-    final tab = ShellController.tabFor(screen);
-    if (tab != null) {
-      context.read<ShellController>().select(tab);
-      return;
-    }
-    final route = switch (screen) {
-      AppScreen.basahin => AppRoutes.basahin,
-      AppScreen.paalala => AppRoutes.paalala,
-      AppScreen.sanayin => AppRoutes.sanayin,
-      _ => AppRoutes.pamilya,
-    };
-    Navigator.of(context).pushNamed(route);
-  }
-
-  /// Shows the call buttons as soon as urgent words are detected (CH-11).
-  void _onChange() {
-    if (mounted) _openRequested();
-    if (_c.urgent && !_sheetOpen && mounted) {
-      _sheetOpen = true;
-      UrgentAlertSheet.show(
-        context,
-        hasFamilyPhone: _c.hasFamilyPhone,
-        onCallFamily: _c.callFamily,
-        onCall911: _c.call911,
-      ).whenComplete(() {
-        _sheetOpen = false;
-        _c.dismissUrgent();
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Listening, the urgent sheet and "buksan ang ..." are handled by the
+    // app-wide overlay (LaiBubbleOverlay), the same on every tab.
     final c = context.watch<LaiController>();
-    if (c.listening) return _Listening(c: c);
     return Scaffold(
       body: Column(
         children: [
@@ -148,27 +102,12 @@ class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
               // The tab bar's raised Lai button already has its own room.
               AlalayTheme.space8,
             ),
-            // One row either way, so large text still leaves room for the chat.
-            child: _typing
-                ? _TypeBox(
-                    controller: _input,
-                    enabled: !c.busy,
-                    onSend: _send,
-                    onClose: () => setState(() => _typing = false),
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: MicBar(onPressed: c.busy ? null : c.listen),
-                      ),
-                      const SizedBox(width: AlalayTheme.space8),
-                      _RoundButton(
-                        glyph: AlalayGlyph.chat,
-                        tooltip: StringsFil.magType,
-                        onPressed: () => setState(() => _typing = true),
-                      ),
-                    ],
-                  ),
+            // Typing only: the navbar's centre button is the mic here.
+            child: _TypeBox(
+              controller: _input,
+              enabled: !c.busy,
+              onSend: _send,
+            ),
           ),
         ],
       ),
@@ -286,190 +225,17 @@ class _LaiScreenState extends State<LaiScreen> with WidgetsBindingObserver {
   };
 }
 
-/// Full dark screen while the microphone is open (LaiListen in the refs):
-/// a yellow mic in rings, "Nakikinig po...", the words so far, "Tapos na"
-/// and "Kanselahin".
-class _Listening extends StatelessWidget {
-  const _Listening({required this.c});
-
-  final LaiController c;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final heard = c.heard;
-    const mic = AlalayTheme.listenMic;
-    return Scaffold(
-      backgroundColor: context.colors.inkDark,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AlalayTheme.space8,
-                vertical: AlalayTheme.space4,
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: AlalayTheme.minButtonHeight,
-                    height: AlalayTheme.minButtonHeight,
-                    child: HeaderDisc(
-                      icon: AlalayGlyph.close,
-                      light: true,
-                      label: StringsFil.kanselahin,
-                      onTap: c.cancelListening,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      StringsFil.laiTitle,
-                      textAlign: TextAlign.center,
-                      style: text.titleSmall?.copyWith(
-                        color: AlalayTheme.onPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AlalayTheme.minButtonHeight),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AlalayTheme.gutterWide),
-                  child: Column(
-                    children: [
-                      ExcludeSemantics(
-                        child: SizedBox(
-                          width: mic * 2.4,
-                          height: mic * 2.4,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              for (final (scale, alpha) in const [
-                                (2.4, 0.12),
-                                (1.9, 0.22),
-                                (1.45, 0.38),
-                              ])
-                                Container(
-                                  width: mic * scale,
-                                  height: mic * scale,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: AlalayTheme.accent.withValues(
-                                        alpha: alpha,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              Container(
-                                width: mic,
-                                height: mic,
-                                decoration: const BoxDecoration(
-                                  color: AlalayTheme.accent,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: AlalayIcon(
-                                  AlalayGlyph.mic,
-                                  size: 36,
-                                  color: context.colors.ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AlalayTheme.space24),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          StringsFil.nakikinig,
-                          textAlign: TextAlign.center,
-                          style: text.headlineSmall?.copyWith(
-                            color: AlalayTheme.onPrimary,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                      if (heard.isNotEmpty) ...[
-                        const SizedBox(height: AlalayTheme.space16),
-                        Text(
-                          StringsFil.narinigKoPo,
-                          style: text.labelSmall?.copyWith(
-                            color: context.colors.onDarkSoft,
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space4),
-                        Text(
-                          '“$heard”',
-                          textAlign: TextAlign.center,
-                          style: text.titleLarge?.copyWith(
-                            color: AlalayTheme.accent,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AlalayTheme.space16),
-                      Text(
-                        StringsFil.stopsWhenQuiet,
-                        textAlign: TextAlign.center,
-                        style: text.bodySmall?.copyWith(
-                          color: context.colors.onDarkSoft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AlalayTheme.gutter,
-                0,
-                AlalayTheme.gutter,
-                AlalayTheme.space8,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ElevatedButton(
-                    onPressed: c.stopListening,
-                    child: const Text(StringsFil.taposNa),
-                  ),
-                  TextButton(
-                    onPressed: c.cancelListening,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AlalayTheme.onPrimary,
-                    ),
-                    child: const Text(
-                      StringsFil.kanselahin,
-                      style: TextStyle(decoration: TextDecoration.underline),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "Mag-type dito", a send button, and a mic button to go back to speaking.
+/// "Mag-type dito" and a send button; the navbar's centre button is the mic.
 class _TypeBox extends StatelessWidget {
   const _TypeBox({
     required this.controller,
     required this.enabled,
     required this.onSend,
-    required this.onClose,
   });
 
   final TextEditingController controller;
   final bool enabled;
   final VoidCallback onSend;
-  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +245,6 @@ class _TypeBox extends StatelessWidget {
           child: TextField(
             controller: controller,
             enabled: enabled,
-            autofocus: true,
             minLines: 1,
             maxLines: 3,
             textInputAction: TextInputAction.send,
@@ -496,13 +261,6 @@ class _TypeBox extends StatelessWidget {
           tooltip: StringsFil.sendAnswer,
           onPressed: enabled ? onSend : null,
         ),
-        const SizedBox(width: AlalayTheme.space8),
-        _RoundButton(
-          glyph: AlalayGlyph.mic,
-          tooltip: StringsFil.pressToSpeak,
-          onPressed: onClose,
-          filled: false,
-        ),
       ],
     );
   }
@@ -514,13 +272,11 @@ class _RoundButton extends StatelessWidget {
     required this.glyph,
     required this.tooltip,
     required this.onPressed,
-    this.filled = true,
   });
 
   final AlalayGlyph glyph;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -528,13 +284,13 @@ class _RoundButton extends StatelessWidget {
       onPressed: onPressed,
       tooltip: tooltip,
       style: IconButton.styleFrom(
-        backgroundColor: filled ? AlalayTheme.accent : context.colors.card,
+        backgroundColor: AlalayTheme.accent,
         minimumSize: const Size.square(AlalayTheme.minButtonHeight),
       ),
       icon: AlalayIcon(
         glyph,
         size: AlalayTheme.micGlyph,
-        color: filled ? AlalayTheme.onAccent : context.colors.ink,
+        color: AlalayTheme.onAccent,
       ),
     );
   }

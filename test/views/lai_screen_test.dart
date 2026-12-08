@@ -25,12 +25,13 @@ void main() {
         database: database,
         settings: const AppSettings(setupDone: true, textSize: 2.2),
       );
-      await tester.tap(find.text(StringsFil.tabLai).last);
+      await tester.longPress(find.text(StringsFil.tabLai).last);
       await tester.pumpAndSettle();
 
       expect(find.byType(LaiScreen), findsOneWidget);
       devices.speech.queue.add(const SpeechResult(text: 'Nasaan ang susi ko?'));
-      await tester.tap(find.text(StringsFil.pressToSpeak));
+      // The navbar's centre button is the chat page's mic.
+      await tester.tap(find.byKey(const ValueKey('lai-fab')));
       await settle(tester);
       expect(find.text(ReplyTemplates.notFound), findsWidgets);
       final heard = find.text('Nasaan ang susi ko?');
@@ -54,12 +55,10 @@ void main() {
         settings: const AppSettings(setupDone: true, textSize: 2.2),
         ai: FakeAiService()..online = false,
       );
-      await tester.tap(find.text(StringsFil.tabLai).last);
+      await tester.longPress(find.text(StringsFil.tabLai).last);
       await tester.pumpAndSettle();
       expect(find.text(StringsFil.laiStatusOffline), findsOneWidget);
 
-      await tester.tap(find.byTooltip(StringsFil.magType));
-      await tester.pump();
       await tester.enterText(find.byType(TextField), 'Uulan ba bukas?');
       await tester.tap(find.byTooltip(StringsFil.sendAnswer));
       await tester.pump();

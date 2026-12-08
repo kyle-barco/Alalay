@@ -104,6 +104,10 @@ class SetupTaskController extends ChangeNotifier with SpokenReplyMixin {
   SetupTask? get active => _active;
   bool get saving => _saving;
 
+  /// Each task's spoken instruction stays on its page.
+  @override
+  bool get captionInline => true;
+
   /// True while [open] reads what is already saved; the form waits for it.
   bool get loading => _loading;
 

@@ -11,7 +11,6 @@ import '../../../controllers/shell_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/reply_templates.dart';
 import '../../../utils/strings_fil.dart';
-import '../../widgets/caption_view.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/offline_model_row.dart';
@@ -107,12 +106,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AlalayTheme.gutter,
               ),
               children: [
-                CaptionView(
-                  text: c.caption,
-                  speaking: c.isSpeaking,
-                  onRepeat: c.repeatCaption,
-                  onSlower: c.repeatSlower,
-                ),
                 label(StringsFil.settingsText),
                 PillSegments(
                   labels: StringsFil.textPresetNames,

@@ -579,12 +579,6 @@ class _Showing extends StatelessWidget {
                     ),
                     onTap: () => onOpenOffer(offer),
                   ),
-                CaptionView(
-                  text: c.caption,
-                  speaking: c.isSpeaking && !c.reading,
-                  onRepeat: c.repeatCaption,
-                  onSlower: c.repeatSlower,
-                ),
                 if (c.heard.isNotEmpty) ...[
                   const SizedBox(height: AlalayTheme.space16),
                   UserBubble(text: c.heard),

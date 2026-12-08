@@ -26,6 +26,9 @@ abstract final class AppRoutes {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
+  /// Follows which page is on top, for Lai's floating message.
+  static final TopRouteObserver observer = TopRouteObserver();
+
   static const String setup = '/setup';
   static const String home = '/';
   static const String basahin = '/basahin';
@@ -72,5 +75,61 @@ abstract final class AppRoutes {
       _ => const MainShell(),
     };
     return MaterialPageRoute<void>(builder: (_) => page, settings: route);
+  }
+}
+
+/// Keeps the name of the page route on top, and whether a sheet or dialog
+/// is open over it, so Lai's floating message knows if the tab shell, an
+/// opened screen or Setup is showing, and never covers a sheet's buttons.
+class TopRouteObserver extends NavigatorObserver {
+  final ValueNotifier<String?> top = ValueNotifier<String?>(null);
+  final ValueNotifier<bool> popupOpen = ValueNotifier<bool>(false);
+  final List<Route<dynamic>> _routes = [];
+  NavigatorState? _owner;
+
+  void _sync() {
+    final pages = _routes.whereType<PageRoute<dynamic>>();
+    top.value = pages.isEmpty ? null : pages.last.settings.name;
+    popupOpen.value = _routes.isNotEmpty && _routes.last is PopupRoute;
+  }
+
+  void _own() {
+    // A new app (each widget test) starts a fresh list.
+    if (!identical(navigator, _owner)) {
+      _owner = navigator;
+      _routes.clear();
+    }
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _own();
+    _routes.add(route);
+    _sync();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _own();
+    _routes.remove(route);
+    _sync();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _own();
+    _routes.remove(route);
+    _sync();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _own();
+    final at = oldRoute == null ? -1 : _routes.indexOf(oldRoute);
+    if (at >= 0) _routes.removeAt(at);
+    if (newRoute != null) {
+      _routes.insert(at >= 0 ? at : _routes.length, newRoute);
+    }
+    _sync();
   }
 }

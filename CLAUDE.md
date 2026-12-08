@@ -146,7 +146,9 @@ Text styles come from `AlalayTheme.textTheme` (Poppins, bundled in `assets/fonts
 | `PinnedConfirm` | Yes/no pinned above scroll |
 | `StackedAnswers` | Oo / Hindi stacked full width inside the chat (Lai) |
 | `ListCard`, `ListRow`, `TagPill`, `PillChip`, `PillSegments` | Beige cards, flat rows with divider, status pills, filter chips, 3-way pickers |
-| `CaptionView` | Shows last spoken text with Ulitin/Mas mabagal buttons |
+| `CaptionView` | Last spoken text as one tappable card: tap = slower / stop / again (`captionAction`, `tapCaption` from `SpokenReplyMixin`); the dark alarm variant keeps Ulitin/Mas mabagal pills |
+| `LaiBubbleOverlay` | App-wide layer (in `MaterialApp.builder`): Lai's floating message, the listening card, the urgent sheet and "buksan ang ..." requests. Driven by `AssistantBubbleController`; a screen that shows its own caption overrides `captionInline` |
+| `ListeningCard` | Small centred card while Lai listens (heard text, Tapos na, Kanselahin) |
 | `HighlightedText` | OCR document display with per-word TTS highlighting |
 | `LockGate` | PIN + fingerprint unlock UI |
 | `AlalayIcon` | Outline icons copied from the design SVGs (`AlalayGlyph.*`); use instead of Material `Icons` |

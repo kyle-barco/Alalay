@@ -114,12 +114,6 @@ class _Upcoming extends StatelessWidget {
                   onSelected: (i) => c.setTab(PaalalaTab.values[i]),
                 ),
                 const SizedBox(height: AlalayTheme.space12),
-                CaptionView(
-                  text: c.caption,
-                  speaking: c.isSpeaking,
-                  onRepeat: c.repeatCaption,
-                  onSlower: c.repeatSlower,
-                ),
                 ..._tabBody(context, text),
                 const SizedBox(height: AlalayTheme.space16),
                 Center(

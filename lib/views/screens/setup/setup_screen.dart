@@ -161,8 +161,8 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                         CaptionView(
                           text: c.caption,
                           speaking: c.isSpeaking,
-                          onRepeat: c.repeatCaption,
-                          onSlower: c.repeatSlower,
+                          action: c.captionAction,
+                          onTap: c.tapCaption,
                         ),
                         const SizedBox(height: AlalayTheme.space20),
                         SetupStepBody(step: c.step),

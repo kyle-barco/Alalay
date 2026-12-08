@@ -1,13 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../config/app_config.dart';
 import '../models/parsed_intent.dart';
+import '../services/clock.dart';
 
 /// The five tabs, in bar order. Lai sits in the centre and is larger.
 enum AppTab { home, library, lai, features, profile }
 
 /// Which tab is showing. Lai's "buksan ang ..." uses [open] in Sprint 2.
 class ShellController extends ChangeNotifier {
+  ShellController({this._clock = const SystemClock()});
+
+  final Clock _clock;
   AppTab _tab = AppTab.home;
+
+  /// True for a moment after a tab switch: the navbar shows that the Lai
+  /// button can be pulled up. At most once per [AppConfig.laiHintCooldown].
+  bool get laiHint => _laiHint;
+  bool _laiHint = false;
+  DateTime? _hintAt;
+  Timer? _hintTimer;
 
   AppTab get tab => _tab;
   int get index => _tab.index;
@@ -15,7 +29,34 @@ class ShellController extends ChangeNotifier {
   void select(AppTab tab) {
     if (tab == _tab) return;
     _tab = tab;
+    if (tab != AppTab.lai) _maybeHint();
     notifyListeners();
+  }
+
+  void _maybeHint() {
+    final now = _clock.now();
+    final last = _hintAt;
+    if (last != null && now.difference(last) < AppConfig.laiHintCooldown) {
+      return;
+    }
+    _hintAt = now;
+    _laiHint = true;
+    _hintTimer?.cancel();
+    _hintTimer = Timer(AppConfig.laiHintShow, hideLaiHint);
+  }
+
+  /// Ends the pull hint early (the button is being pulled, or time is up).
+  void hideLaiHint() {
+    _hintTimer?.cancel();
+    if (!_laiHint) return;
+    _laiHint = false;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    super.dispose();
   }
 
   void selectIndex(int index) => select(AppTab.values[index]);

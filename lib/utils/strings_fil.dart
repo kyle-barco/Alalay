@@ -228,6 +228,16 @@ abstract final class StringsFil {
   static const String mamayaNa = 'Mamaya na';
   static const String ulitin = 'Ulitin';
   static const String masMabagal = 'Mas mabagal';
+
+  // Lai's caption card: a tap does one thing, the hint line says which.
+  static const String captionTapSlower = 'I-tap para bumagal';
+  static const String captionTapStop = 'I-tap para huminto';
+  static const String captionTapRepeat = 'I-tap para ulitin';
+  static const String huminto = 'Huminto';
+  static const String captionDragHint =
+      'Hilahin pababa para isara, pataas para buksan ang chat.';
+  static const String laiButtonHint =
+      'Pindutin para magsalita. Pindutin nang matagal para buksan ang chat.';
   static const String tigil = 'Tigil';
   static const String magtanong = 'Magtanong';
   static const String iSaveIto = 'I-save ito';
@@ -574,7 +584,6 @@ abstract final class StringsFil {
   static const String subukanUlit = 'Subukan ulit';
   static const String laiThinking = 'Nag-iisip po si Lai';
   static const String typeMessageHint = 'Mag-type dito';
-  static const String magType = 'Mag-type';
   static const String bagongUsapan = 'Bagong usapan';
   static const String laiGuardNote =
       'Hindi ako nagbibigay ng diagnosis o payo sa gamot.';

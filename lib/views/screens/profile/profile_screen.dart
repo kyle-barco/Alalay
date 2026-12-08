@@ -5,7 +5,6 @@ import '../../../config/theme.dart';
 import '../../../controllers/profile_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
-import '../../widgets/caption_view.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
@@ -50,12 +49,6 @@ class ProfileScreen extends StatelessWidget {
                 AlalayTheme.gutter + AlalayTheme.laiRaise,
               ),
               children: [
-                CaptionView(
-                  text: c.caption,
-                  speaking: c.isSpeaking,
-                  onRepeat: c.repeatCaption,
-                  onSlower: c.repeatSlower,
-                ),
                 ListCard(
                   icon: AlalayGlyph.users,
                   headline: StringsFil.pamilyaTitle,

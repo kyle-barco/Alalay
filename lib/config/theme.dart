@@ -165,6 +165,40 @@ abstract final class AlalayTheme {
   static const double listenMic = 72;
   static const double homeCardHeight = 168;
 
+  /// Lai's floating message: room kept under it on opened screens (one
+  /// pinned button row), its tallest share of the screen, the corner icon,
+  /// and how far or fast a drag must go to close it or open the chat.
+  static const double bubbleBottomClear = minButtonHeight + space24;
+  static const double bubbleMaxHeight = 0.4;
+  static const double bubbleGlyph = 20;
+  static const double bubbleDragDistance = 56;
+  static const double bubbleDragVelocity = 400;
+
+  /// Pulling the Lai button up: share of the way after which letting go
+  /// opens the chat page (otherwise it slides back).
+  static const double pullOpenAt = 0.35;
+
+  /// The faint yellow edge Lai's floating message keeps after speaking.
+  static const double floatEdgeAlpha = 0.45;
+
+  /// The bobbing up-arrow over the Lai button: size and how far it bobs.
+  static const double pullHintGlyph = 26;
+  static const double pullHintDisc = 40;
+  static const double pullHintStroke = 3;
+  static const double pullHintBob = 8;
+
+  /// The soft shadow the chat page and the Lai button cast while pulled.
+  static const double pullShadowBlur = 18;
+  static const double pullShadowLift = 4;
+
+  /// How dark the tab behind gets (share of black) when the chat page is
+  /// pulled all the way up; it darkens gradually with the pull.
+  static const double pullDim = 0.5;
+
+  /// The listening card: width share and tallest share of the screen.
+  static const double listeningWidth = 0.84;
+  static const double listeningMaxHeight = 0.7;
+
   /// The checkbox on a Setup permission row, and its spinner stroke.
   static const double checkBox = 30;
   static const double radiusCheck = 8;

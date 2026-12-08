@@ -2,41 +2,140 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../utils/strings_fil.dart';
+import '../../controllers/spoken_reply_mixin.dart';
 import 'alalay_icons.dart';
 
-/// Large caption of the last spoken reply, with "Ulitin" and "Mas mabagal"
-/// pills (CC-01, CC-02). Drawn as Lai's chat bubble from the design refs:
-/// a beige card, with a small "Binabasa nang malakas" line while speaking.
+/// Large caption of the last spoken reply (CC-01), drawn as Lai's beige
+/// card. The whole card is one button: [action] says what a tap does
+/// (slower while speaking, stop while slower, again when done; CC-02), and
+/// the corner icon and the hint line under the text say the same.
+///
+/// [floating] draws it raised, for Lai's floating message over a screen.
 ///
 /// [onDark] draws it for the dark alert screens: large white text with no
-/// card, and white outlined pills.
+/// card, and white outlined "Ulitin" and "Mas mabagal" pills.
 class CaptionView extends StatelessWidget {
   const CaptionView({
     super.key,
     required this.text,
-    required this.onRepeat,
-    required this.onSlower,
     this.speaking = false,
+    this.action = CaptionAction.repeat,
+    this.onTap,
+    this.onRepeat,
+    this.onSlower,
     this.onDark = false,
     this.compact = false,
-  });
+    this.floating = false,
+  }) : assert(!onDark || (onRepeat != null && onSlower != null));
 
   final String text;
   final bool speaking;
-  final VoidCallback onRepeat;
-  final VoidCallback onSlower;
+  final CaptionAction action;
+  final VoidCallback? onTap;
+
+  /// The pills of the [onDark] variant.
+  final VoidCallback? onRepeat;
+  final VoidCallback? onSlower;
   final bool onDark;
 
   /// With [onDark]: a small dark pill with a speaker glyph and yellow text,
   /// like the camera hint in Scan-Light.png.
   final bool compact;
+  final bool floating;
+
+  static AlalayGlyph glyphFor(CaptionAction a) => switch (a) {
+    CaptionAction.slower => AlalayGlyph.gauge,
+    CaptionAction.stop => AlalayGlyph.stop,
+    CaptionAction.repeat => AlalayGlyph.refresh,
+  };
+
+  static String hintFor(CaptionAction a) => switch (a) {
+    CaptionAction.slower => StringsFil.captionTapSlower,
+    CaptionAction.stop => StringsFil.captionTapStop,
+    CaptionAction.repeat => StringsFil.captionTapRepeat,
+  };
+
+  /// What a screen reader says the tap does ("Mas mabagal", CC-02).
+  static String actionLabel(CaptionAction a) => switch (a) {
+    CaptionAction.slower => StringsFil.masMabagal,
+    CaptionAction.stop => StringsFil.huminto,
+    CaptionAction.repeat => StringsFil.ulitin,
+  };
 
   @override
   Widget build(BuildContext context) {
     if (text.isEmpty) return const SizedBox.shrink();
+    if (onDark) return _dark(context);
     final theme = Theme.of(context).textTheme;
-    final ink = onDark ? AlalayTheme.onPrimary : context.colors.ink;
-    final body = onDark && compact
+    final radius = BorderRadius.circular(AlalayTheme.radiusListCard);
+    final textRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(text, style: theme.bodyLarge)),
+        const SizedBox(width: AlalayTheme.space8),
+        AlalayIcon(
+          glyphFor(action),
+          size: AlalayTheme.bubbleGlyph,
+          color: context.colors.inkMuted,
+        ),
+      ],
+    );
+    final body = Padding(
+      padding: const EdgeInsets.all(AlalayTheme.space16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Floating, the card has a height limit: long text scrolls.
+          if (floating)
+            Flexible(child: SingleChildScrollView(child: textRow))
+          else
+            textRow,
+          const SizedBox(height: AlalayTheme.space8),
+          Text(
+            hintFor(action),
+            style: theme.labelSmall?.copyWith(color: context.colors.inkMuted),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      button: onTap != null,
+      label: text,
+      hint: actionLabel(action),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: context.colors.card,
+        elevation: floating ? AlalayTheme.elevationRaised * 4 : 0,
+        shadowColor: context.colors.shadow,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          // Yellow ring while speaking; a floating message keeps a faint
+          // yellow edge after, so it never blends into the screen.
+          side: BorderSide(
+            color: speaking
+                ? AlalayTheme.accent
+                : floating
+                ? AlalayTheme.accent.withValues(
+                    alpha: AlalayTheme.floatEdgeAlpha,
+                  )
+                : context.colors.card,
+            width: AlalayTheme.borderStrong,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onTap, child: body),
+      ),
+    );
+  }
+
+  Widget _dark(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    const ink = AlalayTheme.onPrimary;
+    final body = compact
         ? Container(
             padding: const EdgeInsets.symmetric(
               horizontal: AlalayTheme.space16,
@@ -64,45 +163,28 @@ class CaptionView extends StatelessWidget {
               ],
             ),
           )
-        : onDark
-        ? Text(
+        : Text(
             text,
             textAlign: TextAlign.center,
             style: theme.headlineSmall?.copyWith(
               color: ink,
               fontWeight: FontWeight.w500,
             ),
-          )
-        : Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AlalayTheme.space16),
-            decoration: BoxDecoration(
-              color: context.colors.card,
-              // Yellow ring while speaking; the line below says it in words.
-              border: Border.all(
-                color: speaking ? AlalayTheme.accent : context.colors.card,
-                width: AlalayTheme.borderStrong,
-              ),
-              borderRadius: BorderRadius.circular(AlalayTheme.radiusListCard),
-            ),
-            child: Text(text, style: theme.bodyLarge),
           );
     return Semantics(
       liveRegion: true,
       container: true,
       child: Column(
-        crossAxisAlignment: onDark
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           body,
           if (speaking) ...[
             const SizedBox(height: AlalayTheme.space8),
-            _SpeakingChip(onDark: onDark),
+            const _SpeakingChip(onDark: true),
           ],
           const SizedBox(height: AlalayTheme.space12),
           Wrap(
-            alignment: onDark ? WrapAlignment.center : WrapAlignment.start,
+            alignment: WrapAlignment.center,
             spacing: AlalayTheme.space8,
             runSpacing: AlalayTheme.space8,
             children: [
@@ -110,13 +192,13 @@ class CaptionView extends StatelessWidget {
                 icon: AlalayGlyph.refresh,
                 label: StringsFil.ulitin,
                 onPressed: onRepeat,
-                onDark: onDark,
+                onDark: true,
               ),
               PillButton(
                 icon: AlalayGlyph.gauge,
                 label: StringsFil.masMabagal,
                 onPressed: onSlower,
-                onDark: onDark,
+                onDark: true,
               ),
             ],
           ),

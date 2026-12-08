@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'config/theme.dart';
+import 'controllers/assistant_bubble_controller.dart';
 import 'controllers/basahin_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/lai_controller.dart';
@@ -48,6 +49,7 @@ import 'services/privacy/lock_service.dart';
 import 'services/speech_service.dart';
 import 'services/tts_service.dart';
 import 'utils/strings_fil.dart';
+import 'views/widgets/lai_bubble_overlay.dart';
 
 /// Root widget. All wiring happens here, once, in this order:
 /// services -> repositories -> controllers.
@@ -198,7 +200,7 @@ class AlalayApp extends StatelessWidget {
         // obeys the online-AI switch as they are now (privacy rule 2).
         Provider<AiService>(create: (c) => ai ?? _gemini(c)),
         ChangeNotifierProvider<ShellController>(
-          create: (_) => ShellController(),
+          create: (c) => ShellController(clock: c.read<Clock>()),
         ),
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(
@@ -327,6 +329,22 @@ class AlalayApp extends StatelessWidget {
             clock: c.read<Clock>(),
           ),
         ),
+        // Lai's floating message follows every controller that speaks
+        // outside the chat page. Setup, Setup tasks and Sanayin keep their
+        // own caption on the page.
+        ChangeNotifierProvider<AssistantBubbleController>(
+          create: (c) => AssistantBubbleController(
+            lai: c.read<LaiController>(),
+            shell: c.read<ShellController>(),
+            sources: [
+              c.read<LibraryController>(),
+              c.read<ProfileController>(),
+              c.read<PaalalaController>(),
+              c.read<BasahinController>(),
+              c.read<PakingganController>(),
+            ],
+          ),
+        ),
       ],
       child: _AlalayMaterialApp(setupDone: initialSettings.setupDone),
     );
@@ -358,6 +376,7 @@ class _AlalayMaterialApp extends StatelessWidget {
         AppThemeMode.dark => ThemeMode.dark,
       },
       navigatorKey: AppRoutes.navigatorKey,
+      navigatorObservers: [AppRoutes.observer],
       initialRoute: AppRoutes.initialRoute(setupDone: setupDone),
       onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
       onGenerateRoute: AppRoutes.onGenerateRoute,
@@ -365,7 +384,8 @@ class _AlalayMaterialApp extends StatelessWidget {
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child ?? const SizedBox.shrink(),
+        // Lai's floating message and listening card lie over every screen.
+        child: LaiBubbleOverlay(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

@@ -64,8 +64,8 @@ class _SanayinScreenState extends State<SanayinScreen> {
     final caption = CaptionView(
       text: c.caption,
       speaking: c.isSpeaking,
-      onRepeat: c.repeatCaption,
-      onSlower: c.repeatSlower,
+      action: c.captionAction,
+      onTap: c.tapCaption,
     );
     const gap = SizedBox(height: AlalayTheme.space12);
     final inSession = asking || feedback;

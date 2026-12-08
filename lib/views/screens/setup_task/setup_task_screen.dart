@@ -72,11 +72,13 @@ class _SetupTaskScreenState extends State<SetupTaskScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // The task's instruction stays on the page (not in
+                    // Lai's floating message, which goes away).
                     CaptionView(
                       text: c.caption,
                       speaking: c.isSpeaking,
-                      onRepeat: c.repeatCaption,
-                      onSlower: c.repeatSlower,
+                      action: c.captionAction,
+                      onTap: c.tapCaption,
                     ),
                     const SizedBox(height: AlalayTheme.space20),
                     if (ready)

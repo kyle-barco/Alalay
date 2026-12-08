@@ -120,6 +120,10 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   bool _active = false;
 
   BasahinPhase get phase => _phase;
+
+  /// The camera view shows its own spoken hint over the preview.
+  @override
+  bool get captionInline => _phase != BasahinPhase.showing;
   bool get cameraReady => _cameraReady;
   bool get cameraFailed => _cameraFailed;
   CameraController? get cameraController => _camera.controller;

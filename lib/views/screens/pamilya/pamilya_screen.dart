@@ -5,7 +5,6 @@ import '../../../config/theme.dart';
 import '../../../controllers/profile_controller.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
-import '../../widgets/caption_view.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/alalay_icons.dart';
@@ -55,12 +54,6 @@ class _PamilyaScreenState extends State<PamilyaScreen> {
                 AlalayTheme.gutter,
               ),
               children: [
-                CaptionView(
-                  text: c.caption,
-                  speaking: c.isSpeaking,
-                  onRepeat: c.repeatCaption,
-                  onSlower: c.repeatSlower,
-                ),
                 NoteBox(
                   icon: AlalayGlyph.info,
                   text: StringsFil.pamilyaPairingSoon,
