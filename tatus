@@ -1,0 +1,23 @@
+[33mc4d191f[m added saved important info from OCR
+ PLAN/README.md                                     |   1 [32m+[m
+ .../basahin-ocr-enhancement/ACCEPTANCE_CRITERIA.md |  42 [32m+++++++[m
+ PLAN/basahin-ocr-enhancement/AI_HANDOFF.md         |  29 [32m+++++[m
+ PLAN/basahin-ocr-enhancement/ARCHITECTURE.md       |  21 [32m++++[m
+ PLAN/basahin-ocr-enhancement/DATA_MODEL.md         |  18 [32m+++[m
+ .../basahin-ocr-enhancement/IMPLEMENTATION_PLAN.md |  63 [32m++++++++++[m
+ PLAN/basahin-ocr-enhancement/PRD.md                |  72 [32m++++++++++++[m
+ lib/controllers/basahin_controller.dart            |  33 [32m++++[m[31m--[m
+ lib/controllers/profile_controller.dart            |   2 [32m+[m[31m-[m
+ lib/models/detected_date.dart                      |  11 [32m+[m[31m-[m
+ lib/models/scanned_document.dart                   | 127 [32m++++++++++++++++++++[m[31m-[m
+ lib/services/nlp/document_rules.dart               |  49 [32m++++++++[m
+ lib/services/nlp/tts_caption_mapper.dart           |  62 [32m++++++++++[m
+ lib/services/ocr_service.dart                      |  24 [32m+++[m[31m-[m
+ secrets.example.json                               |   4 [32m+[m[31m-[m
+ test/models/scanned_document_test.dart             |  97 [32m++++++++++++++++[m
+ test/services/database/schema_migration_test.dart  |  63 [32m+++++[m[31m-----[m
+ test/services/nlp/document_rules_test.dart         |  41 [32m+++++++[m
+ test/services/nlp/tts_caption_mapper_test.dart     |  68 [32m+++++++++++[m
+ windows/flutter/generated_plugin_registrant.cc     |   3 [31m-[m
+ windows/flutter/generated_plugins.cmake            |   1 [31m-[m
+ 21 files changed, 773 insertions(+), 58 deletions(-)

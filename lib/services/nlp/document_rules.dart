@@ -296,6 +296,95 @@ class DocumentRules {
     r'notice|advisory|memorandum|announcement|paunawa|abiso|senior\s+citizen)\b',
     caseSensitive: false,
   );
+  static final RegExp _formWords = RegExp(
+    r'\b(application\s+form|registration\s+form|enrollment\s+form|'
+    r'form\s*(no\.?|#)|applicant\s+name|please\s+fill|signature\s+over)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _phoneRegex = RegExp(
+    r'(?:(?:\+?63|0)[\s.-]?9\d{2}[\s.-]?\d{3}[\s.-]?\d{4})|'
+    r'(?:\(\s*0\d{1,2}\s*\)[\s.-]?\d{3,4}[\s.-]?\d{4})|'
+    r'(?:\b0\d{1,2}[\s.-]\d{3,4}[\s.-]\d{4}\b)|'
+    r'(?:\b(?:1800|8\d{3})[\s.-]\d{4}\b)',
+  );
+  static final RegExp _phoneLabel = RegExp(
+    r'\b(contact(?:\s+number|\s+no\.?)?|customer\s+service|hotline|'
+    r'emergency(?:\s+contact)?|tel(?:\.|ephone)?|mobile|cell(?:phone)?|'
+    r'call|tawagan|numero)\b',
+    caseSensitive: false,
+  );
+
+  static final RegExp _locationLabel = RegExp(
+    r'\b(address|delivery\s*(?:address|location)|venue|location|lugar|'
+    r'branch|office|saan)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _locationMarker = RegExp(
+    r'\b(brgy\.?|barangay|st\.?|street|ave\.?|avenue|rd\.?|road|'
+    r'blvd\.?|subd\.?|subdivision|city|municipality|province|'
+    r'cavite|manila|quezon\s+city|makati|pasig|taguig|imus|bacoor|'
+    r'dasmari[nñ]as|cebu|davao)\b',
+    caseSensitive: false,
+  );
+
+  /// Extracts Philippine mobile, landline, and hotline numbers with context.
+  List<CandidatePhoneNumber> phoneNumbers(ScannedDocument doc) {
+    final out = <CandidatePhoneNumber>[];
+    final seen = <String>{};
+    for (final line in doc.lines) {
+      final text = line.text.trim();
+      if (text.isEmpty) continue;
+      final labelMatch = _phoneLabel.firstMatch(text);
+      for (final match in _phoneRegex.allMatches(text)) {
+        final raw = match.group(0)!.trim();
+        final digits = raw.replaceAll(RegExp(r'\D'), '');
+        if (digits.length < 7) continue;
+        final normalized = digits.startsWith('63') && digits.length == 12
+            ? '0${digits.substring(2)}'
+            : digits;
+        if (!seen.add(normalized)) continue;
+        out.add(
+          CandidatePhoneNumber(
+            raw: raw,
+            normalized: normalized,
+            sourceLine: text,
+            label: labelMatch?.group(0),
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  /// Extracts Philippine addresses and labeled locations with context.
+  List<CandidateLocation> locations(ScannedDocument doc) {
+    final out = <CandidateLocation>[];
+    final seen = <String>{};
+    for (final line in doc.lines) {
+      final text = line.text.trim();
+      if (text.isEmpty) continue;
+      final labelMatch = _locationLabel.firstMatch(text);
+      final hasMarker = _locationMarker.hasMatch(text);
+      if (labelMatch == null && !hasMarker) continue;
+      if (!seen.add(text.toLowerCase())) continue;
+      var extracted = text;
+      if (labelMatch != null) {
+        final after = text
+            .substring(labelMatch.end)
+            .replaceFirst(RegExp(r'^[\s:.-]+'), '');
+        if (after.isNotEmpty) extracted = after;
+      }
+      out.add(
+        CandidateLocation(
+          text: extracted,
+          sourceLine: text,
+          label: labelMatch?.group(0),
+        ),
+      );
+    }
+    return out;
+  }
 
   /// Classifies a [ScannedDocument] into a [DocumentType] using offline
   /// keyword rules. Returns [DocumentType.unknown] when uncertain.
@@ -303,6 +392,7 @@ class DocumentRules {
     if (doc.isEmpty) return DocumentType.unknown;
     if (isMedicineLabel(doc)) return DocumentType.medicineLabel;
     final text = doc.fullText;
+    if (_formWords.hasMatch(text)) return DocumentType.form;
     if (_billWords.hasMatch(text)) return DocumentType.bill;
     if (_receiptWords.hasMatch(text)) return DocumentType.receipt;
     if (_noticeWords.hasMatch(text)) return DocumentType.notice;
@@ -310,7 +400,8 @@ class DocumentRules {
   }
 
   /// Populates [ScannedDocument.detectedType], [ScannedDocument.extractedDates],
-  /// and [ScannedDocument.candidateAmounts] offline.
+  /// [ScannedDocument.candidateAmounts], [ScannedDocument.candidatePhoneNumbers],
+  /// and [ScannedDocument.candidateLocations] offline.
   ScannedDocument normalize(ScannedDocument doc, {DateTime? now}) {
     final extracted = detectDates(doc, now: now ?? doc.capturedAt);
     final foundAmounts = amounts(doc)
@@ -326,6 +417,8 @@ class DocumentRules {
       detectedType: classifyType(doc),
       extractedDates: extracted,
       candidateAmounts: foundAmounts,
+      candidatePhoneNumbers: phoneNumbers(doc),
+      candidateLocations: locations(doc),
     );
   }
 

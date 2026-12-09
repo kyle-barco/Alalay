@@ -144,6 +144,19 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   ScannedDocument? get document => _document;
   List<String> get lines =>
       _document?.lines.map((l) => l.text).toList() ?? const [];
+  List<DetectedDate> get extractedDates =>
+      _document?.extractedDates ?? const [];
+  List<CandidatePhoneNumber> get candidatePhoneNumbers =>
+      _document?.candidatePhoneNumbers ?? const [];
+  List<CandidateAmount> get candidateAmounts =>
+      _document?.candidateAmounts ?? const [];
+  List<CandidateLocation> get candidateLocations =>
+      _document?.candidateLocations ?? const [];
+  bool get hasExtractedInfo =>
+      extractedDates.isNotEmpty ||
+      candidatePhoneNumbers.isNotEmpty ||
+      candidateAmounts.isNotEmpty ||
+      candidateLocations.isNotEmpty;
   bool get isMedicineLabel => _isMedicineLabel;
   bool get reading => _reading;
   int? get readingLine => _readingLine;
@@ -566,6 +579,40 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
         pattern: FeedbackPattern.confirm,
       );
     }
+  }
+
+  /// Prepares an extracted item (date, phone number, amount, or location) for
+  /// saving as [MemoryCategory.document] with `source: 'basahin'` after `CC-03`
+  /// confirmation.
+  Future<void> saveExtractedItem({
+    required String item,
+    required String content,
+    DateTime? eventDate,
+  }) async {
+    final memory = Memory(
+      category: MemoryCategory.document,
+      item: item,
+      content: content,
+      eventDate: eventDate,
+      createdAt: _clock.now(),
+      source: MemorySource.basahin,
+    );
+    _pendingSave = memory;
+    safeNotify();
+    await say(
+      ReplyTemplates.confirmSave(memory),
+      pattern: FeedbackPattern.confirm,
+    );
+  }
+
+  /// Offers a Paalala reminder for a specific future [DetectedDate].
+  Future<void> offerDateReminder(DetectedDate d) async {
+    final now = _clock.now();
+    if (!d.offersReminder(now)) return;
+    _dateOffers.remove(d);
+    _dateOffers.insert(0, d);
+    safeNotify();
+    await say(ReplyTemplates.dateOffer(d), pattern: FeedbackPattern.confirm);
   }
 
   /// "Oo" when auto-save is off.

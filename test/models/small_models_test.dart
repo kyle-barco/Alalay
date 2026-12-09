@@ -53,10 +53,10 @@ void main() {
       );
     });
 
-    test('expiry dates never offer a reminder', () {
+    test('future expiry dates offer a reminder', () {
       expect(
         d(DateTime(2027, 1, 1), DateLabel.expiry).offersReminder(now),
-        isFalse,
+        isTrue,
       );
     });
   });

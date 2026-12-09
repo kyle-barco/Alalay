@@ -727,4 +727,12 @@ abstract final class StringsFil {
   // Sanayin: scaffolded hints on misses.
   static const String sanayinHintTitle = 'Gabay (Kategorya)';
   static const String sanayinRevealAnswer = 'Ipakita ang sagot';
+
+  // Basahin: important information recognition (dates, phones, amounts, locations).
+  static const String infoDatesTitle = 'Mga Petsa';
+  static const String infoPhonesTitle = 'Mga Numero ng Telepono';
+  static const String infoAmountsTitle = 'Mga Halaga / Presyo';
+  static const String infoLocationsTitle = 'Mga Lugar / Address';
+  static const String infoSaveAction = 'I-save';
+  static const String infoRemindAction = 'Ipaalala';
 }

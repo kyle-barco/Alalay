@@ -515,4 +515,71 @@ void main() {
     expect(c.takeHandoff()?.fullText, 'Text message mula kay Ana');
     expect(tts.spoken, isNot(contains('P 1,250.00')));
   });
+
+  group('Important Information Recognition & Paalala Integration', () {
+    test('exposes extracted info and saves selected item with source basahin after Oo', () async {
+      final infoDoc = docOf([
+        'MERALCO BILL',
+        'Customer Service: 0917-123-4567',
+        'Venue: Barangay Malagasang 1-G, Imus, Cavite',
+        'Total Amount Due: P 1,250.00',
+        'Due Date: Dec 20, 2026',
+      ]);
+
+      await c.showDocument(infoDoc);
+      expect(c.hasExtractedInfo, isTrue);
+      expect(c.candidatePhoneNumbers.length, 1);
+      expect(c.candidateLocations.length, 1);
+      expect(c.candidateAmounts.length, 1);
+      expect(c.extractedDates.length, 1);
+
+      await c.saveExtractedItem(
+        item: 'MERALCO BILL: Customer Service',
+        content: 'Customer Service: 0917-123-4567',
+      );
+      expect(c.pendingSave, isNotNull);
+      expect(await memories.listActive(), isEmpty);
+
+      await c.confirmSave();
+      final saved = await memories.listActive();
+      expect(saved.length, 1);
+      expect(saved.first.category, MemoryCategory.document);
+      expect(saved.first.source, MemorySource.basahin);
+    });
+  });
+
+  group('Important Information Recognition & Paalala Integration', () {
+    test(
+      'exposes extracted info and saves selected item with source basahin after Oo',
+      () async {
+        final infoDoc = docOf([
+          'MERALCO BILL',
+          'Customer Service: 0917-123-4567',
+          'Venue: Barangay Malagasang 1-G, Imus, Cavite',
+          'Total Amount Due: P 1,250.00',
+          'Due Date: Dec 20, 2026',
+        ]);
+
+        await c.showDocument(infoDoc);
+        expect(c.hasExtractedInfo, isTrue);
+        expect(c.candidatePhoneNumbers.length, 1);
+        expect(c.candidateLocations.length, 1);
+        expect(c.candidateAmounts.length, 1);
+        expect(c.extractedDates.length, 1);
+
+        await c.saveExtractedItem(
+          item: 'MERALCO BILL: Customer Service',
+          content: 'Customer Service: 0917-123-4567',
+        );
+        expect(c.pendingSave, isNotNull);
+        expect(await memories.listActive(), isEmpty);
+
+        await c.confirmSave();
+        final saved = await memories.listActive();
+        expect(saved.length, 1);
+        expect(saved.first.category, MemoryCategory.document);
+        expect(saved.first.source, MemorySource.basahin);
+      },
+    );
+  });
 }

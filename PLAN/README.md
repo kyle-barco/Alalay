@@ -58,6 +58,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Home | `home` | HO-01, HO-02 | — | Built, check pending | none |
 | Basahin (offline reading) | `basahin` | BA-01–BA-05, BA-07–BA-10 | 2 | Built, check pending | none |
 | Basahin: OCR enhancement | `basahin-ocr-enhancement` | BA-03–BA-05, BA-07–BA-10 | — | **Built, check pending** | [basahin-ocr-enhancement/](basahin-ocr-enhancement/PRD.md) |
+| Basahin: info recognition & Paalala | `basahin-info-paalala` | BA-07, BA-08, CC-03 | — | **Built, check pending** | [basahin-info-paalala/](basahin-info-paalala/PRD.md) |
 | Basahin: ask about the document | `basahin` | BA-06 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |
 | Mga Alaala | `library` | MA-01, MA-02 | 2 | Built, check pending | none |
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |

@@ -55,7 +55,7 @@ void main() {
 
       final expiry = rules.detectDates(medicineBox, now: now).single;
       expect(expiry.label, DateLabel.expiry);
-      expect(expiry.offersReminder(now), isFalse);
+      expect(expiry.offersReminder(now), isTrue);
     });
   });
 
@@ -195,6 +195,41 @@ void main() {
       expect(normalized.candidateAmounts.first.amount, 1250.0);
       expect(normalized.extractedDates.length, 1);
       expect(normalized.extractedDates.first.isFuture(ref), isTrue);
+    });
+
+    test('extracts Philippine phone numbers and ignores account numbers', () {
+      final doc = docOf([
+        'Account No: 1234567890',
+        'Customer Service: +63 917 123 4567',
+        'Hotline: (02) 8123-4567',
+      ]);
+      final phones = rules.phoneNumbers(doc);
+      expect(phones.length, 2);
+      expect(phones[0].normalized, '09171234567');
+      expect(phones[0].label, 'Customer Service');
+      expect(phones[1].normalized, '0281234567');
+    });
+
+    test('extracts Philippine addresses and locations with labels', () {
+      final doc = docOf([
+        'Venue: Barangay Malagasang 1-G, Imus, Cavite',
+        '123 Rizal St., Makati City',
+        'Total: P500.00',
+      ]);
+      final locs = rules.locations(doc);
+      expect(locs.length, 2);
+      expect(locs[0].label, 'Venue');
+      expect(locs[0].text, 'Barangay Malagasang 1-G, Imus, Cavite');
+      expect(locs[1].text, '123 Rizal St., Makati City');
+    });
+
+    test('classifies form documents', () {
+      expect(
+        rules.classifyType(
+          docOf(['Senior Citizen Application Form', 'Applicant Name:']),
+        ),
+        DocumentType.form,
+      );
     });
   });
 }

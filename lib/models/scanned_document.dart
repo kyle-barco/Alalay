@@ -1,7 +1,15 @@
 import 'detected_date.dart';
 
 /// Supported Philippine document types detected offline in Basahin.
-enum DocumentType { bill, receipt, medicineLabel, notice, message, unknown }
+enum DocumentType {
+  bill,
+  receipt,
+  medicineLabel,
+  notice,
+  message,
+  form,
+  unknown,
+}
 
 /// One recognized word span within a [TextLine], with optional bounding box.
 class TextWord {
@@ -31,6 +39,34 @@ class CandidateAmount {
   final double amount;
   final String line;
   final bool isAmountDue;
+}
+
+/// Potential phone number extracted from a scanned document.
+class CandidatePhoneNumber {
+  const CandidatePhoneNumber({
+    required this.raw,
+    required this.normalized,
+    required this.sourceLine,
+    this.label,
+  });
+
+  final String raw;
+  final String normalized;
+  final String sourceLine;
+  final String? label;
+}
+
+/// Potential location or address extracted from a scanned document.
+class CandidateLocation {
+  const CandidateLocation({
+    required this.text,
+    required this.sourceLine,
+    this.label,
+  });
+
+  final String text;
+  final String sourceLine;
+  final String? label;
 }
 
 /// One recognized line of printed text with its position on the photo.
@@ -77,10 +113,14 @@ class ScannedDocument {
     this.detectedType = DocumentType.unknown,
     List<DetectedDate> extractedDates = const [],
     List<CandidateAmount> candidateAmounts = const [],
+    List<CandidatePhoneNumber> candidatePhoneNumbers = const [],
+    List<CandidateLocation> candidateLocations = const [],
   }) : lines = List.unmodifiable(_ordered(lines)),
        rawText = rawText ?? lines.map((l) => l.text).join('\n'),
        extractedDates = List.unmodifiable(extractedDates),
-       candidateAmounts = List.unmodifiable(candidateAmounts);
+       candidateAmounts = List.unmodifiable(candidateAmounts),
+       candidatePhoneNumbers = List.unmodifiable(candidatePhoneNumbers),
+       candidateLocations = List.unmodifiable(candidateLocations);
 
   /// Lines whose tops differ by less than this (in pixels) count as one row
   /// when their height is unknown.
@@ -101,6 +141,12 @@ class ScannedDocument {
   /// Potential monetary amounts extracted from the document.
   final List<CandidateAmount> candidateAmounts;
 
+  /// Potential phone numbers extracted from the document.
+  final List<CandidatePhoneNumber> candidatePhoneNumbers;
+
+  /// Potential locations or addresses extracted from the document.
+  final List<CandidateLocation> candidateLocations;
+
   bool get isEmpty => lines.isEmpty;
 
   /// All text, one line per row, top to bottom.
@@ -114,6 +160,8 @@ class ScannedDocument {
     DocumentType? detectedType,
     List<DetectedDate>? extractedDates,
     List<CandidateAmount>? candidateAmounts,
+    List<CandidatePhoneNumber>? candidatePhoneNumbers,
+    List<CandidateLocation>? candidateLocations,
   }) {
     return ScannedDocument(
       lines: lines ?? this.lines,
@@ -122,6 +170,9 @@ class ScannedDocument {
       detectedType: detectedType ?? this.detectedType,
       extractedDates: extractedDates ?? this.extractedDates,
       candidateAmounts: candidateAmounts ?? this.candidateAmounts,
+      candidatePhoneNumbers:
+          candidatePhoneNumbers ?? this.candidatePhoneNumbers,
+      candidateLocations: candidateLocations ?? this.candidateLocations,
     );
   }
 

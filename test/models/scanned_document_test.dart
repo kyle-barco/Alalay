@@ -44,6 +44,21 @@ void main() {
               isAmountDue: true,
             ),
           ],
+          candidatePhoneNumbers: const [
+            CandidatePhoneNumber(
+              raw: '0917-123-4567',
+              normalized: '09171234567',
+              sourceLine: 'Contact: 0917-123-4567',
+              label: 'Contact',
+            ),
+          ],
+          candidateLocations: const [
+            CandidateLocation(
+              text: 'Brgy. Malagasang 1-G, Imus, Cavite',
+              sourceLine: 'Address: Brgy. Malagasang 1-G, Imus, Cavite',
+              label: 'Address',
+            ),
+          ],
         );
 
         expect(doc.rawText, 'RAW TEXT');
@@ -51,6 +66,8 @@ void main() {
         expect(doc.extractedDates, [futureDate]);
         expect(doc.extractedDates.single.isFuture(now), isTrue);
         expect(doc.candidateAmounts.single.amount, 1250.5);
+        expect(doc.candidatePhoneNumbers.single.normalized, '09171234567');
+        expect(doc.candidateLocations.single.label, 'Address');
         expect(doc.lines.first.words.single.text, 'MERALCO');
       },
     );
@@ -91,7 +108,7 @@ void main() {
 
       expect(past.isFuture(now), isFalse);
       expect(future.isFuture(now), isTrue);
-      expect(future.offersReminder(now), isFalse);
+      expect(future.offersReminder(now), isTrue);
     });
   });
 }
