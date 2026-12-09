@@ -307,6 +307,8 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
     _heard = '';
     safeNotify();
     await say(ReplyTemplates.speechTestPrompt);
+    // Allow TTS speaker tail/echo to settle before opening the microphone.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     final result = await _speech.listenOnce(
       localeId: settings.language.speechLocale,
       onDevice: true,
@@ -330,6 +332,12 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
       await say(
         ReplyTemplates.speechTestHeard(result.text),
         pattern: FeedbackPattern.success,
+      );
+    } else if (result.noMatch) {
+      safeNotify();
+      await say(
+        ReplyTemplates.stillThere(settings.language),
+        pattern: FeedbackPattern.error,
       );
     } else {
       safeNotify();

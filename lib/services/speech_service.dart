@@ -54,7 +54,7 @@ class SpeechToTextService implements SpeechService {
     : _speech = speech ?? SpeechToText();
 
   /// Silence that ends a turn.
-  static const Duration pauseFor = Duration(seconds: 3);
+  static const Duration pauseFor = Duration(seconds: 5);
 
   /// Longest single turn.
   static const Duration listenFor = Duration(seconds: 30);
@@ -83,6 +83,34 @@ class SpeechToTextService implements SpeechService {
     bool onDevice = false,
     void Function(String partial)? onPartial,
   }) async {
+    final result = await _listenSingle(
+      localeId: localeId,
+      onDevice: onDevice,
+      onPartial: onPartial,
+    );
+    if (!onDevice && !result.hasText && _isNetworkError(result.errorCode)) {
+      AppLogger.info(
+        'Online STT unavailable (${result.errorCode}); falling back to on-device.',
+      );
+      return _listenSingle(
+        localeId: localeId,
+        onDevice: true,
+        onPartial: onPartial,
+      );
+    }
+    return result;
+  }
+
+  static bool _isNetworkError(String? code) =>
+      code == 'error_network' ||
+      code == 'error_network_timeout' ||
+      code == 'error_server';
+
+  Future<SpeechResult> _listenSingle({
+    required String localeId,
+    required bool onDevice,
+    void Function(String partial)? onPartial,
+  }) async {
     if (!await init()) {
       return const SpeechResult(errorCode: 'not_available');
     }
@@ -104,8 +132,8 @@ class SpeechToTextService implements SpeechService {
           localeId: localeId,
           onDevice: onDevice,
           partialResults: true,
-          cancelOnError: true,
-          listenMode: ListenMode.confirmation,
+          cancelOnError: false,
+          listenMode: ListenMode.dictation,
           pauseFor: pauseFor,
           listenFor: listenFor,
         ),
@@ -142,6 +170,14 @@ class SpeechToTextService implements SpeechService {
     AppLogger.info(
       'Speech error: ${error.errorMsg} permanent=${error.permanent}',
     );
+    final isTransientNoMatch =
+        !error.permanent &&
+        (error.errorMsg == 'error_no_match' ||
+            error.errorMsg == 'error_speech_timeout');
+    if (isTransientNoMatch) {
+      // Allow partial/final results or doneStatus/finalWait to resolve cleanly.
+      return;
+    }
     _finish(SpeechResult(text: _lastWords, errorCode: error.errorMsg));
   }
 
