@@ -33,12 +33,17 @@ class DetectedDate {
   /// True when a time of day was written too ("10:00 AM").
   final bool hasTime;
 
-  /// Only future dates get a reminder offer; expiry dates never do.
-  bool offersReminder(DateTime now) {
-    if (label == DateLabel.expiry) return false;
+  /// True when this date is in the future relative to [now].
+  bool isFuture(DateTime now) {
     final day = DateTime(date.year, date.month, date.day);
     final today = DateTime(now.year, now.month, now.day);
     return day.isAfter(today) || (hasTime && date.isAfter(now));
+  }
+
+  /// Only future dates get a reminder offer; expiry dates never do.
+  bool offersReminder(DateTime now) {
+    if (label == DateLabel.expiry) return false;
+    return isFuture(now);
   }
 
   /// The reminder type for this date.

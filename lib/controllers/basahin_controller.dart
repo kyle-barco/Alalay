@@ -23,6 +23,7 @@ import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/nlp/scam_detector.dart';
+import '../services/nlp/tts_caption_mapper.dart';
 import '../services/ocr_service.dart';
 import '../services/permission_service.dart';
 import '../services/speech_service.dart';
@@ -72,6 +73,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
     this.ai = const NullAiService(),
     this._guidance = const GuidanceRules(),
     this._scamDetector = const ScamDetector(),
+    this._captionMapper = const TtsCaptionMapper(),
   });
 
   @override
@@ -94,6 +96,7 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   final Clock _clock;
   final GuidanceRules _guidance;
   final ScamDetector _scamDetector;
+  final TtsCaptionMapper _captionMapper;
 
   /// Minimum time between two spoken camera hints.
   static const Duration hintGap = Duration(seconds: 4);
@@ -343,16 +346,22 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   /// potential scam (BA-11). Public so tests and the gallery path share it.
   Future<void> showDocument(ScannedDocument doc) async {
     final now = _clock.now();
-    _document = doc;
-    _isMedicineLabel = _rules.isMedicineLabel(doc);
-    _scamResult = _scamDetector.check(doc);
+    final normalized =
+        doc.extractedDates.isNotEmpty ||
+            doc.candidateAmounts.isNotEmpty ||
+            doc.detectedType != DocumentType.unknown
+        ? doc
+        : _rules.normalize(doc, now: now);
+    _document = normalized;
+    _isMedicineLabel =
+        normalized.detectedType == DocumentType.medicineLabel ||
+        _rules.isMedicineLabel(normalized);
+    _scamResult = _scamDetector.check(normalized);
     _lastSaved = null;
     _pendingSave = null;
     _dateOffers
       ..clear()
-      ..addAll(
-        _rules.detectDates(doc, now: now).where((d) => d.offersReminder(now)),
-      );
+      ..addAll(normalized.extractedDates.where((d) => d.offersReminder(now)));
     _phase = BasahinPhase.showing;
     safeNotify();
     if (_scamResult.isScam) {
@@ -420,9 +429,15 @@ class BasahinController extends ChangeNotifier with SpokenReplyMixin {
   void _onProgress(TtsProgress p) {
     final line = _readingLine;
     final doc = _document;
-    if (line == null || doc == null || p.text != doc.lines[line].text) return;
-    _wordStart = p.start;
-    _wordEnd = p.end;
+    if (line == null || doc == null || line >= doc.lines.length) return;
+    final span = _captionMapper.mapProgress(
+      lineText: doc.lines[line].text,
+      spokenText: p.text,
+      start: p.start,
+      end: p.end,
+    );
+    _wordStart = span?.start;
+    _wordEnd = span?.end;
     safeNotify();
   }
 

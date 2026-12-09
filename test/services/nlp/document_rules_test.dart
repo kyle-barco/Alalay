@@ -1,5 +1,6 @@
 import 'package:alalay/models/detected_date.dart';
 import 'package:alalay/models/reminder.dart';
+import 'package:alalay/models/scanned_document.dart';
 import 'package:alalay/services/nlp/document_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -154,6 +155,46 @@ void main() {
 
     test('an empty quote', () {
       expect(rules.quotesDocument('', bill), isFalse);
+    });
+  });
+
+  group('classifyType and normalize', () {
+    test('classifies bill, receipt, medicineLabel, notice, and unknown', () {
+      expect(rules.classifyType(bill), DocumentType.bill);
+      expect(
+        rules.classifyType(docOf(['Official Receipt', 'Total P250.00'])),
+        DocumentType.receipt,
+      );
+      expect(
+        rules.classifyType(docOf(['Losartan 50mg Tablet', 'Take 1 daily'])),
+        DocumentType.medicineLabel,
+      );
+      expect(
+        rules.classifyType(docOf(['Barangay Malagasang', 'Paunawa sa lahat'])),
+        DocumentType.notice,
+      );
+      expect(
+        rules.classifyType(docOf(['Random note', 'hello world'])),
+        DocumentType.unknown,
+      );
+    });
+
+    test('normalize populates extractedDates and candidateAmounts', () {
+      final ref = DateTime(2026, 12, 9);
+      final normalized = rules.normalize(
+        docOf([
+          'MERALCO',
+          'Total Amount Due P 1,250.00',
+          'Due Date: Dec 20, 2026',
+        ]),
+        now: ref,
+      );
+
+      expect(normalized.detectedType, DocumentType.bill);
+      expect(normalized.candidateAmounts.length, 1);
+      expect(normalized.candidateAmounts.first.amount, 1250.0);
+      expect(normalized.extractedDates.length, 1);
+      expect(normalized.extractedDates.first.isFuture(ref), isTrue);
     });
   });
 }

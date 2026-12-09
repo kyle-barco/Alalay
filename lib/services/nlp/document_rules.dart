@@ -280,6 +280,55 @@ class DocumentRules {
     );
   }
 
+  static final RegExp _billWords = RegExp(
+    r'\b(meralco|maynilad|manila\s+water|pldt|globe|smart|converge|'
+    r'billing|statement\s+of\s+account|amount\s+due|total\s+amount\s+due|'
+    r'due\s+date|account\s*(no|number)|kilowatt|kwh)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _receiptWords = RegExp(
+    r'\b(official\s+receipt|sales\s+invoice|vat\s+reg|tin\s*[:#]?|'
+    r'cash|change|subtotal|thank\s+you\s+for\s+shopping|pos\s+receipt)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _noticeWords = RegExp(
+    r'\b(barangay|municipality|city\s+of|republic\s+of\s+the\s+philippines|'
+    r'notice|advisory|memorandum|announcement|paunawa|abiso|senior\s+citizen)\b',
+    caseSensitive: false,
+  );
+
+  /// Classifies a [ScannedDocument] into a [DocumentType] using offline
+  /// keyword rules. Returns [DocumentType.unknown] when uncertain.
+  DocumentType classifyType(ScannedDocument doc) {
+    if (doc.isEmpty) return DocumentType.unknown;
+    if (isMedicineLabel(doc)) return DocumentType.medicineLabel;
+    final text = doc.fullText;
+    if (_billWords.hasMatch(text)) return DocumentType.bill;
+    if (_receiptWords.hasMatch(text)) return DocumentType.receipt;
+    if (_noticeWords.hasMatch(text)) return DocumentType.notice;
+    return DocumentType.unknown;
+  }
+
+  /// Populates [ScannedDocument.detectedType], [ScannedDocument.extractedDates],
+  /// and [ScannedDocument.candidateAmounts] offline.
+  ScannedDocument normalize(ScannedDocument doc, {DateTime? now}) {
+    final extracted = detectDates(doc, now: now ?? doc.capturedAt);
+    final foundAmounts = amounts(doc)
+        .map(
+          (a) => CandidateAmount(
+            amount: a.amount,
+            line: a.line,
+            isAmountDue: a.isAmountDue,
+          ),
+        )
+        .toList();
+    return doc.copyWith(
+      detectedType: classifyType(doc),
+      extractedDates: extracted,
+      candidateAmounts: foundAmounts,
+    );
+  }
+
   static String _clip(String text, int max) =>
       text.length <= max ? text : '${text.substring(0, max - 1)}…';
 }

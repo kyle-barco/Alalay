@@ -57,6 +57,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Setup split: short Setup + Home setup cards (M + data) | `setup`, `setup_task` | SU-01–SU-08, HO-01, HO-02 | — | **Built, check pending** (in-app run and phone check open) | [setup-split/](setup-split/AI_HANDOFF.md) |
 | Home | `home` | HO-01, HO-02 | — | Built, check pending | none |
 | Basahin (offline reading) | `basahin` | BA-01–BA-05, BA-07–BA-10 | 2 | Built, check pending | none |
+| Basahin: OCR enhancement | `basahin-ocr-enhancement` | BA-03–BA-05, BA-07–BA-10 | — | **Built, check pending** | [basahin-ocr-enhancement/](basahin-ocr-enhancement/PRD.md) |
 | Basahin: ask about the document | `basahin` | BA-06 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |
 | Mga Alaala | `library` | MA-01, MA-02 | 2 | Built, check pending | none |
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
