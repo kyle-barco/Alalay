@@ -14,6 +14,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/confirm_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/offline_model_row.dart';
+import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_segments.dart';
 import '../../widgets/alalay_icons.dart';
@@ -27,12 +28,32 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _phone = TextEditingController();
+  late final ProfileController _profile = context.read<ProfileController>();
   String? _shownPhone;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _profile.load();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _profile.relock();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _profile.relock(notify: false);
     _phone.dispose();
     super.dispose();
   }
@@ -177,47 +198,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: const AlalayIcon(AlalayGlyph.chevronRight),
                   onTap: () => _pickPracticeTime(c),
                 ),
-                label(StringsFil.settingsFamilyPhone),
-                TextField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  style: text.bodyLarge,
-                  decoration: InputDecoration(
-                    hintText: StringsFil.familyPhoneHint,
-                    errorText: c.phoneError,
-                    errorMaxLines: 3,
+                if (c.locked) ...[
+                  label(StringsFil.lockedTitle),
+                  LockGate(
+                    shrinkWrap: true,
+                    showFingerprint: c.canUseFingerprint,
+                    onFingerprint: c.unlockWithFingerprint,
+                    onPin: c.unlockWithPin,
                   ),
-                ),
-                const SizedBox(height: AlalayTheme.space8),
-                ElevatedButton(
-                  onPressed: () => c.saveFamilyPhone(_phone.text),
-                  child: const Text(StringsFil.saveLabel),
-                ),
-                label(StringsFil.settingsPrivacy),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text(
-                    StringsFil.setupConsentTitle,
-                    style: text.titleMedium,
+                ] else ...[
+                  label(StringsFil.settingsFamilyPhone),
+                  TextField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    style: text.bodyLarge,
+                    decoration: InputDecoration(
+                      hintText: StringsFil.familyPhoneHint,
+                      errorText: c.phoneError,
+                      errorMaxLines: 3,
+                    ),
                   ),
-                  children: [
-                    Text(StringsFil.consentBody, style: text.bodyLarge),
-                  ],
-                ),
-                const SizedBox(height: AlalayTheme.space16),
-                if (eraseQuestion != null)
-                  ConfirmCard(
-                    question: eraseQuestion,
-                    onYes: () => _confirmErase(c),
-                    onNo: c.cancelErase,
-                  )
-                else
-                  OutlinedButton.icon(
-                    style: AlalayTheme.dangerOutlined(context),
-                    icon: const Icon(Icons.delete_forever),
-                    label: const Text(StringsFil.burahinLahat),
-                    onPressed: c.startErase,
+                  const SizedBox(height: AlalayTheme.space8),
+                  ElevatedButton(
+                    onPressed: () => c.saveFamilyPhone(_phone.text),
+                    child: const Text(StringsFil.saveLabel),
                   ),
+                  label(StringsFil.settingsPrivacy),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(
+                      StringsFil.setupConsentTitle,
+                      style: text.titleMedium,
+                    ),
+                    children: [
+                      Text(StringsFil.consentBody, style: text.bodyLarge),
+                    ],
+                  ),
+                  const SizedBox(height: AlalayTheme.space16),
+                  if (eraseQuestion != null)
+                    ConfirmCard(
+                      question: eraseQuestion,
+                      onYes: () => _confirmErase(c),
+                      onNo: c.cancelErase,
+                    )
+                  else
+                    OutlinedButton.icon(
+                      style: AlalayTheme.dangerOutlined(context),
+                      icon: const Icon(Icons.delete_forever),
+                      label: const Text(StringsFil.burahinLahat),
+                      onPressed: c.startErase,
+                    ),
+                ],
                 const SizedBox(height: AlalayTheme.space24),
                 Semantics(
                   excludeSemantics: true,

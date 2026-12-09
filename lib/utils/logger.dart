@@ -19,6 +19,7 @@ abstract final class AppLogger {
     Object? error,
     StackTrace? stack,
   ]) {
+    if (kReleaseMode) return;
     developer.log(
       message,
       name: 'alalay',
@@ -26,8 +27,7 @@ abstract final class AppLogger {
       error: error,
       stackTrace: stack,
     );
-    // developer.log never reaches logcat; this line does. Only the error's
-    // type: its text may echo what the senior said.
+    // Only the error's type: its text may echo what the senior said.
     debugPrint(
       '[alalay] $tag $message${error == null ? '' : ' (${error.runtimeType})'}',
     );

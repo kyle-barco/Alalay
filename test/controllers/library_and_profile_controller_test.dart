@@ -311,6 +311,29 @@ void main() {
       }
       expect(c.tapVersion(), isTrue);
     });
+
+    test('shared phone blocks family/erase actions until unlocked', () async {
+      await settings.update(
+        (s) => s.copyWith(sharedPhone: true, lockMethod: LockMethod.pin),
+      );
+      lock.pin = '0420';
+      await salamin();
+      final c = profile();
+      await c.load();
+      expect(c.locked, isTrue);
+
+      expect(await c.saveFamilyPhone('0917 123 4567'), isFalse);
+      await c.startErase();
+      expect(c.eraseStep, EraseStep.none);
+      expect(await c.confirmErase(), isFalse);
+      expect(await memories.listActive(), hasLength(1));
+
+      expect(await c.unlockWithPin('0420'), isTrue);
+      expect(c.locked, isFalse);
+      expect(await c.saveFamilyPhone('0917 123 4567'), isTrue);
+      c.relock();
+      expect(c.locked, isTrue);
+    });
   });
 
   test('vibration patterns differ by meaning', () {

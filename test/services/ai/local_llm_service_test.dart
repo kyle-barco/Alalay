@@ -67,11 +67,13 @@ void main() {
     _FakeEngine e, {
     String url = 'https://example.com/m.litertlm',
     String? sha,
+    int expectedBytes = 0,
     Duration timeout = const Duration(milliseconds: 200),
   }) => EdgeAiLocalLlmService(
     e,
     url: url,
     sha256Hex: sha ?? goodSha,
+    expectedBytes: expectedBytes,
     timeout: timeout,
   );
 
@@ -99,6 +101,21 @@ void main() {
     test('an engine failure removes the model and returns false', () async {
       final e = _FakeEngine()..path = '${dir.path}/missing.litertlm';
       expect(await service(e).download(), isFalse);
+      expect(e.uninstalls, 1);
+    });
+
+    test('rejects non-HTTPS URLs before downloading', () async {
+      final e = _FakeEngine()..path = model.path;
+      expect(
+        await service(e, url: 'http://example.com/m.litertlm').download(),
+        isFalse,
+      );
+      expect(e.uninstalls, 0);
+    });
+
+    test('removes the model when expectedBytes does not match', () async {
+      final e = _FakeEngine()..path = model.path;
+      expect(await service(e, expectedBytes: 999999).download(), isFalse);
       expect(e.uninstalls, 1);
     });
 

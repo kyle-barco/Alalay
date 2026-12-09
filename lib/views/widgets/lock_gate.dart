@@ -16,6 +16,7 @@ class LockGate extends StatefulWidget {
     required this.showFingerprint,
     required this.onFingerprint,
     required this.onPin,
+    this.shrinkWrap = false,
   });
 
   static const int pinLength = 4;
@@ -23,6 +24,7 @@ class LockGate extends StatefulWidget {
   final bool showFingerprint;
   final Future<bool> Function() onFingerprint;
   final Future<bool> Function(String pin) onPin;
+  final bool shrinkWrap;
 
   @override
   State<LockGate> createState() => _LockGateState();
@@ -57,6 +59,8 @@ class _LockGateState extends State<LockGate> {
       child: Text(d, style: text.headlineSmall),
     );
     return ListView(
+      shrinkWrap: widget.shrinkWrap,
+      physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.all(AlalayTheme.gutterWide),
       children: [
         Text(

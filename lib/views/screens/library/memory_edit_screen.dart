@@ -7,6 +7,7 @@ import '../../../models/memory.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/chat_bubbles.dart';
 import '../../widgets/confirm_card.dart';
+import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
 import '../../widgets/alalay_icons.dart';
@@ -87,56 +88,65 @@ class _MemoryEditScreenState extends State<MemoryEditScreen> {
         children: [
           PageHeader(
             title: StringsFil.memoryTitle,
-            heading: LibraryController.titleOf(m),
-            subtitle:
-                '${StringsFil.chipLabel(m.category)} · '
-                '${StringsFil.clockLabel(m.createdAt)}',
+            heading: c.locked
+                ? StringsFil.lockedTitle
+                : LibraryController.titleOf(m),
+            subtitle: c.locked
+                ? StringsFil.lockSubtitle
+                : '${StringsFil.chipLabel(m.category)} · '
+                      '${StringsFil.clockLabel(m.createdAt)}',
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AlalayTheme.gutterWide,
-              ),
-              children: [
-                label(StringsFil.fieldItem),
-                TextField(
-                  controller: _item,
-                  style: text.bodyLarge,
-                  textInputAction: TextInputAction.next,
-                ),
-                label(
-                  _isLocation(_category)
-                      ? StringsFil.fieldWhere
-                      : StringsFil.fieldContent,
-                ),
-                TextField(
-                  controller: _detail,
-                  style: text.bodyLarge,
-                  minLines: 1,
-                  maxLines: 4,
-                ),
-                if (canEditType) ...[
-                  label(StringsFil.fieldType),
-                  Wrap(
-                    spacing: AlalayTheme.space8,
+            child: c.locked
+                ? LockGate(
+                    showFingerprint: c.canUseFingerprint,
+                    onFingerprint: c.unlockWithFingerprint,
+                    onPin: c.unlockWithPin,
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AlalayTheme.gutterWide,
+                    ),
                     children: [
-                      for (final t in _types)
-                        PillChip(
-                          label: StringsFil.chipLabel(t),
-                          selected: _category == t,
-                          onTap: () => setState(() => _category = t),
+                      label(StringsFil.fieldItem),
+                      TextField(
+                        controller: _item,
+                        style: text.bodyLarge,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      label(
+                        _isLocation(_category)
+                            ? StringsFil.fieldWhere
+                            : StringsFil.fieldContent,
+                      ),
+                      TextField(
+                        controller: _detail,
+                        style: text.bodyLarge,
+                        minLines: 1,
+                        maxLines: 4,
+                      ),
+                      if (canEditType) ...[
+                        label(StringsFil.fieldType),
+                        Wrap(
+                          spacing: AlalayTheme.space8,
+                          children: [
+                            for (final t in _types)
+                              PillChip(
+                                label: StringsFil.chipLabel(t),
+                                selected: _category == t,
+                                onTap: () => setState(() => _category = t),
+                              ),
+                          ],
                         ),
+                      ],
+                      const SizedBox(height: AlalayTheme.space20),
+                      const NoteBox(
+                        icon: AlalayGlyph.lock,
+                        text: StringsFil.itemsNotShared,
+                      ),
+                      const SizedBox(height: AlalayTheme.space20),
                     ],
                   ),
-                ],
-                const SizedBox(height: AlalayTheme.space20),
-                const NoteBox(
-                  icon: AlalayGlyph.lock,
-                  text: StringsFil.itemsNotShared,
-                ),
-                const SizedBox(height: AlalayTheme.space20),
-              ],
-            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

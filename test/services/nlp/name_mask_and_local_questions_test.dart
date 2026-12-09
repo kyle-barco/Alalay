@@ -31,6 +31,19 @@ void main() {
     test('no names, no change', () {
       expect(NameMask(const []).mask('Nasaan ang susi?'), 'Nasaan ang susi?');
     });
+
+    test('masks and unmasks phone numbers and emails without touching dates', () {
+      final m = NameMask(['Rosa']);
+      const text =
+          'Tumawag si Rosa sa 0917 123 4567 o rosa@example.com noong 2026-12-08.';
+      final masked = m.mask(text);
+      expect(masked, isNot(contains('0917 123 4567')));
+      expect(masked, isNot(contains('rosa@example.com')));
+      expect(masked, contains('[TELEPONO1]'));
+      expect(masked, contains('[EMAIL1]'));
+      expect(masked, contains('2026-12-08'));
+      expect(m.unmask(masked), text);
+    });
   });
 
   group('LocalQuestions', () {

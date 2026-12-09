@@ -18,7 +18,7 @@ class CallService {
     try {
       return await launchUrl(Uri(scheme: 'tel', path: cleaned));
     } catch (e) {
-      AppLogger.warn('Dialer unavailable: $e');
+      AppLogger.warn('Dialer unavailable (${e.runtimeType})');
       return false;
     }
   }

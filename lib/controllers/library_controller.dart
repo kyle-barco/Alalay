@@ -257,6 +257,10 @@ class LibraryController extends ChangeNotifier with SpokenReplyMixin {
   // ---- Edit and delete (confirm first) ----
 
   Future<void> requestDelete(Memory memory) async {
+    if (locked) {
+      await say(ReplyTemplates.locked, pattern: FeedbackPattern.error);
+      return;
+    }
     _pending = PendingChange.delete(memory);
     safeNotify();
     await say(pendingQuestion!, pattern: FeedbackPattern.confirm);
@@ -271,6 +275,10 @@ class LibraryController extends ChangeNotifier with SpokenReplyMixin {
     String? content,
     MemoryCategory? category,
   }) async {
+    if (locked) {
+      await say(ReplyTemplates.locked, pattern: FeedbackPattern.error);
+      return false;
+    }
     final replacement = Memory(
       id: memory.id,
       category: category ?? memory.category,
@@ -296,6 +304,7 @@ class LibraryController extends ChangeNotifier with SpokenReplyMixin {
 
   /// "Oo": apply the pending change.
   Future<void> confirm() async {
+    if (locked) return;
     final p = _pending;
     if (p == null) return;
     _pending = null;
