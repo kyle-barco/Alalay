@@ -125,7 +125,9 @@ void main() {
       of: fab,
       matching: find.byWidgetPredicate((w) => w is AlalayIcon && w.glyph == g),
     );
-    expect(glyph(AlalayGlyph.lai), findsOneWidget);
+    // The mic on Home (Lai's face is on the Magsalita card).
+    expect(glyph(AlalayGlyph.mic), findsOneWidget);
+    expect(glyph(AlalayGlyph.lai), findsNothing);
 
     // A short pull: the button follows the finger, the bar does not.
     var gesture = await tester.startGesture(tester.getCenter(fab));
@@ -145,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(read<ShellController>(tester).tab, AppTab.home);
     expect(tester.getRect(fab).top, fabTop);
-    expect(glyph(AlalayGlyph.lai), findsOneWidget);
+    expect(glyph(AlalayGlyph.mic), findsOneWidget);
 
     // A long, slow pull opens the chat; the button is back as the mic.
     gesture = await tester.startGesture(tester.getCenter(fab));
