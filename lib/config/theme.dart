@@ -310,6 +310,20 @@ abstract final class AlalayTheme {
   static const double pressScale = 0.97;
   static const double enterOffset = 12;
 
+  // Senior-friendly wheel time picker tokens (SU-04, SU-05, SE-01, NF-06).
+  static const double timePickerItemExtent = minButtonHeight;
+  static const int timePickerVisibleRows = 5;
+  static const double timePickerSelectedText = 34;
+  static const double timePickerUnselectedText = 24;
+  static const double timePickerPeriodText = 28;
+  static const double timePickerPeriodUnselectedText = 21;
+  static const double timePickerRadius = radiusListCard;
+  static const double timePickerDiameterRatio = 2.4;
+  static const double timePickerSqueeze = 0.96;
+  static const double timePickerFadeNear = 0.58;
+  static const double timePickerFadeMid = 0.28;
+  static const double timePickerFadeFar = 0.14;
+
   static ThemeData light() => _build(AlalayColors.light, Brightness.light);
 
   /// Built once, for content drawn on yellow in the dark theme
@@ -598,6 +612,7 @@ class AlalayColors extends ThemeExtension<AlalayColors> {
     required this.dangerSoft,
     required this.guardInk,
     required this.shadow,
+    required this.pickerHighlight,
   });
 
   /// Main text. Contrast against [background] and [card] is above 7:1.
@@ -654,6 +669,9 @@ class AlalayColors extends ThemeExtension<AlalayColors> {
   final Color guardInk;
   final Color shadow;
 
+  /// Rounded highlight band behind the selected row in `AlalayTimePicker`.
+  final Color pickerHighlight;
+
   static const light = AlalayColors(
     ink: Color(0xFF1F1914),
     inkMuted: Color(0xFF3C3632),
@@ -685,6 +703,7 @@ class AlalayColors extends ThemeExtension<AlalayColors> {
     dangerSoft: Color(0xFFFBE7E5),
     guardInk: Color(0xFF2F2A25),
     shadow: Color(0x143C2814),
+    pickerHighlight: Color(0xFFEFEEEB),
   );
 
   static const dark = AlalayColors(
@@ -718,6 +737,7 @@ class AlalayColors extends ThemeExtension<AlalayColors> {
     dangerSoft: Color(0xFF3A1D1B),
     guardInk: Color(0xFFD8DADF),
     shadow: Color(0x40000000),
+    pickerHighlight: Color(0xFF2E3033),
   );
 
   @override

@@ -735,4 +735,16 @@ abstract final class StringsFil {
   static const String infoLocationsTitle = 'Mga Lugar / Address';
   static const String infoSaveAction = 'I-save';
   static const String infoRemindAction = 'Ipaalala';
+
+  // Custom time picker sheet (medicine & practice schedules).
+  static const String timePickerTitle = 'Oras';
+  static const String timePickerHourLabel = 'Oras (1–12)';
+  static const String timePickerMinuteLabel = 'Minuto (00–59)';
+  static const String timePickerPeriodLabel = 'Umaga o Hapon';
+  static const String timePickerAm = 'Umaga (AM)';
+  static const String timePickerPm = 'Hapon / Gabi (PM)';
+  static const String timePickerAmShort = 'AM';
+  static const String timePickerPmShort = 'PM';
+  static const String timePickerDecrease = 'Bawasan';
+  static const String timePickerIncrease = 'Dagdagan';
 }

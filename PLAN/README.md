@@ -78,6 +78,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Scam check | `scam-shield` | BA-11 | — | **Built, check pending** | [scam-shield/](scam-shield/PRD.md) |
 | Pakinggan caption mode | `pakinggan` | CH-13 | — | **Built, check pending** | [pakinggan/](pakinggan/AI_HANDOFF.md) |
 | Security hardening & audit | `security-audit` | CC-06, NF-09, NF-10, SE-02 | — | **Built, check pending** (Phases 1–4 done; release keystore & phone check open) | [security-audit/](security-audit/SECURITY_AUDIT.md) |
+| Senior-friendly wheel time picker (S) | `time_picker` | SU-04, SU-05, SE-01, NF-05–NF-07, NF-13, NF-14 | — | **Built, check pending** | [2026-12-10 note](2026-12-10-time-picker.md) |
 
 **Open question on Pamilya:** the code has a Pamilya tab and `family_link` / `family_messages` tables, but PRD §12 lists "sharing data with family members" as a non-goal. Nobody should plan it until the group decides whether it stays.
 

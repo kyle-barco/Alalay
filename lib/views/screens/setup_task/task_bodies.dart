@@ -13,6 +13,7 @@ import '../../widgets/labeled_field.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/pill_chip.dart';
 import '../../widgets/pill_segments.dart';
+import '../../widgets/time_picker_sheet.dart';
 import '../setup/setup_parts.dart';
 
 /// The bodies of the Home setup cards' tasks, moved from the old Setup.
@@ -145,12 +146,11 @@ class _MedicinesTaskBodyState extends State<MedicinesTaskBody> {
   });
 
   Future<void> _pickTime() async {
-    final picked = await showTimePicker(
+    final picked = await showAlalayTimePicker(
       context: context,
       initialTime: const TimeOfDay(hour: 8, minute: 0),
-      initialEntryMode: TimePickerEntryMode.input,
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final time = DailyTime(picked.hour, picked.minute);
     if (!_times.contains(time)) setState(() => _times.add(time));
   }
@@ -442,10 +442,9 @@ class PracticeTaskBody extends StatelessWidget {
     final c = context.watch<SetupTaskController>();
     final text = Theme.of(context).textTheme;
     Future<void> pick() async {
-      final picked = await showTimePicker(
+      final picked = await showAlalayTimePicker(
         context: context,
         initialTime: TimeOfDay(hour: c.practiceHour, minute: c.practiceMinute),
-        initialEntryMode: TimePickerEntryMode.input,
       );
       if (picked != null) c.setPracticeTime(picked.hour, picked.minute);
     }
