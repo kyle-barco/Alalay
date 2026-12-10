@@ -268,7 +268,7 @@ class _LaiHistoryPanelState extends State<LaiHistoryPanel> {
               for (final s in c.archived) _row(c, s),
           ],
         ];
-        return Align(
+        final panel = Align(
           alignment: Alignment.centerRight,
           child: SizedBox(
             width: width,
@@ -357,18 +357,23 @@ class _LaiHistoryPanelState extends State<LaiHistoryPanel> {
                       ),
                     ),
                   ),
-                  // Burahin asks over everything, so Oo / Hindi are never
-                  // cut off at the bottom (CC-03).
-                  if (question != null)
-                    ConfirmOverlay(
-                      question: question,
-                      onYes: c.confirmDelete,
-                      onNo: c.cancelDelete,
-                    ),
                 ],
               ),
             ),
           ),
+        );
+        // Burahin asks over the whole screen, centred on it rather than on
+        // the panel, so Oo / Hindi are never cut off (CC-03).
+        return Stack(
+          children: [
+            panel,
+            if (question != null)
+              ConfirmOverlay(
+                question: question,
+                onYes: c.confirmDelete,
+                onNo: c.cancelDelete,
+              ),
+          ],
         );
       },
     );

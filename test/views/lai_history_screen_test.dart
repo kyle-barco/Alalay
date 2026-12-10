@@ -6,6 +6,7 @@ import 'package:alalay/utils/reply_templates.dart';
 import 'package:alalay/utils/strings_fil.dart';
 import 'package:alalay/views/screens/lai/lai_screen.dart';
 import 'package:alalay/views/screens/lai_history/lai_history_screen.dart';
+import 'package:alalay/views/widgets/confirm_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -102,6 +103,10 @@ void main() {
       await tester.tap(find.text(StringsFil.burahin));
       await tester.pumpAndSettle();
       expect(find.text(ReplyTemplates.confirmDeleteSession), findsWidgets);
+      // Centred on the screen, not on the narrower panel.
+      final card = tester.getCenter(find.byType(ConfirmCard));
+      final screen = tester.getCenter(find.byType(LaiScreen));
+      expect(card.dx, moreOrLessEquals(screen.dx, epsilon: 1));
     }
 
     await askDelete();
