@@ -861,4 +861,39 @@ void main() {
       expect(c.document, isNull);
     });
   });
+
+  group('Lai + Paalala reminder integration', () {
+    test('typed reminder asks confirmation, updates on time correction, and saves on Oo', () async {
+      await c.handle('Iinom ako ng gamot mamayang alas tres');
+      expect(c.pendingQuestion, isNotNull);
+      expect((await reminders.listPending()).length, 0);
+
+      // User corrects the time before confirming.
+      await c.handle('9 PM na lang');
+      expect(c.pendingQuestion, isNotNull);
+      expect((await reminders.listPending()).length, 0);
+
+      await c.handle('Oo');
+      expect(c.pendingQuestion, isNull);
+      final saved = await reminders.listPending();
+      expect(saved.length, 1);
+      expect(saved.first.dueAt.hour, 21);
+    });
+
+    test(
+      'incomplete reminder asks for missing schedule then confirms',
+      () async {
+        await c.handle('Paalalahanan mo akong magbayad ng kuryente');
+        expect(c.messages.last.text, contains('Anong petsa at oras'));
+        expect((await reminders.listPending()).length, 0);
+
+        await c.handle('bukas alas otso');
+        expect(c.pendingQuestion, isNotNull);
+
+        await c.handle('Hindi');
+        expect(c.pendingQuestion, isNull);
+        expect((await reminders.listPending()).length, 0);
+      },
+    );
+  });
 }

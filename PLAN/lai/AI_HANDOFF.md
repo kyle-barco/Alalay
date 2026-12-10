@@ -13,6 +13,7 @@
 - **Chat UX:** "Nag-iisip po si Lai…" bubble, one message at a time (`busy`), "Offline na sagot" tag, "Subukan ulit" (`retry`), Online/Offline status in the header, "Mag-type" row (text box swaps in for the mic bar, so large text still fits), "Bagong usapan" in the header.
 - **History:** schema v7 `chat_messages` ([DATA_MODEL.md](DATA_MODEL.md)), newest 100, doses blanked, wiped with "Burahin lahat".
 - **Privacy:** [name_mask.dart](../../lib/services/nlp/name_mask.dart) masks the senior's and family names as `[PANGALANn]` before every Gemini call (Lai and Basahin) and restores them in what is saved. This was missing before.
+- **Paalala integration (2026-12-10):** [offline_intent_parser.dart](../../lib/services/nlp/offline_intent_parser.dart) detects natural Filipino, English, and Taglish personal-intention reminders when paired with a date/time (stripping leading `"Pakitandaan,"` / `"Tandaan"`); [ai_json_validator.dart](../../lib/services/ai/ai_json_validator.dart) converts `datetime` to `.toLocal()` and populates `content` on `set_reminder`; [lai_controller.dart](../../lib/controllers/lai_controller.dart) supports missing-info clarification (`askReminderWhat` / `askReminderWhen`) and time/date corrections (e.g. `"9 PM na lang"`) before saving via `ReminderRepository.insert` and `PaalalaController.sync`. `flutter analyze` clean; `ai_json_validator_test.dart`, `offline_intent_parser_test.dart`, and `lai_controller_test.dart` (87/87) passing.
 - `flutter analyze` clean; `flutter test` 487 passing, 2 skipped.
 
 ## Decisions
