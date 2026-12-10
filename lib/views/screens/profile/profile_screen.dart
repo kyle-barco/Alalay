@@ -21,6 +21,8 @@ class ProfileScreen extends StatelessWidget {
     final s = c.settings;
     final name = (s.seniorName ?? '').trim();
     void openSettings() => Navigator.of(context).pushNamed(AppRoutes.settings);
+    // Each row opens its own page; "Lahat ng setting" opens the full one.
+    void open(String route) => Navigator.of(context).pushNamed(route);
     final chevron = AlalayIcon(
       AlalayGlyph.chevronRight,
       size: AlalayTheme.chevronSm,
@@ -62,7 +64,7 @@ class ProfileScreen extends StatelessWidget {
                   title: StringsFil.settingsText,
                   subtitle: StringsFil.textPresetNames[c.textPreset],
                   trailing: chevron,
-                  onTap: openSettings,
+                  onTap: () => open(AppRoutes.settingsText),
                 ),
                 ListRow(
                   icon: AlalayGlyph.volume,
@@ -71,21 +73,21 @@ class ProfileScreen extends StatelessWidget {
                       '${StringsFil.rateNames[c.ratePreset]} · '
                       '${StringsFil.toneSentence[c.pitchPreset]}',
                   trailing: chevron,
-                  onTap: openSettings,
+                  onTap: () => open(AppRoutes.settingsVoice),
                 ),
                 ListRow(
                   icon: AlalayGlyph.moon,
                   title: StringsFil.settingsTheme,
                   subtitle: StringsFil.themeLabel(s.themeMode),
                   trailing: chevron,
-                  onTap: openSettings,
+                  onTap: () => open(AppRoutes.settingsTheme),
                 ),
                 ListRow(
                   icon: AlalayGlyph.lock,
                   title: StringsFil.settingsLock,
                   subtitle: StringsFil.lockLabel(s.lockMethod),
                   trailing: chevron,
-                  onTap: openSettings,
+                  onTap: () => open(AppRoutes.settingsLock),
                 ),
                 ListRow(
                   icon: AlalayGlyph.shieldCheck,
@@ -93,7 +95,7 @@ class ProfileScreen extends StatelessWidget {
                   subtitle: StringsFil.settingsTermsHint,
                   trailing: chevron,
                   divider: false,
-                  onTap: openSettings,
+                  onTap: () => open(AppRoutes.settingsPrivacy),
                 ),
                 const SizedBox(height: AlalayTheme.space16),
                 Center(

@@ -123,7 +123,9 @@ class HomeScreen extends StatelessWidget {
                     final talk = HomeActionCard(
                       label: StringsFil.magsalita,
                       hint: StringsFil.kausapinHint,
-                      icon: AlalayGlyph.mic,
+                      // Lai's chat-bubble face; the mic is on the navbar's
+                      // Lai button.
+                      icon: AlalayGlyph.lai,
                       soft: true,
                       wide: wide,
                       onPressed: () =>

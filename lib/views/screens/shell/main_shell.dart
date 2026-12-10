@@ -307,7 +307,7 @@ class _TabBar extends StatelessWidget {
   static const List<(AlalayGlyph, String)> _tabs = [
     (AlalayGlyph.home, StringsFil.tabHome),
     (AlalayGlyph.book, StringsFil.tabLibrary),
-    (AlalayGlyph.lai, StringsFil.tabLai),
+    (AlalayGlyph.mic, StringsFil.tabLai),
     (AlalayGlyph.grid, StringsFil.tabFeatures),
     (AlalayGlyph.user, StringsFil.tabProfile),
   ];
@@ -454,16 +454,15 @@ class _TabBar extends StatelessWidget {
                               width: AlalayTheme.laiRing,
                             ),
                           ),
-                          // Lai's face on the other tabs, an up arrow while
-                          // pulled, the mic on the chat page itself.
+                          // The mic (a tap talks to Lai, CH-01) on every
+                          // tab, an up arrow while pulled. Lai's chat-bubble
+                          // face is on Home's "Magsalita" card instead.
                           child: AnimatedBuilder(
                             animation: pull,
                             builder: (context, _) => _FabGlyph(
                               pull.value > 0
                                   ? AlalayGlyph.arrowUp
-                                  : index == laiIndex
-                                  ? AlalayGlyph.mic
-                                  : AlalayGlyph.lai,
+                                  : AlalayGlyph.mic,
                             ),
                           ),
                         ),
