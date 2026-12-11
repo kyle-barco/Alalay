@@ -81,7 +81,7 @@ abstract final class AiJsonValidator {
 
     DateTime? parsedDatetime;
     if (datetimeStr != null && datetimeStr.isNotEmpty) {
-      parsedDatetime = DateTime.tryParse(datetimeStr);
+      parsedDatetime = DateTime.tryParse(datetimeStr)?.toLocal();
       if (parsedDatetime == null) {
         throw FormatException('Invalid datetime format: $datetimeStr');
       }
@@ -190,6 +190,7 @@ abstract final class AiJsonValidator {
           originalText: originalText,
           path: IntentPath.ai,
           item: title,
+          content: title,
           dateTime: parsedDatetime,
         );
 

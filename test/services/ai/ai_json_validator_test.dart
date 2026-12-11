@@ -133,4 +133,22 @@ void main() {
       expect(res.quotedLine, isNull);
     });
   });
+
+  group('AiJsonValidator.intent set_reminder', () {
+    test('converts UTC Z datetime to local and populates content', () {
+      final now = DateTime(2026, 12, 10, 8, 0);
+      final futureUtc = now
+          .add(const Duration(hours: 6))
+          .toUtc()
+          .toIso8601String();
+      final json =
+          '{"intent": "set_reminder", "item": "Iinom ng gamot", '
+          '"datetime": "$futureUtc"}';
+      final res = AiJsonValidator.intent(json, now: now);
+      expect(res.intent, IntentType.setReminder);
+      expect(res.content, 'Iinom ng gamot');
+      expect(res.dateTime?.isUtc, isFalse);
+      expect(res.dateTime, now.add(const Duration(hours: 6)));
+    });
+  });
 }

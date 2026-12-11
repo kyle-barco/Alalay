@@ -10,7 +10,7 @@
 Exact-time, confirm-only reminders (PRD PA-01–PA-09). Plan: [PRD.md](PRD.md) (Approved 2026-11-25) · [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) · [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md).
 
 ## Progress
-- **Done:** phases 1–6. `flutter analyze` clean; `flutter test`: 260 pass, 3 fail (pre-existing, see Known issues); `flutter build apk --debug` succeeds.
+- **2026-12-10 (Missing-occurrence detection):** Extended `ReminderPatternDetector` to detect missing today's occurrences (daily & weekly weekday-aware, suppressed if already scheduled today, scoped by `occurrenceKey`); added `PaalalaController.acceptActivePattern()` ("Oo, idagdag") and `declineActivePattern()` ("Hindi, salamat") wired to `PaalalaScreen`. `flutter analyze` clean; `reminder_pattern_and_notification_test.dart` (5/5) and `paalala_controller_test.dart` (24/24) passing.
 - **Remaining:** phase 7. Run `alalay-acceptance-check`, fill the Evidence column, then **stop for the user's phone check** (`flutter-android-reminders/references/device-testing.md`): release build, app swiped away, `adb reboot`, full-screen revoked, cold-start tap. Nothing alarm-related is proven until it fires on a real phone.
 
 ## Next recommended action

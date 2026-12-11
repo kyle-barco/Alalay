@@ -127,6 +127,33 @@ class OfflineIntentParser {
       );
     }
 
+    // Natural personal-intention reminders (Filipino / English / Taglish)
+    // when paired with a date or time.
+    final stripped = s.replaceFirst(
+      RegExp(r'^(?:pakitandaan|tandaan(?:\s+mo)?)\s*[,:]?\s*'),
+      '',
+    );
+    final naturalRemind = RegExp(
+      r'^(?:iinom\s+(?:po\s+)?ako\s+(?:ng\s+)?|kailangan\s+ko(?:ng)?\s+|'
+      r'pupunta\s+(?:po\s+)?ako\s+|tawagan\s+(?:po\s+)?ko\s+|'
+      r'tatawagan\s+(?:po\s+)?ko\s+|magbabayad\s+(?:po\s+)?ako\s+|'
+      r'magpacheckup\s+(?:po\s+)?ako\s+|'
+      r'i\s+need\s+to\s+|i\s+have\s+to\s+)(.+)$',
+    ).firstMatch(stripped);
+    if (naturalRemind != null) {
+      final when = _dates.parseWhen(stripped, now: now);
+      if (when?.hasTime == true || when?.hasDate == true) {
+        final title = _reminderTitle(stripped);
+        if (title.isNotEmpty) {
+          return make(
+            IntentType.setReminder,
+            dateTime: when!.dateTime,
+            content: title,
+          );
+        }
+      }
+    }
+
     // ---- Medicine: question before statement ----
     final medicineAsk = RegExp(
       r'\b(?:nakainom|uminom|nainom|naka-?inom)\s+(?:na\s+)?(?:po\s+)?ba\s+'
