@@ -28,7 +28,11 @@ class ProfileController extends ChangeNotifier with SpokenReplyMixin {
     required this._notifications,
     required this.tts,
     required this.feedback,
-  });
+  }) {
+    _settings.addListener(_onSettingsChanged);
+  }
+
+  void _onSettingsChanged() => safeNotify();
 
   @override
   final TtsService tts;

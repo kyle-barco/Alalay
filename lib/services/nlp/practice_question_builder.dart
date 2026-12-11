@@ -1,4 +1,6 @@
 import '../../models/memory.dart';
+import '../../models/reminder.dart';
+import '../../models/reminder_response.dart';
 import '../../models/validation_exception.dart';
 import '../../utils/reply_templates.dart';
 import 'text_matcher.dart';
@@ -94,5 +96,35 @@ class PracticeQuestionBuilder {
     // "nasa" alone would make any location answer correct.
     final keywords = _matcher.tokens(answer).where((t) => t != 'nasa').toList();
     return keywords.isEmpty ? null : PracticeQuestion(question, keywords);
+  }
+
+  /// Generates a recall question from a past [Reminder] without assuming
+  /// unconfirmed activities actually occurred.
+  PracticeQuestion? buildFromReminder(
+    Reminder r,
+    DateTime now, {
+    ReminderResponse? response,
+  }) {
+    final title = r.title.trim();
+    if (title.isEmpty || r.dueAt.isAfter(now)) return null;
+    final date = ReplyTemplates.monthDay(r.dueAt);
+    if (r.type == ReminderType.medicine) {
+      if (response != null && response.answer == ReminderAnswer.oo) {
+        final time = ReplyTemplates.clockPhrase(response.answeredAt);
+        return _with(
+          'Noong $date, anong oras po ninyo minarkahang nainom ang $title?',
+          time,
+        );
+      }
+      return _with(
+        'May paalala po kayo noong $date tungkol sa $title. '
+            'Nainom po ba ninyo ito?',
+        'oo',
+      );
+    }
+    return _with(
+      'Noong $date, may paalala po kayong $title. Natuloy po ba kayo?',
+      'oo',
+    );
   }
 }

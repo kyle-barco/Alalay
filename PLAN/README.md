@@ -59,6 +59,8 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Screen reader (header speaker icon) fix (S) | `screen_reader` | HO-01, HO-02, MA-01, SE-01, NF-06, NF-07, NF-13, NF-14 | — | **Built, check pending** (phone check open) | [2026-12-12 note](2026-12-12-screen-reader-fix.md) |
 | Home | `home` | HO-01, HO-02 | — | Built, check pending | none |
 | Basahin (offline reading) | `basahin` | BA-01–BA-05, BA-07–BA-10 | 2 | Built, check pending | none |
+| Basahin: OCR enhancement | `basahin-ocr-enhancement` | BA-03–BA-05, BA-07–BA-10 | — | **Built, check pending** | [basahin-ocr-enhancement/](basahin-ocr-enhancement/PRD.md) |
+| Basahin: info recognition & Paalala | `basahin-info-paalala` | BA-07, BA-08, CC-03 | — | **Built, check pending** | [basahin-info-paalala/](basahin-info-paalala/PRD.md) |
 | Basahin: ask about the document | `basahin` | BA-06 | 3 | **Built, check pending** (AI layer implemented with offline fallback) | [lai/](lai/AI_HANDOFF.md) |
 | Mga Alaala | `library` | MA-01, MA-02 | 2 | Built, check pending | none |
 | Settings | `profile` | SE-01, SE-02 | — | Built, check pending | none |
@@ -79,6 +81,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Scam check | `scam-shield` | BA-11 | — | **Built, check pending** | [scam-shield/](scam-shield/PRD.md) |
 | Pakinggan caption mode | `pakinggan` | CH-13 | — | **Built, check pending** | [pakinggan/](pakinggan/AI_HANDOFF.md) |
 | Security hardening & audit | `security-audit` | CC-06, NF-09, NF-10, SE-02 | — | **Built, check pending** (Phases 1–4 done; release keystore & phone check open) | [security-audit/](security-audit/SECURITY_AUDIT.md) |
+| Senior-friendly wheel time picker (S) | `time_picker` | SU-04, SU-05, SE-01, NF-05–NF-07, NF-13, NF-14 | — | **Built, check pending** | [2026-12-10 note](2026-12-10-time-picker.md) |
 
 **Open question on Pamilya:** the code has a Pamilya tab and `family_link` / `family_messages` tables, but PRD §12 lists "sharing data with family members" as a non-goal. Nobody should plan it until the group decides whether it stays.
 

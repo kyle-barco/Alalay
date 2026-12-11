@@ -599,6 +599,10 @@ class _Showing extends StatelessWidget {
                     ),
                     onTap: () => onOpenOffer(offer),
                   ),
+                if (c.hasExtractedInfo && !c.reading) ...[
+                  const SizedBox(height: AlalayTheme.space16),
+                  _ExtractedInfoSection(c: c, onOpenOffer: onOpenOffer),
+                ],
                 if (c.heard.isNotEmpty) ...[
                   const SizedBox(height: AlalayTheme.space16),
                   UserBubble(text: c.heard),
@@ -631,6 +635,103 @@ class _Showing extends StatelessWidget {
 }
 
 /// Round "A-" / "A+" button next to the document (BasahinRead).
+class _ExtractedInfoSection extends StatelessWidget {
+  const _ExtractedInfoSection({required this.c, required this.onOpenOffer});
+
+  final BasahinController c;
+  final ValueChanged<DetectedDate> onOpenOffer;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (c.extractedDates.isNotEmpty) ...[
+          Text(StringsFil.infoDatesTitle, style: text.titleSmall),
+          const SizedBox(height: AlalayTheme.space8),
+          for (final d in c.extractedDates) ...[
+            ListCard(
+              icon: AlalayGlyph.calendar,
+              title: ReplyTemplates.dateLabel(d.label),
+              headline: d.sourceLine,
+              trailing: Text(
+                d.offersReminder(now)
+                    ? StringsFil.infoRemindAction
+                    : StringsFil.infoSaveAction,
+                style: text.labelLarge,
+              ),
+              onTap: () => d.offersReminder(now)
+                  ? onOpenOffer(d)
+                  : c.saveExtractedItem(
+                      item:
+                          '${c.documentTitle}: ${ReplyTemplates.dateLabel(d.label)}',
+                      content: d.sourceLine,
+                      eventDate: d.date,
+                    ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+          ],
+        ],
+        if (c.candidatePhoneNumbers.isNotEmpty) ...[
+          Text(StringsFil.infoPhonesTitle, style: text.titleSmall),
+          const SizedBox(height: AlalayTheme.space8),
+          for (final p in c.candidatePhoneNumbers) ...[
+            ListCard(
+              icon: AlalayGlyph.phone,
+              title: p.label ?? StringsFil.infoPhonesTitle,
+              headline: p.raw,
+              trailing: Text(StringsFil.infoSaveAction, style: text.labelLarge),
+              onTap: () => c.saveExtractedItem(
+                item:
+                    '${c.documentTitle}: ${p.label ?? StringsFil.infoPhonesTitle}',
+                content: p.sourceLine,
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+          ],
+        ],
+        if (c.candidateAmounts.isNotEmpty) ...[
+          Text(StringsFil.infoAmountsTitle, style: text.titleSmall),
+          const SizedBox(height: AlalayTheme.space8),
+          for (final a in c.candidateAmounts) ...[
+            ListCard(
+              icon: AlalayGlyph.document,
+              title: StringsFil.infoAmountsTitle,
+              headline: a.line,
+              trailing: Text(StringsFil.infoSaveAction, style: text.labelLarge),
+              onTap: () => c.saveExtractedItem(
+                item: '${c.documentTitle}: ${StringsFil.infoAmountsTitle}',
+                content: a.line,
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+          ],
+        ],
+        if (c.candidateLocations.isNotEmpty) ...[
+          Text(StringsFil.infoLocationsTitle, style: text.titleSmall),
+          const SizedBox(height: AlalayTheme.space8),
+          for (final loc in c.candidateLocations) ...[
+            ListCard(
+              icon: AlalayGlyph.pin,
+              title: loc.label ?? StringsFil.infoLocationsTitle,
+              headline: loc.text,
+              trailing: Text(StringsFil.infoSaveAction, style: text.labelLarge),
+              onTap: () => c.saveExtractedItem(
+                item:
+                    '${c.documentTitle}: ${loc.label ?? StringsFil.infoLocationsTitle}',
+                content: loc.sourceLine,
+              ),
+            ),
+            const SizedBox(height: AlalayTheme.space8),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
 class _ScamWarningCard extends StatelessWidget {
   const _ScamWarningCard({required this.onDismiss, required this.onProceed});
 

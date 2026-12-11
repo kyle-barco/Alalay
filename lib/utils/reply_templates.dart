@@ -333,6 +333,11 @@ abstract final class ReplyTemplates {
   static const String reminderPast =
       'Lumipas na po ang petsang iyan, kaya hindi ko na ito ipapaalala.';
 
+  static const String askReminderWhat = 'Ano po ang gusto ninyong ipaalala?';
+
+  static const String askReminderWhen =
+      'Anong petsa at oras po ninyo gustong ma-remind?';
+
   static String dateLabel(DateLabel label) => switch (label) {
     DateLabel.dueDate => 'huling araw ng bayad',
     DateLabel.checkup => 'check-up',
@@ -346,11 +351,34 @@ abstract final class ReplyTemplates {
   static String alertTitle(ReminderType type) =>
       type == ReminderType.medicine ? 'Oras na po ng gamot' : 'Paalala po';
 
-  /// "Nakainom na po ba kayo ng Gamot sa umaga?"
-  static String alertQuestion(ReminderType type, String title) =>
-      type == ReminderType.medicine
-      ? 'Nakainom na po ba kayo ng $title?'
-      : 'Paalala po: $title. Nagawa na po ba ninyo ito?';
+  /// Contextual notification prompt based on reminder type and clean title.
+  static String alertQuestion(ReminderType type, String title) {
+    final clean = title.trim();
+    final lower = clean.toLowerCase();
+    if (type == ReminderType.medicine) {
+      final isGeneric =
+          lower == 'gamot' ||
+          lower == 'medicine' ||
+          lower == 'iinom ng gamot' ||
+          lower == 'uminom ng gamot';
+      return isGeneric
+          ? 'Oras na po para uminom ng gamot. Nainom na po ba ninyo?'
+          : 'Oras na po para uminom ng $clean. Nainom na po ba ninyo ito?';
+    }
+    if (type == ReminderType.appointment) {
+      return lower == 'appointment'
+          ? 'Oras na po para sa inyong appointment. Nakapunta na po ba kayo?'
+          : 'Oras na po para sa inyong $clean. Nakapunta na po ba kayo?';
+    }
+    if (RegExp(r'\b(?:tawagan|tawag|call)\b').hasMatch(lower)) {
+      return 'Oras na po para $clean. Natawagan na po ba ninyo siya?';
+    }
+    if (RegExp(r'\b(?:pumunta|puntahan|palengke|simbahan|ospital|go to)\b')
+        .hasMatch(lower)) {
+      return 'Oras na po para $clean. Natuloy po ba kayo?';
+    }
+    return 'Paalala po: Oras na para $clean. Nagawa na po ba ninyo?';
+  }
 
   static String reminderConfirmed(ReminderType type) =>
       type == ReminderType.medicine

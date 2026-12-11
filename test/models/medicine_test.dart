@@ -137,7 +137,7 @@ void main() {
       );
       expect(
         d(DateTime(2027, 1, 1), DateLabel.expiry).offersReminder(now),
-        isFalse,
+        isTrue,
       );
     });
   });

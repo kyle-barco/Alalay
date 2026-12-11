@@ -731,4 +731,24 @@ abstract final class StringsFil {
   // Header screen-reader speaker button.
   static const String readScreen = 'Basahin ang screen';
   static const String stopReadingScreen = 'Itigil ang pagbasa';
+  
+  // Basahin: important information recognition (dates, phones, amounts, locations).
+  static const String infoDatesTitle = 'Mga Petsa';
+  static const String infoPhonesTitle = 'Mga Numero ng Telepono';
+  static const String infoAmountsTitle = 'Mga Halaga / Presyo';
+  static const String infoLocationsTitle = 'Mga Lugar / Address';
+  static const String infoSaveAction = 'I-save';
+  static const String infoRemindAction = 'Ipaalala';
+
+  // Custom time picker sheet (medicine & practice schedules).
+  static const String timePickerTitle = 'Oras';
+  static const String timePickerHourLabel = 'Oras (1–12)';
+  static const String timePickerMinuteLabel = 'Minuto (00–59)';
+  static const String timePickerPeriodLabel = 'Umaga o Hapon';
+  static const String timePickerAm = 'Umaga (AM)';
+  static const String timePickerPm = 'Hapon / Gabi (PM)';
+  static const String timePickerAmShort = 'AM';
+  static const String timePickerPmShort = 'PM';
+  static const String timePickerDecrease = 'Bawasan';
+  static const String timePickerIncrease = 'Dagdagan';
 }

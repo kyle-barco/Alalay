@@ -10,11 +10,21 @@ import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
+import '../settings/settings_sections.dart';
 
 /// Profile (Profile-Light.png): who this is, the family link and a short
 /// list of settings. The controls themselves live on the Settings screen.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _openTextSize = false;
+  bool _openVoice = false;
+  bool _openTheme = false;
 
   @override
   Widget build(BuildContext context) {
@@ -84,28 +94,36 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () =>
                       Navigator.of(context).pushNamed(AppRoutes.pamilya),
                 ),
-                ListRow(
+                _ProfileAccordion(
                   icon: AlalayGlyph.textSize,
                   title: StringsFil.settingsText,
                   subtitle: StringsFil.textPresetNames[c.textPreset],
-                  trailing: chevron,
-                  onTap: () => open(AppRoutes.settingsText),
+                  expanded: _openTextSize,
+                  onToggle: () =>
+                      setState(() => _openTextSize = !_openTextSize),
+                  child: const TextSizePicker(),
                 ),
-                ListRow(
+                const SizedBox(height: AlalayTheme.space8),
+                _ProfileAccordion(
                   icon: AlalayGlyph.volume,
                   title: StringsFil.settingsVoiceName,
                   subtitle:
                       '${StringsFil.rateNames[c.ratePreset]} · '
                       '${StringsFil.toneSentence[c.pitchPreset]}',
-                  trailing: chevron,
-                  onTap: () => open(AppRoutes.settingsVoice),
+                  expanded: _openVoice,
+                  onToggle: () => setState(() => _openVoice = !_openVoice),
+                  child: const Column(
+                    children: [VoiceSpeedPicker(), VoiceTonePicker()],
+                  ),
                 ),
-                ListRow(
+                const SizedBox(height: AlalayTheme.space8),
+                _ProfileAccordion(
                   icon: AlalayGlyph.moon,
                   title: StringsFil.settingsTheme,
                   subtitle: StringsFil.themeLabel(s.themeMode),
-                  trailing: chevron,
-                  onTap: () => open(AppRoutes.settingsTheme),
+                  expanded: _openTheme,
+                  onToggle: () => setState(() => _openTheme = !_openTheme),
+                  child: const ThemePicker(),
                 ),
                 ListRow(
                   icon: AlalayGlyph.lock,
@@ -137,6 +155,58 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProfileAccordion extends StatelessWidget {
+  const _ProfileAccordion({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.expanded,
+    required this.onToggle,
+    required this.child,
+  });
+
+  final AlalayGlyph icon;
+  final String title;
+  final String subtitle;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ListRow(
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          trailing: AnimatedRotation(
+            turns: expanded ? 0.25 : 0.0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: const AlalayIcon(
+              AlalayGlyph.chevronRight,
+              size: AlalayTheme.chevronSm,
+            ),
+          ),
+          onTap: onToggle,
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: expanded
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: AlalayTheme.space12),
+                  child: child,
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 }
