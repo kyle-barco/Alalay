@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../../controllers/library_controller.dart';
 import '../../../controllers/paalala_controller.dart';
 import '../../../controllers/profile_controller.dart';
 import '../../../controllers/sanayin_controller.dart';
+import '../../../controllers/screen_reader_controller.dart';
 import '../../../controllers/shell_controller.dart';
 import '../../../utils/strings_fil.dart';
 import '../features/features_screen.dart';
@@ -73,6 +75,7 @@ class _MainShellState extends State<MainShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      unawaited(context.read<ScreenReaderController>().stop());
       context.read<LibraryController>().relock();
     } else if (state == AppLifecycleState.resumed) {
       _syncReminders();
@@ -84,6 +87,7 @@ class _MainShellState extends State<MainShell>
   void _onTabChanged() {
     final next = _shell.tab;
     if (next == _shown) return;
+    unawaited(context.read<ScreenReaderController>().stop());
     if (_shown == AppTab.library) context.read<LibraryController>().relock();
     _shown = next;
     _onEnter(next);

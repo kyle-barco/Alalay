@@ -299,29 +299,26 @@ void main() {
       expect(tts.last, ReplyTemplates.speechPackMissing);
     });
 
-    test(
-      'offline fallback failure in airplane mode keeps filipinoRecognizer true and reports missing pack',
-      () async {
-        permissions.states[AppPermission.microphone] = PermissionState.granted;
-        speech.filipinoLocale = true;
-        speech.offlineInstalled = false;
-        await setup.runVoiceCheck();
-        expect(setup.voice.filipinoRecognizer, isTrue);
-        expect(setup.voice.offlinePack, isFalse);
+    test('offline fallback failure in airplane mode keeps filipinoRecognizer true and reports missing pack', () async {
+      permissions.states[AppPermission.microphone] = PermissionState.granted;
+      speech.filipinoLocale = true;
+      speech.offlineInstalled = false;
+      await setup.runVoiceCheck();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
 
-        // Online listen falls back internally to on-device and reports missing pack
-        speech.queue.add(
-          const SpeechResult(
-            errorCode: 'error_language_unavailable',
-            usedOnDevice: true,
-          ),
-        );
-        await setup.testSpeech();
-        expect(setup.voice.filipinoRecognizer, isTrue);
-        expect(setup.voice.offlinePack, isFalse);
-        expect(tts.last, ReplyTemplates.speechPackMissing);
-      },
-    );
+      // Online listen falls back internally to on-device and reports missing pack
+      speech.queue.add(
+        const SpeechResult(
+          errorCode: 'error_language_unavailable',
+          usedOnDevice: true,
+        ),
+      );
+      await setup.testSpeech();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+      expect(tts.last, ReplyTemplates.speechPackMissing);
+    });
   });
 
   group('permissions', () {

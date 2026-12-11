@@ -25,19 +25,37 @@ class FeaturesScreen extends StatelessWidget {
     final home = context.watch<HomeController>();
     final s = context.watch<SettingsController>().settings;
     final practiceAt = home.nextPracticeAt(s.practiceHour, s.practiceMinute);
+    final remindersLeft = StringsFil.remindersLeft(home.remindersLeftToday);
+    final nextPractice = StringsFil.upcomingLabel(practiceAt, home.now);
+    List<String> readLines() => [
+      StringsFil.featuresTitle,
+      StringsFil.featuresSubtitle,
+      StringsFil.basahinTitle,
+      StringsFil.basahinHint,
+      StringsFil.basahinLine,
+      StringsFil.paalalaTitle,
+      StringsFil.paalalaHint,
+      remindersLeft,
+      StringsFil.sanayinTitle,
+      StringsFil.sanayinHint,
+      nextPractice,
+      StringsFil.pakingganTitle,
+      StringsFil.pakingganSubtitle,
+      StringsFil.featuresFooter,
+    ];
     const gap = SizedBox(height: AlalayTheme.space12);
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(
+          PageHeader(
             title: '',
-            rowLeading: HeaderIdentity(
+            rowLeading: const HeaderIdentity(
               label: StringsFil.featuresTitle,
               glyph: AlalayGlyph.grid,
             ),
             subtitle: StringsFil.featuresSubtitle,
             showBack: false,
-            trailing: HeaderDisc(icon: AlalayGlyph.volume),
+            trailing: ScreenReaderButton(lines: readLines),
           ),
           Expanded(
             child: ListView(

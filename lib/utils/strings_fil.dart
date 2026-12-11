@@ -727,4 +727,8 @@ abstract final class StringsFil {
   // Sanayin: scaffolded hints on misses.
   static const String sanayinHintTitle = 'Gabay (Kategorya)';
   static const String sanayinRevealAnswer = 'Ipakita ang sagot';
+
+  // Header screen-reader speaker button.
+  static const String readScreen = 'Basahin ang screen';
+  static const String stopReadingScreen = 'Itigil ang pagbasa';
 }

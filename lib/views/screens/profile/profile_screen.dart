@@ -20,6 +20,30 @@ class ProfileScreen extends StatelessWidget {
     final c = context.watch<ProfileController>();
     final s = c.settings;
     final name = (s.seniorName ?? '').trim();
+    final heading = name.isEmpty ? StringsFil.profileTitle : name;
+    final familySub = StringsFil.pairedWith(c.family.memberName);
+    final textSub = StringsFil.textPresetNames[c.textPreset];
+    final voiceSub =
+        '${StringsFil.rateNames[c.ratePreset]} · '
+        '${StringsFil.toneSentence[c.pitchPreset]}';
+    final themeSub = StringsFil.themeLabel(s.themeMode);
+    final lockSub = StringsFil.lockLabel(s.lockMethod);
+    List<String> readLines() => [
+      heading,
+      StringsFil.pamilyaTitle,
+      familySub,
+      StringsFil.settingsText,
+      textSub,
+      StringsFil.settingsVoiceName,
+      voiceSub,
+      StringsFil.settingsTheme,
+      themeSub,
+      StringsFil.settingsLock,
+      lockSub,
+      StringsFil.settingsTerms,
+      StringsFil.settingsTermsHint,
+      StringsFil.settingsAll,
+    ];
     void openSettings() => Navigator.of(context).pushNamed(AppRoutes.settings);
     // Each row opens its own page; "Lahat ng setting" opens the full one.
     void open(String route) => Navigator.of(context).pushNamed(route);
@@ -35,9 +59,9 @@ class ProfileScreen extends StatelessWidget {
           PageHeader(
             title: '',
             showBack: false,
-            trailing: const HeaderDisc(icon: AlalayGlyph.volume),
+            trailing: ScreenReaderButton(lines: readLines),
             rowLeading: HeaderIdentity(
-              label: name.isEmpty ? StringsFil.profileTitle : name,
+              label: heading,
               glyph: AlalayGlyph.user,
               initials: name.isEmpty ? null : StringsFil.initials(name),
             ),
