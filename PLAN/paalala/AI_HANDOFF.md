@@ -4,13 +4,14 @@
 |---|---|
 | **Feature status** | Built, check pending (phases 1–6 done; phase 7 not started) |
 | **Current phase** | 7: acceptance check + phone verification |
-| **Last session** | 2026-11-25 |
+| **Last session** | 2026-12-12 |
 
 ## Context
 Exact-time, confirm-only reminders (PRD PA-01–PA-09). Plan: [PRD.md](PRD.md) (Approved 2026-11-25) · [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) · [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md).
 
 ## Progress
 - **2026-12-10 (Missing-occurrence detection):** Extended `ReminderPatternDetector` to detect missing today's occurrences (daily & weekly weekday-aware, suppressed if already scheduled today, scoped by `occurrenceKey`); added `PaalalaController.acceptActivePattern()` ("Oo, idagdag") and `declineActivePattern()` ("Hindi, salamat") wired to `PaalalaScreen`. `flutter analyze` clean; `reminder_pattern_and_notification_test.dart` (5/5) and `paalala_controller_test.dart` (24/24) passing.
+- **2026-12-12 (Gamot tab heading fix):** Added the missing `StringsFil.listMedicines` (`"Mga gamot"`) section heading in [paalala_screen.dart](../../lib/views/screens/paalala/paalala_screen.dart) (`_Upcoming._tabBody` `PaalalaTab.medicines` branch), matching the exact padding and `text.titleSmall` typography used in `Ngayon` and `Mga petsa` (shown for both populated and empty states). Widget tests added in `paalala_screen_test.dart` (**not yet run — pending user execution of `flutter analyze` and `flutter test`**).
 - **Remaining:** phase 7. Run `alalay-acceptance-check`, fill the Evidence column, then **stop for the user's phone check** (`flutter-android-reminders/references/device-testing.md`): release build, app swiped away, `adb reboot`, full-screen revoked, cold-start tap. Nothing alarm-related is proven until it fires on a real phone.
 
 ## Next recommended action

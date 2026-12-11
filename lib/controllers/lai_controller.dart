@@ -119,7 +119,13 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   late final LocalCommandRegistry _commandRegistry;
 
   static final RegExp _yes = RegExp(r'^(oo|opo|sige|yes|tama)(\s+po)?$');
-  static final RegExp _no = RegExp(r'^(hindi|hindi po|ayoko|no|wag|huwag)$');
+  static final RegExp _no = RegExp(
+    r'^(hindi|hindi\s+na|ayoko|ayoko\s+na|no|wag|huwag|wag\s+na|huwag\s+na|'
+    r'kanselahin|cancel|never\s*mind)(\s+po)?$',
+  );
+  static final RegExp _correctionPrefix = RegExp(
+    r'^(?:mali|hindi|ay)\b',
+  );
 
   late final Future<void> _ready;
   bool _listening = false;
@@ -229,6 +235,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     _sessionId = null;
     _lastAt = null;
     _pending = null;
+    _pendingReminder = null;
     _commandContext = null;
     _thinking = false;
     _doc = null;
@@ -240,7 +247,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> resumeChat() async {
     await _ready;
     final last = _lastAt;
-    if (last == null || _busy || _pending != null || !_idleSince(last)) {
+    if (last == null ||
+        _busy ||
+        _pending != null ||
+        _pendingReminder != null ||
+        !_idleSince(last)) {
       return;
     }
     _resetChat();
@@ -327,6 +338,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       );
       _doc = doc;
       _pending = null;
+      _pendingReminder = null;
       if (_scam.check(doc).isScam) {
         await _lai(ReplyTemplates.scamWarning, pattern: FeedbackPattern.error);
       } else if (_documents.isMedicineLabel(doc)) {
@@ -538,6 +550,25 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   Future<void> _handle(String text, int before) async {
     final said = SafetyRules.normalize(text);
+
+    // CH-11 and CC-05 first: no save, no AI, even mid-follow-up.
+    switch (_safety.check(text)) {
+      case SafetyVerdict.urgent:
+        return _urgentAlert();
+      case SafetyVerdict.medical:
+        _pending = null;
+        _pendingReminder = null;
+        // A medicine label in the chat: its own words, no advice (BA-09).
+        final doc = _doc;
+        if (doc != null && _documents.isMedicineLabel(doc)) {
+          await _askDocument(doc, text);
+          return;
+        }
+        return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
+      case SafetyVerdict.none:
+        break;
+    }
+
     if (_pending != null) {
       if (_yes.hasMatch(said)) return confirm();
       if (_no.hasMatch(said)) return cancel();
@@ -549,29 +580,11 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         safeNotify();
         return _lai(ReplyTemplates.cancelled);
       }
-      final updated = _tryUpdatePendingReminder(text, _clock.now());
-      if (updated != null) {
-        _pending = null;
-        return _proposeReminder(updated, _clock.now());
+      if (await _handlePendingReminder(text, said, _clock.now())) {
+        return;
       }
       _pendingReminder = null;
-    }
-
-    // CH-11 and CC-05 first: no save, no AI.
-    switch (_safety.check(text)) {
-      case SafetyVerdict.urgent:
-        return _urgentAlert();
-      case SafetyVerdict.medical:
-        _pending = null;
-        // A medicine label in the chat: its own words, no advice (BA-09).
-        final doc = _doc;
-        if (doc != null && _documents.isMedicineLabel(doc)) {
-          await _askDocument(doc, text);
-          return;
-        }
-        return _lai(ReplyTemplates.medicalRefusal, kind: LaiMessageKind.guard);
-      case SafetyVerdict.none:
-        break;
+      _pending = null;
     }
 
     // Clock, reminders, greetings: the phone knows these, online or not.
@@ -740,6 +753,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   /// CH-11: the urgent reply and the call-family / 911 sheet.
   Future<void> _urgentAlert() async {
     _pending = null;
+    _pendingReminder = null;
     _familyPhone ??= (await _family.load()).familyPhone;
     _urgent = true;
     safeNotify();
@@ -846,6 +860,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     final last = _lastAt;
     if (last != null &&
         _pending == null &&
+        _pendingReminder == null &&
         m.at.difference(last) >= AppConfig.sessionIdle) {
       _resetChat();
     }
@@ -975,54 +990,210 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }, isSave: true);
   }
 
-  ParsedIntent? _tryUpdatePendingReminder(String text, DateTime now) {
+  static bool _isMissingReminderTitle(String? title) {
+    if (title == null) return true;
+    final normalized = SafetyRules.normalize(title);
+    return normalized.isEmpty ||
+        normalized == 'paalala' ||
+        normalized == 'reminder';
+  }
+
+  static DateTime _mergeDateTime(
+    DateTime? existing,
+    WhenResult when,
+    DateTime now,
+  ) {
+    if (existing == null || (when.hasDate && when.hasTime)) {
+      return when.dateTime;
+    }
+    if (when.hasTime && !when.hasDate) {
+      final combined = DateTime(
+        existing.year,
+        existing.month,
+        existing.day,
+        when.dateTime.hour,
+        when.dateTime.minute,
+      );
+      if (combined.isAfter(now)) return combined;
+      return when.dateTime;
+    }
+    // Date only: keep the previously chosen time of day.
+    return DateTime(
+      when.dateTime.year,
+      when.dateTime.month,
+      when.dateTime.day,
+      existing.hour,
+      existing.minute,
+    );
+  }
+
+  /// Resolves a follow-up turn while [_pendingReminder] is active.
+  /// Returns true if handled (including re-asking on an incomplete answer),
+  /// or false if the user clearly switched to an unrelated request.
+  Future<bool> _handlePendingReminder(
+    String text,
+    String said,
+    DateTime now,
+  ) async {
     final pr = _pendingReminder;
-    if (pr == null) return null;
+    if (pr == null) return false;
+
+    // Clear topic switch (clock, greetings, open screen, recall, delete).
+    if (LocalQuestions.match(text) != null) return false;
+    final parsed = _parser.parse(text, now: now);
+    if (parsed.intent == IntentType.openScreen ||
+        parsed.intent == IntentType.recall ||
+        parsed.intent == IntentType.delete) {
+      return false;
+    }
+
     final when = const DateParser().parseWhen(text, now: now);
     final hasWhen = when?.hasTime == true || when?.hasDate == true;
-    // Time/date correction or supplying missing schedule.
-    if (hasWhen && pr.title != null && pr.title!.trim().isNotEmpty) {
-      return ParsedIntent(
-        intent: IntentType.setReminder,
-        path: IntentPath.rules,
-        content: pr.title,
-        dateTime: when!.dateTime,
-        repeatRule: pr.repeatRule,
-        originalText: text,
+    final task = OfflineIntentParser.extractReminderTask(text);
+    final hasTask = !_isMissingReminderTitle(task);
+    final isCorrection = _correctionPrefix.hasMatch(said);
+
+    // 1. Missing task (schedule already known, or neither yet).
+    if (_isMissingReminderTitle(pr.title)) {
+      if (hasTask) {
+        final dueAt = hasWhen
+            ? _mergeDateTime(pr.dueAt, when!, now)
+            : pr.dueAt;
+        _pending = null;
+        await _proposeReminder(
+          ParsedIntent(
+            intent: IntentType.setReminder,
+            path: IntentPath.rules,
+            content: task,
+            dateTime: dueAt,
+            repeatRule: pr.repeatRule,
+            originalText: text,
+          ),
+          now,
+        );
+        return true;
+      }
+      if (hasWhen) {
+        final nextDue = _mergeDateTime(pr.dueAt, when!, now);
+        _pending = null;
+        await _proposeReminder(
+          ParsedIntent(
+            intent: IntentType.setReminder,
+            path: IntentPath.rules,
+            content: null,
+            dateTime: nextDue,
+            repeatRule: pr.repeatRule,
+            originalText: text,
+          ),
+          now,
+        );
+        return true;
+      }
+      // Incomplete / unclear answer: keep context and ask again.
+      await _lai(
+        pr.dueAt != null
+            ? ReplyTemplates.askReminderWhatFor(pr.dueAt!)
+            : ReplyTemplates.askReminderWhat,
       );
+      return true;
     }
-    // Supplying missing description when schedule is already known.
-    if ((pr.title == null || pr.title!.trim().isEmpty) &&
-        pr.dueAt != null &&
-        text.trim().isNotEmpty) {
-      return ParsedIntent(
-        intent: IntentType.setReminder,
-        path: IntentPath.rules,
-        content: text.trim(),
-        dateTime: pr.dueAt,
-        repeatRule: pr.repeatRule,
-        originalText: text,
+
+    // 2. Missing schedule (task already known).
+    if (pr.dueAt == null) {
+      if (hasWhen) {
+        final nextTitle = (isCorrection && hasTask) ? task : pr.title!;
+        _pending = null;
+        await _proposeReminder(
+          ParsedIntent(
+            intent: IntentType.setReminder,
+            path: IntentPath.rules,
+            content: nextTitle,
+            dateTime: when!.dateTime,
+            repeatRule: pr.repeatRule,
+            originalText: text,
+          ),
+          now,
+        );
+        return true;
+      }
+      if (isCorrection && hasTask) {
+        _pendingReminder = _PendingReminder(
+          title: task,
+          repeatRule: pr.repeatRule,
+        );
+        await _lai(ReplyTemplates.askReminderWhenFor(task));
+        return true;
+      }
+      // Incomplete / unclear schedule answer: retain task and re-ask when.
+      await _lai(ReplyTemplates.askReminderWhenFor(pr.title!));
+      return true;
+    }
+
+    // 3. Complete pending reminder waiting for confirmation: handle
+    //    schedule or task corrections; otherwise treat as a new request.
+    if (hasWhen) {
+      final nextDue = _mergeDateTime(pr.dueAt, when!, now);
+      final nextTitle = (isCorrection && hasTask) ? task : pr.title!;
+      _pending = null;
+      await _proposeReminder(
+        ParsedIntent(
+          intent: IntentType.setReminder,
+          path: IntentPath.rules,
+          content: nextTitle,
+          dateTime: nextDue,
+          repeatRule: pr.repeatRule,
+          originalText: text,
+        ),
+        now,
       );
+      return true;
     }
-    return null;
+    if (isCorrection && hasTask) {
+      _pending = null;
+      await _proposeReminder(
+        ParsedIntent(
+          intent: IntentType.setReminder,
+          path: IntentPath.rules,
+          content: task,
+          dateTime: pr.dueAt,
+          repeatRule: pr.repeatRule,
+          originalText: text,
+        ),
+        now,
+      );
+      return true;
+    }
+    return false;
   }
 
   Future<void> _proposeReminder(ParsedIntent intent, DateTime now) async {
     final at = intent.dateTime?.toLocal();
-    final title = (intent.content ?? intent.item)?.trim();
-    if (title == null || title.trim().isEmpty) {
+    final rawTitle = (intent.content ?? intent.item)?.trim();
+    final title = _isMissingReminderTitle(rawTitle) ? null : rawTitle;
+    if (title == null) {
+      if (at != null && at.isBefore(now)) {
+        _pendingReminder = _PendingReminder(repeatRule: intent.repeatRule);
+        return _lai(
+          ReplyTemplates.reminderPast,
+          pattern: FeedbackPattern.error,
+        );
+      }
       _pendingReminder = _PendingReminder(
         dueAt: at,
         repeatRule: intent.repeatRule,
       );
-      return _lai(ReplyTemplates.askReminderWhat);
+      return _lai(
+        at != null
+            ? ReplyTemplates.askReminderWhatFor(at)
+            : ReplyTemplates.askReminderWhat,
+      );
     }
     if (at == null) {
       _pendingReminder = _PendingReminder(
         title: title,
         repeatRule: intent.repeatRule,
       );
-      return _lai(ReplyTemplates.askReminderWhen);
+      return _lai(ReplyTemplates.askReminderWhenFor(title));
     }
     if (at.isBefore(now)) {
       _pendingReminder = _PendingReminder(

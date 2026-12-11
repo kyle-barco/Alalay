@@ -1,7 +1,9 @@
 import 'package:alalay/config/theme.dart';
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/models/medicine.dart';
 import 'package:alalay/models/reminder.dart';
 import 'package:alalay/models/reminder_response.dart';
+import 'package:alalay/repositories/medicine_repository.dart';
 import 'package:alalay/repositories/reminder_repository.dart';
 import 'package:alalay/routes/app_routes.dart';
 import 'package:alalay/services/clock.dart';
@@ -133,5 +135,89 @@ void main() {
     expect(find.text(ReplyTemplates.reminderAlreadyAnswered), findsOneWidget);
     expect(find.text(StringsFil.oo), findsNothing);
     expect(d.tts.spoken, contains(ReplyTemplates.reminderAlreadyAnswered));
+  });
+
+  group('Paalala list screen headings', () {
+    Future<void> openList(
+      WidgetTester tester, {
+      double textSize = AppSettings.defaultTextSize,
+      Size size = const Size(360, 740),
+    }) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        size: size,
+        settings: AppSettings(
+          setupDone: true,
+          textSize: textSize,
+          setupTasksDone: SetupTask.values.toSet(),
+        ),
+      );
+      await settle(tester);
+      AppRoutes.navigatorKey.currentState!.pushNamed(AppRoutes.paalala);
+      await settleUntil(tester, find.text(StringsFil.tabNgayon));
+    }
+
+    testWidgets(
+      'displays headings across Ngayon, Gamot, and Mga petsa tabs when switching',
+      (tester) async {
+        final medicines = MedicineRepository(
+          database,
+          FixedClock(DateTime(2026, 11, 23, 10)),
+        );
+        await tester.runAsync(
+          () => medicines.insert(
+            Medicine(
+              name: 'Losartan',
+              times: const [TimeOfDaySpec(8, 0)],
+              startDate: DateTime(2026, 11, 23),
+            ),
+          ),
+        );
+
+        await openList(tester);
+
+        // Ngayon tab shows its heading.
+        expect(find.text(StringsFil.listToday), findsOneWidget);
+
+        // Gamot tab shows "Mga gamot" heading and existing medicine card.
+        await tester.tap(find.text(StringsFil.tabGamot));
+        await settle(tester);
+        expect(find.text(StringsFil.listMedicines), findsOneWidget);
+        expect(find.text('Losartan'), findsOneWidget);
+
+        // Mga petsa tab shows its heading.
+        await tester.tap(find.text(StringsFil.tabPetsa));
+        await settle(tester);
+        expect(find.text(StringsFil.listDates), findsWidgets);
+
+        // Switching back to Gamot and Ngayon keeps headings visible.
+        await tester.tap(find.text(StringsFil.tabGamot));
+        await settle(tester);
+        expect(find.text(StringsFil.listMedicines), findsOneWidget);
+        expect(find.text('Losartan'), findsOneWidget);
+
+        await tester.tap(find.text(StringsFil.tabNgayon));
+        await settle(tester);
+        expect(find.text(StringsFil.listToday), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Gamot tab shows "Mga gamot" heading even when empty and fits small screen at 2.2x text',
+      (tester) async {
+        await openList(
+          tester,
+          textSize: AppSettings.maxTextSize,
+          size: const Size(320, 640),
+        );
+
+        await tester.tap(find.text(StringsFil.tabGamot));
+        await settle(tester);
+        expect(find.text(StringsFil.listMedicines), findsOneWidget);
+        expect(find.text(StringsFil.emptyMedicines), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

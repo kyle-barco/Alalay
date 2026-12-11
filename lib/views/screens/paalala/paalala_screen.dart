@@ -190,21 +190,27 @@ class _Upcoming extends StatelessWidget {
         ];
       case PaalalaTab.medicines:
         final list = c.medicineList;
-        if (list.isEmpty) return [empty(StringsFil.emptyMedicines)];
         return [
-          for (final m in list)
-            ListCard(
-              icon: AlalayGlyph.medicine,
-              headline: m.name,
-              sub:
-                  '${m.times.map((t) => StringsFil.clockLabel(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}'
-                  ' \u00B7 ${m.endDate == null ? StringsFil.maintenance : '${StringsFil.hanggang} ${ReplyTemplates.monthDay(m.endDate!)}'}',
-              trailing: TagPill(
-                label: m.addedBy == MedicineAddedBy.senior
-                    ? StringsFil.addedBySenior
-                    : StringsFil.addedByFamily,
+          Padding(
+            padding: const EdgeInsets.only(bottom: AlalayTheme.space4),
+            child: Text(StringsFil.listMedicines, style: text.titleSmall),
+          ),
+          if (list.isEmpty)
+            empty(StringsFil.emptyMedicines)
+          else
+            for (final m in list)
+              ListCard(
+                icon: AlalayGlyph.medicine,
+                headline: m.name,
+                sub:
+                    '${m.times.map((t) => StringsFil.clockLabel(DateTime(2000, 1, 1, t.hour, t.minute))).join(', ')}'
+                    ' \u00B7 ${m.endDate == null ? StringsFil.maintenance : '${StringsFil.hanggang} ${ReplyTemplates.monthDay(m.endDate!)}'}',
+                trailing: TagPill(
+                  label: m.addedBy == MedicineAddedBy.senior
+                      ? StringsFil.addedBySenior
+                      : StringsFil.addedByFamily,
+                ),
               ),
-            ),
         ];
       case PaalalaTab.dates:
         final list = c.dateEntries;

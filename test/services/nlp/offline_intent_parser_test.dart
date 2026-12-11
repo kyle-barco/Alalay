@@ -111,7 +111,12 @@ void main() {
       final a = parse('Paalalahanan mo ako bukas ng alas tres');
       expect(a.intent, IntentType.setReminder);
       expect(a.dateTime, DateTime(2026, 11, 24, 15));
-      expect(a.content, 'Paalala');
+      expect(a.content, isNull);
+
+      final paalalaOnlyWhen = parse('Paalala bukas ng 9 AM');
+      expect(paalalaOnlyWhen.intent, IntentType.setReminder);
+      expect(paalalaOnlyWhen.dateTime, DateTime(2026, 11, 24, 9));
+      expect(paalalaOnlyWhen.content, isNull);
 
       final b = parse('Paalalahanan mo ako uminom ng gamot alas otso ng gabi');
       expect(b.dateTime, DateTime(2026, 11, 23, 20));
@@ -135,6 +140,16 @@ void main() {
         OfflineIntentParser.reminderTypeFor('magbayad ng kuryente'),
         ReminderType.bill,
       );
+
+      final taskOnly = parse('Tandaan mo bumili ng gamot');
+      expect(taskOnly.intent, IntentType.setReminder);
+      expect(taskOnly.content, 'bumili ng gamot');
+      expect(taskOnly.dateTime, isNull);
+
+      final taskAndWhen = parse('Tandaan mo bumili ng gamot bukas ng 9 AM');
+      expect(taskAndWhen.intent, IntentType.setReminder);
+      expect(taskAndWhen.content, 'bumili ng gamot');
+      expect(taskAndWhen.dateTime, DateTime(2026, 11, 24, 9));
     });
 
     test('"Mali, nasa mesa pala" corrects the place; "Mali" alone undoes', () {

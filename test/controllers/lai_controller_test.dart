@@ -174,7 +174,7 @@ void main() {
   });
 
   test('CH-07: a reminder is created only after Oo', () async {
-    await c.handle('Paalalahanan mo ako bukas ng alas tres');
+    await c.handle('Paalalahanan mo ako uminom ng gamot bukas ng alas tres');
     expect(c.pendingQuestion, isNotNull);
     expect(await reminders.listPending(), isEmpty);
     await c.confirm();
@@ -895,5 +895,265 @@ void main() {
         expect((await reminders.listPending()).length, 0);
       },
     );
+  });
+
+  group('missing-info reminder follow-up (typed and voice)', () {
+    Future<void> sayByVoice(String utterance) async {
+      speech.next = SpeechResult(text: utterance);
+      await c.listen();
+    }
+
+    final expectedTomorrow9Am = DateTime(2026, 11, 24, 9);
+
+    test('Scenario A (missing task): typed -> typed', () async {
+      await c.send('Paalala bukas ng 9 AM');
+      expect(c.pendingQuestion, isNull);
+      expect(
+        c.messages.last.text,
+        ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am),
+      );
+      expect(tts.last, ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am));
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.send('Bumili ng gamot.');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.send('Oo');
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario A (missing task): voice -> voice with TTS', () async {
+      await sayByVoice('Paalala bukas ng 9 AM');
+      expect(c.pendingQuestion, isNull);
+      expect(tts.last, ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am));
+      expect(await reminders.listPending(), isEmpty);
+
+      await sayByVoice('Bumili ng gamot');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(
+        tts.last,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await sayByVoice('Oo');
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario A (missing task): typed -> voice', () async {
+      await c.send('Paalala bukas ng 9 AM');
+      expect(c.pendingQuestion, isNull);
+      expect(await reminders.listPending(), isEmpty);
+
+      await sayByVoice('Bumili ng gamot');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(
+        tts.last,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.confirm();
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario A (missing task): voice -> typed', () async {
+      await sayByVoice('Paalala bukas ng 9 AM');
+      expect(c.pendingQuestion, isNull);
+      expect(tts.last, ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am));
+
+      await c.send('Bumili ng gamot');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.confirm();
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario B (missing schedule): typed -> typed', () async {
+      await c.send('Tandaan mo bumili ng gamot');
+      expect(c.pendingQuestion, isNull);
+      expect(
+        c.messages.last.text,
+        ReplyTemplates.askReminderWhenFor('bumili ng gamot'),
+      );
+      expect(tts.last, ReplyTemplates.askReminderWhenFor('bumili ng gamot'));
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.send('Bukas ng 9 AM.');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.send('Oo');
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario B (missing schedule): voice -> voice with TTS', () async {
+      await sayByVoice('Tandaan mo bumili ng gamot');
+      expect(c.pendingQuestion, isNull);
+      expect(tts.last, ReplyTemplates.askReminderWhenFor('bumili ng gamot'));
+      expect(await reminders.listPending(), isEmpty);
+
+      await sayByVoice('Bukas ng 9 AM');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(
+        tts.last,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await sayByVoice('Oo');
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario B (missing schedule): typed -> voice', () async {
+      await c.send('Tandaan mo bumili ng gamot');
+      expect(c.pendingQuestion, isNull);
+
+      await sayByVoice('Bukas ng 9 AM');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.confirm();
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('Scenario B (missing schedule): voice -> typed', () async {
+      await sayByVoice('Tandaan mo bumili ng gamot');
+      expect(c.pendingQuestion, isNull);
+      expect(tts.last, ReplyTemplates.askReminderWhenFor('bumili ng gamot'));
+
+      await c.send('Bukas ng 9 AM');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+
+      await c.confirm();
+      final saved = await reminders.listPending();
+      expect(saved, hasLength(1));
+      expect(saved.first.title, 'bumili ng gamot');
+      expect(saved.first.dueAt, expectedTomorrow9Am);
+    });
+
+    test('incomplete follow-up retains context and re-asks', () async {
+      await c.send('Tandaan mo bumili ng gamot');
+      await c.send('ewan ko pa');
+      expect(c.pendingQuestion, isNull);
+      expect(
+        c.messages.last.text,
+        ReplyTemplates.askReminderWhenFor('bumili ng gamot'),
+      );
+
+      await c.send('Bukas ng 9 AM');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+    });
+
+    test('schedule correction during missing-task updates time and re-asks task', () async {
+      await c.send('Paalala bukas ng 9 AM');
+      await c.send('10 AM pala');
+      final expectedTomorrow10Am = DateTime(2026, 11, 24, 10);
+      expect(c.pendingQuestion, isNull);
+      expect(
+        c.messages.last.text,
+        ReplyTemplates.askReminderWhatFor(expectedTomorrow10Am),
+      );
+
+      await c.send('Bumili ng gamot');
+      expect(
+        c.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow10Am),
+      );
+    });
+
+    test('cancellation clears pending follow-up without saving', () async {
+      await c.send('Paalala bukas ng 9 AM');
+      await c.send('Huwag na po');
+      expect(c.messages.last.text, ReplyTemplates.cancelled);
+      expect(c.pendingQuestion, isNull);
+      expect(await reminders.listPending(), isEmpty);
+    });
+
+    test('urgent phrase during follow-up triggers urgent alert instead of saving', () async {
+      await c.send('Paalala bukas ng 9 AM');
+      await c.send('Masakit ang dibdib ko');
+      expect(c.urgent, isTrue);
+      expect(c.pendingQuestion, isNull);
+      expect(await reminders.listPending(), isEmpty);
+    });
+
+    test('online AI partial set_reminder uses the same follow-up flow', () async {
+      final fakeAi = FakeAiService()
+        ..online = true
+        ..nextIntent = ParsedIntent(
+          intent: IntentType.setReminder,
+          originalText: 'Paalala bukas ng 9 AM',
+          path: IntentPath.ai,
+          dateTime: expectedTomorrow9Am,
+        );
+      final lai = createLaiWithAi(fakeAi);
+      addTearDown(lai.dispose);
+
+      await lai.send('Paalala bukas ng 9 AM');
+      expect(lai.pendingQuestion, isNull);
+      expect(
+        lai.messages.last.text,
+        ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am),
+      );
+
+      await lai.send('Bumili ng gamot');
+      expect(
+        lai.pendingQuestion,
+        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
+      );
+      expect(await reminders.listPending(), isEmpty);
+    });
   });
 }

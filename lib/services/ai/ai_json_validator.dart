@@ -173,17 +173,16 @@ abstract final class AiJsonValidator {
         );
 
       case IntentType.setReminder:
-        if (parsedDatetime == null) {
-          throw const FormatException('set_reminder requires valid datetime');
-        }
-        if (parsedDatetime.isBefore(now)) {
+        if (parsedDatetime != null && parsedDatetime.isBefore(now)) {
           throw const FormatException(
             'set_reminder datetime cannot be in the past',
           );
         }
-        final title = item ?? originalText;
-        if (title.isEmpty) {
-          throw const FormatException('set_reminder requires title/item');
+        final title = (item != null && item.isNotEmpty) ? item : null;
+        if (parsedDatetime == null && title == null) {
+          throw const FormatException(
+            'set_reminder requires item or datetime',
+          );
         }
         return ParsedIntent(
           intent: IntentType.setReminder,

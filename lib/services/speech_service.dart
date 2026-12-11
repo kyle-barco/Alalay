@@ -110,7 +110,7 @@ class SpeechToTextService implements SpeechService {
   );
 
   /// Silence that ends a turn.
-  static const Duration pauseFor = Duration(seconds: 5);
+  static const Duration pauseFor = Duration(seconds: 8);
 
   /// Longest single turn.
   static const Duration listenFor = Duration(seconds: 30);
