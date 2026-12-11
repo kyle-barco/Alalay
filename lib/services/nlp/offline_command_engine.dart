@@ -45,8 +45,9 @@ class OfflineCommandEngine {
   }) {
     final wake = stripWakeWord(rawText);
     final effective = wake.detected ? wake.remainder : rawText.trim();
-    final rawNorm = _matcher.rawTokens(effective).join(' ');
-    final contentTokens = _matcher.tokens(effective);
+    final dehyphenated = effective.replaceAll('-', ' ');
+    final rawNorm = _matcher.rawTokens(dehyphenated).join(' ');
+    final contentTokens = _matcher.tokens(dehyphenated);
     final contentNorm = contentTokens.join(' ');
 
     OfflineCommandMatch result({
@@ -77,11 +78,7 @@ class OfflineCommandEngine {
 
     // 1. Negation / prohibition guard ("Huwag mong lakihan ang text").
     if (_isNegatedCommand(rawNorm)) {
-      return result(
-        confidence: CommandConfidence.low,
-        score: 0,
-        negated: true,
-      );
+      return result(confidence: CommandConfidence.low, score: 0, negated: true);
     }
 
     // 2. Question / explanation guard ("Ano ang ibig sabihin ng Light Mode?").
@@ -131,6 +128,31 @@ class OfflineCommandEngine {
       }
     }
 
+    // Resolve "alisin ang madilim na tema" / "tanggalin ang dark mode":
+    // When a remove verb is paired with dark/light words, the opposite theme
+    // is intended and the plain "<dark/light> + screen" rule must not tie it.
+    if (_matchesAnyInGroup(
+      rawNorm,
+      contentTokens,
+      OfflineCommandDictionary.removeVerbs,
+    )) {
+      if (scores.containsKey(AppCommandIntent.setLightMode) &&
+          _matchesAnyInGroup(
+            rawNorm,
+            contentTokens,
+            OfflineCommandDictionary.darkWords,
+          )) {
+        scores.remove(AppCommandIntent.setDarkMode);
+      } else if (scores.containsKey(AppCommandIntent.setDarkMode) &&
+          _matchesAnyInGroup(
+            rawNorm,
+            contentTokens,
+            OfflineCommandDictionary.lightWords,
+          )) {
+        scores.remove(AppCommandIntent.setLightMode);
+      }
+    }
+
     // Resolve "masyadong malaki ang sulat" (decrease) vs "malaki" (increase):
     // When "masyado/masyadong" or "too" precedes "malaki"/"maliit"/"mabilis"/
     // "mabagal"/"malakas", the senior is complaining and wants the opposite.
@@ -152,6 +174,7 @@ class OfflineCommandEngine {
 
     if (bestIntent != null && bestScore >= _highThreshold) {
       final ambiguousTie =
+          bestScore < 1.0 &&
           secondScore >= _highThreshold &&
           (bestScore - secondScore) < _tieMargin;
       if (ambiguousTie) {
@@ -201,6 +224,20 @@ class OfflineCommandEngine {
 
   // ---- Scoring helpers ----
 
+  static const Map<String, Set<String>> _oppositePairs = {
+    'light': {'night'},
+    'night': {'light'},
+    'increase': {'decrease'},
+    'decrease': {'increase'},
+    'on': {'off'},
+    'off': {'on'},
+  };
+
+  bool _wordMatches(String a, String b) {
+    if (_oppositePairs[a]?.contains(b) == true) return false;
+    return _matcher.wordsMatch(a, b);
+  }
+
   double _bestPhraseScore(
     String rawNorm,
     List<String> contentTokens,
@@ -208,16 +245,16 @@ class OfflineCommandEngine {
   ) {
     var best = 0.0;
     for (final phrase in phrases) {
-      final pRaw = _matcher.rawTokens(phrase).join(' ');
+      final pRaw = _matcher.rawTokens(phrase.replaceAll('-', ' ')).join(' ');
       if (rawNorm == pRaw) return 1.0;
 
-      final pTokens = _matcher.tokens(phrase);
+      final pTokens = _matcher.tokens(phrase.replaceAll('-', ' '));
       if (pTokens.isEmpty || contentTokens.isEmpty) continue;
 
       // Recall: how many of the phrase's key words appear in the utterance.
       var matchedPhrase = 0;
       for (final pw in pTokens) {
-        if (contentTokens.any((cw) => _matcher.wordsMatch(pw, cw))) {
+        if (contentTokens.any((cw) => _wordMatches(pw, cw))) {
           matchedPhrase++;
         }
       }
@@ -227,7 +264,7 @@ class OfflineCommandEngine {
       // Precision: how much of the utterance is explained by this phrase.
       var matchedInput = 0;
       for (final cw in contentTokens) {
-        if (pTokens.any((pw) => _matcher.wordsMatch(cw, pw))) {
+        if (pTokens.any((pw) => _wordMatches(cw, pw))) {
           matchedInput++;
         }
       }
@@ -268,16 +305,16 @@ class OfflineCommandEngine {
     List<String> group,
   ) {
     for (final item in group) {
-      final itemTokens = _matcher.tokens(item);
+      final itemTokens = _matcher.tokens(item.replaceAll('-', ' '));
       if (itemTokens.isEmpty) continue;
       if (itemTokens.length == 1) {
         final target = itemTokens.single;
-        if (contentTokens.any((cw) => _matcher.wordsMatch(target, cw))) {
+        if (contentTokens.any((cw) => _wordMatches(target, cw))) {
           return true;
         }
       } else {
         final allFound = itemTokens.every(
-          (tw) => contentTokens.any((cw) => _matcher.wordsMatch(tw, cw)),
+          (tw) => contentTokens.any((cw) => _wordMatches(tw, cw)),
         );
         if (allFound) return true;
       }
@@ -291,9 +328,8 @@ class OfflineCommandEngine {
     Map<AppCommandIntent, double> scores,
   ) {
     final hasToo =
-        RegExp(r'\b(?:masyado|masyadong|sobra|sobrang|too)\b').hasMatch(
-          rawNorm,
-        ) ||
+        RegExp(r'\b(?:masyado|masyadong|sobra|sobrang|too)\b')
+            .hasMatch(rawNorm) ||
         contentTokens.any((w) => _matcher.wordsMatch('masyadong', w));
     if (!hasToo) return;
 

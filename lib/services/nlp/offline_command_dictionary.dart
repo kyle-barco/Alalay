@@ -220,6 +220,8 @@ abstract final class OfflineCommandDictionary {
     'letters',
     'laki',
     'size',
+    'mabasa',
+    'read',
   ];
 
   static const List<String> increaseSizeVerbs = [
@@ -394,6 +396,7 @@ abstract final class OfflineCommandDictionary {
       'start practice',
       'open practice',
       'mag practice tayo',
+      'mag ensayo tayo',
     ],
     AppCommandIntent.navigateMagsalita: [
       'buksan ang magsalita',

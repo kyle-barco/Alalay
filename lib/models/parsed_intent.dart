@@ -11,7 +11,8 @@ enum AppScreen {
   basahin('basahin'),
   paalala('paalala'),
   sanayin('sanayin'),
-  pamilya('pamilya');
+  pamilya('pamilya'),
+  settings('settings');
 
   const AppScreen(this.wireValue);
   final String wireValue;

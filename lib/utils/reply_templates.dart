@@ -506,6 +506,57 @@ abstract final class ReplyTemplates {
       'Mag-ingat po. May nakita pong posibleng scam sa mensaheng ito. '
       'Huwag po ibigay ang inyong PIN o OTP.';
 
+  // ---- Offline app commands (lai-offline-commands) ----
+  static const String cmdNavHome = 'Sige po, pupunta na tayo sa Home.';
+  static const String cmdNavPaalala = 'Sige po, pupunta na tayo sa Paalala.';
+  static const String cmdNavSanayin = 'Sige po, pupunta na tayo sa Sanayin.';
+  static const String cmdNavMagsalita = 'Sige po, handa na po akong makinig.';
+  static const String cmdNavLai = 'Sige po, nandito na po tayo kay Lai.';
+  static const String cmdNavSettings =
+      'Sige po, binubuksan ko na ang Settings.';
+  static const String cmdNavBack = 'Sige po, babalik na tayo.';
+
+  static const String cmdLightMode =
+      'Sige po, ginawa ko nang mas maliwanag ang screen.';
+  static const String cmdDarkMode = 'Sige po, inilipat ko na po sa dark mode.';
+
+  static const String cmdTextBigger =
+      'Sige po, pinalaki ko na po nang kaunti ang mga letra.';
+  static const String cmdTextSmaller =
+      'Sige po, pinaliit ko na po nang kaunti ang mga letra.';
+  static const String cmdTextReset =
+      'Sige po, ibinalik ko na po sa normal ang laki ng mga letra.';
+  static const String cmdTextAtMax =
+      'Nasa pinakamalaki na po ang laki ng mga letra.';
+  static const String cmdTextAtMin =
+      'Nasa pinakamaliit na po ang laki ng mga letra.';
+
+  static const String cmdVolumeUp = 'Sige po, lalakasan ko na po ang boses ko.';
+  static const String cmdVolumeDown =
+      'Sige po, hihinaan ko na po ang boses ko.';
+  static const String cmdVolumeReset =
+      'Sige po, ibinalik ko na po sa normal ang lakas ng boses ko.';
+  static const String cmdVolumeAtMax = 'Nasa pinakamalakas na po ang boses ko.';
+  static const String cmdVolumeAtMin = 'Nasa pinakamahina na po ang boses ko.';
+
+  static const String cmdSpeedUp =
+      'Sige po, bibilisan ko na po nang kaunti ang pagsasalita ko.';
+  static const String cmdSpeedDown =
+      'Sige po, babagalan ko na po nang kaunti ang pagsasalita ko.';
+  static const String cmdSpeedReset =
+      'Sige po, ibinalik ko na po sa normal ang bilis ng pagsasalita ko.';
+  static const String cmdSpeedAtMax =
+      'Nasa pinakamabilis na po ang pagsasalita ko.';
+  static const String cmdSpeedAtMin =
+      'Nasa pinakamabagal na po ang pagsasalita ko.';
+
+  static const String cmdClarifyVisibility =
+      'Gusto po ba ninyong palakihin ang mga letra, o gawing mas maliwanag ang screen?';
+  static const String cmdClarifyFollowUp =
+      'Alin po ang gusto ninyong ayusin: ang laki ng letra, lakas ng boses, o bilis ng pagsasalita?';
+  static const String cmdClarifyAmbiguous =
+      'Hindi po ako sigurado kung alin ang gusto ninyong gawin. Pakiulit po?';
+
   static String _withNasa(String place) {
     final lower = place.toLowerCase();
     if (lower.startsWith('nasa ') || lower.startsWith('sa ')) {

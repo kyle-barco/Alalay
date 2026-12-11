@@ -10,11 +10,11 @@
 
 | # | Phase | Status | Depends on | PRD IDs |
 |---|---|---|---|---|
-| 1 | Offline command engine | In Progress | none | FR-1, FR-3, CC-07, NF-01, NF-14 |
-| 2 | Settings and navigation wiring | Not Started | 1 | FR-2, HO-01, SE-01, SU-03, CC-01, CC-02, NF-08 |
+| 1 | Offline command engine | Done | none | FR-1, FR-3, CC-07, NF-01, NF-14 |
+| 2 | Settings and navigation wiring | Done | 1 | FR-2, HO-01, SE-01, SU-03, CC-01, CC-02, NF-08 |
 | 3 | Offline wake-word and STT | Not Started | 2 | FR-5, CH-01, CH-02, CC-06, SU-08, NF-06, NF-07, NF-09 |
-| 4 | Contextual follow-up understanding | Not Started | 2 | FR-4, CH-06, CC-02 |
-| 5 | Online AI local-first integration | Not Started | 1–4 | FR-6, CH-10, CH-12 |
+| 4 | Contextual follow-up understanding | Done | 2 | FR-4, CH-06, CC-02 |
+| 5 | Online AI local-first integration | Done (automated; phone check open) | 1–4 | FR-6, CH-10, CH-12 |
 
 ---
 
@@ -29,17 +29,17 @@
 - `test/services/nlp/offline_command_engine_test.dart` (new)
 
 **Tasks:**
-- [ ] 1.1 Create `lib/models/offline_command.dart` (`AppCommandIntent` with all 17 intents + `navigateBack`, `CommandConfidence`, `CommandContextSubject`, `CommandContext`, `OfflineCommandMatch`).
-- [ ] 1.2 Create `lib/services/nlp/offline_command_dictionary.dart` with comprehensive Filipino, English, and Taglish phrases, verb/target/modifier synonym groups, negation markers, question/explanation markers, ambiguity triggers, and wake-word prefixes.
-- [ ] 1.3 Create `lib/services/nlp/offline_command_engine.dart` reusing `TextMatcher` for normalization, phonetic normalization, fuzzy token matching, keyword overlap, confidence evaluation (high / medium / low), and wake-word stripping.
-- [ ] 1.4 Write thorough unit tests in `test/services/nlp/offline_command_engine_test.dart` covering Filipino, English, Taglish, unseen synonyms, word orders, STT phonetic misrecognitions, negations, setting questions, and ambiguous inputs.
+- [x] 1.1 Create `lib/models/offline_command.dart` (`AppCommandIntent` with all 17 intents + `navigateBack`, `CommandConfidence`, `CommandContextSubject`, `CommandContext`, `OfflineCommandMatch`).
+- [x] 1.2 Create `lib/services/nlp/offline_command_dictionary.dart` with comprehensive Filipino, English, and Taglish phrases, verb/target/modifier synonym groups, negation markers, question/explanation markers, ambiguity triggers, and wake-word prefixes.
+- [x] 1.3 Create `lib/services/nlp/offline_command_engine.dart` reusing `TextMatcher` for normalization, phonetic normalization, fuzzy token matching, keyword overlap, confidence evaluation (high / medium / low), and wake-word stripping.
+- [x] 1.4 Write thorough unit tests in `test/services/nlp/offline_command_engine_test.dart` covering Filipino, English, Taglish, unseen synonyms, word orders, STT phonetic misrecognitions, negations, setting questions, and ambiguous inputs.
 
 **Architecture notes:** Pure Dart in `lib/models/` and `lib/services/nlp/`. No Flutter widget, repository, or controller imports.
 
 **Tests / validation:**
-- [ ] `flutter test test/services/nlp/offline_command_engine_test.dart`
-- [ ] `flutter test test/architecture/`
-- [ ] `flutter analyze` clean
+- [x] `flutter test test/services/nlp/offline_command_engine_test.dart`
+- [x] `flutter test test/architecture/`
+- [x] `flutter analyze` clean
 
 **Outcome:** Every supported intent, synonym variation, negation, question, and ambiguous input is accurately classified offline with confidence tiers.
 
@@ -63,16 +63,16 @@
 - `test/controllers/lai_offline_commands_test.dart` (new)
 
 **Tasks:**
-- [ ] 2.1 Add `AppScreen.settings`, `AppSettings.volumePresets`, and `SettingsController` step/reset helpers (`stepTextSize`, `resetTextSize`, `stepVolume`, `resetVolume`, `stepSpeechRate`, `resetSpeechRate`) returning whether changed or at min/max.
-- [ ] 2.2 Add `previousTab` tracking in `ShellController` and update `LaiBubbleOverlay` to handle `AppScreen.settings`, `AppScreen.lai`, popping pushed routes when switching tabs, and `backRequest`.
-- [ ] 2.3 Add `ReplyTemplates` strings (with "po", ≤ 3 sentences) for every command confirmation, at-limit feedback, and ambiguity clarification; verify with `check_replies.py`.
-- [ ] 2.4 Implement `LocalCommandRegistry` and wire into `LaiController` + `app.dart`.
-- [ ] 2.5 Write controller and widget tests verifying real settings mutation, SQLite persistence across reload, navigation, typed == spoken parity, and zero AI calls offline.
+- [x] 2.1 Add `AppScreen.settings`, `AppSettings.volumePresets`, and `SettingsController` step/reset helpers (`stepTextSize`, `resetTextSize`, `stepVolume`, `resetVolume`, `stepSpeechRate`, `resetSpeechRate`) returning whether changed or at min/max.
+- [x] 2.2 Add `previousTab` tracking in `ShellController` and update `LaiBubbleOverlay` to handle `AppScreen.settings`, `AppScreen.lai`, popping pushed routes when switching tabs, and `backRequest`.
+- [x] 2.3 Add `ReplyTemplates` strings (with "po", ≤ 3 sentences) for every command confirmation, at-limit feedback, and ambiguity clarification; verify with `check_replies.py`.
+- [x] 2.4 Implement `LocalCommandRegistry` and wire into `LaiController` + `app.dart`.
+- [x] 2.5 Write controller and widget tests verifying real settings mutation, SQLite persistence across reload, navigation, typed == spoken parity, and zero AI calls offline.
 
 **Tests / validation:**
-- [ ] `flutter test test/controllers/local_command_registry_test.dart test/controllers/lai_offline_commands_test.dart`
-- [ ] `python .claude/skills/alalay-safety-and-voice/scripts/check_replies.py`
-- [ ] `flutter analyze` clean · `flutter test` green
+- [x] `flutter test test/controllers/local_command_registry_test.dart test/controllers/lai_offline_commands_test.dart`
+- [x] `python .claude/skills/alalay-safety-and-voice/scripts/check_replies.py` (all new `cmd*` replies pass)
+- [x] `flutter analyze` clean · `flutter test` green
 
 **Outcome:** All 17+ navigation and settings commands execute real app actions offline, persist across restart, and produce identical results for typed and spoken input.
 
@@ -122,13 +122,13 @@
 - `test/controllers/lai_offline_commands_test.dart` (edit: multi-turn follow-up controller tests across typed and spoken inputs)
 
 **Tasks:**
-- [ ] 4.1 Maintain `CommandContext` in `LaiController` after every executed command and clear/expire on unrelated commands, `startNewSession`, `forget`, or idle timeout.
-- [ ] 4.2 Resolve follow-up expressions ("lakihan mo pa", "hinaan pa", "isa pa", "dagdagan pa", "bawasan pa", "balik tayo") using context, asking for clarification when context is empty or ambiguous.
-- [ ] 4.3 Verify identical follow-up behavior across typed (`send`) and spoken (`listen`) inputs.
+- [x] 4.1 Maintain `CommandContext` in `LaiController` after every executed command and clear/expire on unrelated commands, `startNewSession`, `forget`, or idle timeout.
+- [x] 4.2 Resolve follow-up expressions ("lakihan mo pa", "hinaan pa", "isa pa", "dagdagan pa", "bawasan pa", "balik tayo") using context, asking for clarification when context is empty or ambiguous.
+- [x] 4.3 Verify identical follow-up behavior across typed (`send`) and spoken (`listen`) inputs.
 
 **Tests / validation:**
-- [ ] `flutter test test/services/nlp/offline_command_engine_test.dart test/controllers/lai_offline_commands_test.dart`
-- [ ] `flutter analyze` clean · `flutter test` green
+- [x] `flutter test test/services/nlp/offline_command_engine_test.dart test/controllers/lai_offline_commands_test.dart`
+- [x] `flutter analyze` clean · `flutter test` green
 
 **Outcome:** Multi-turn follow-ups work seamlessly offline and never let stale context hijack an unrelated command.
 
@@ -143,9 +143,9 @@
 - `test/controllers/lai_offline_commands_test.dart` (edit: online-enabled local-priority & fallback tests)
 
 **Tasks:**
-- [ ] 5.1 Verify high-confidence local commands execute locally even when `onlineAi == true` and Gemini is configured, making zero `ai.extractIntent` calls.
-- [ ] 5.2 Verify questions about settings ("Ano ang ibig sabihin ng Light Mode?") and general conversation still route to Gemini when online, and fall back gracefully offline.
-- [ ] 5.3 Run full validation suite (`dart format`, `flutter analyze`, `flutter test`, `check_replies.py`) and update all `PLAN/lai-offline-commands/` docs.
+- [x] 5.1 Verify high-confidence local commands execute locally even when `onlineAi == true` and Gemini is configured, making zero `ai.extractIntent` calls.
+- [x] 5.2 Verify questions about settings ("Ano ang ibig sabihin ng Light Mode?") and general conversation still route to Gemini when online, and fall back gracefully offline.
+- [x] 5.3 Run full validation suite (`dart format`, `flutter analyze`, `flutter test`, `check_replies.py`) and update all `PLAN/lai-offline-commands/` docs.
 
 **Tests / validation:**
 - [ ] `dart format lib/ test/`

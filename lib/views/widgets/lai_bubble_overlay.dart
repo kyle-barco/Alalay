@@ -85,6 +85,7 @@ class _LaiBubbleOverlayState extends State<LaiBubbleOverlay>
   void _onLai() {
     if (!mounted) return;
     _openRequested();
+    _handleBackRequested();
     // CH-11: the call buttons appear on whatever screen is showing.
     final nav = AppRoutes.navigatorKey.currentContext;
     if (_lai.urgent && !_sheetOpen && nav != null) {
@@ -108,6 +109,10 @@ class _LaiBubbleOverlayState extends State<LaiBubbleOverlay>
     _lai.clearScreenRequest();
     final tab = ShellController.tabFor(screen);
     if (tab != null) {
+      final nav = AppRoutes.navigatorKey.currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((route) => route.isFirst);
+      }
       context.read<ShellController>().select(tab);
       return;
     }
@@ -115,9 +120,22 @@ class _LaiBubbleOverlayState extends State<LaiBubbleOverlay>
       AppScreen.basahin => AppRoutes.basahin,
       AppScreen.paalala => AppRoutes.paalala,
       AppScreen.sanayin => AppRoutes.sanayin,
+      AppScreen.settings => AppRoutes.settings,
       _ => AppRoutes.pamilya,
     };
     AppRoutes.navigatorKey.currentState?.pushNamed(route);
+  }
+
+  /// "Balik tayo": pops the top pushed route, or returns to the previous tab.
+  void _handleBackRequested() {
+    if (!_lai.backRequest) return;
+    _lai.clearBackRequest();
+    final nav = AppRoutes.navigatorKey.currentState;
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+      return;
+    }
+    context.read<ShellController>().goBackToPreviousTab();
   }
 
   void _onDragEnd(DragEndDetails d) {

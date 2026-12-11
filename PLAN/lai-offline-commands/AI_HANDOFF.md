@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Feature status** | In Progress |
-| **Current phase** | Phase 1: Offline command engine |
+| **Feature status** | In Progress (Phases 1, 2, 4, 5 done; Phase 3 wake-word & phone check remaining) |
+| **Current phase** | Phase 3: Offline wake-word and STT |
 | **Last session** | 2026-12-11 |
 
 ## Context
@@ -18,13 +18,19 @@ Builds an offline-first Filipino/English/Taglish command engine for Lai covering
 
 ## Progress
 
-- **Done:** Discovery, PRD & Acceptance Criteria approved, Architecture, Data Model, and Implementation Plan written.
-- **In progress:** Phase 1 (Offline command engine).
-- **Remaining:** Phases 1–5 + phone check.
+- **Done:**
+  - Discovery, PRD & Acceptance Criteria approved, Architecture, Data Model, and Implementation Plan written.
+  - **Phase 1:** `OfflineCommandEngine`, `OfflineCommandDictionary`, `offline_command.dart`, and engine unit tests (fixed hyphen normalization, opposite-pair fuzzy collisions for `light`/`night` and `increase`/`decrease`, `removeVerbs` polarity, and `mabasa`/`read` text targets).
+  - **Phase 2:** `LocalCommandRegistry` wired into `LaiController`, `SettingsController` step/reset helpers (`textSize`, `volume`, `speechRate`) + `AppSettings.volumePresets`, `AppScreen.settings`, `ShellController.previousTab`, `LaiBubbleOverlay` route/tab/back handling, `ReplyTemplates` Filipino confirmations, and `app.dart` DI wiring.
+  - **Phase 4:** `CommandContext` maintained in `LaiController` for follow-ups (`"Isa pa"`, `"Lakihan mo pa"`) and cleared on unrelated turns/new session/forget.
+  - **Phase 5:** Local-first execution order in `LaiController._handle()` (SafetyRules → LocalQuestions → OfflineCommandEngine/LocalCommandRegistry → Gemini → OfflineIntentParser) verified for both typed and STT input, online and offline, with zero Gemini calls on local commands.
+- **Remaining:**
+  - **Phase 3:** Continuous hands-free `WakeWordService` + Schema v12 `wake_word_enabled` toggle in Settings.
+  - Real Android device verification (offline STT Filipino pack + live TTS/UI checks).
 
 ## Next recommended action
 
-Start Phase 1 task 1.1: create `lib/models/offline_command.dart`, `lib/services/nlp/offline_command_dictionary.dart`, `lib/services/nlp/offline_command_engine.dart`, and unit tests.
+Verify on an Android device (typed + STT, online + airplane mode), then implement Phase 3 (`WakeWordService` + Schema v12 `wake_word_enabled` toggle in Settings) if continuous wake-word monitoring is needed.
 
 ## Decisions
 
@@ -50,6 +56,22 @@ None.
 - `PLAN/lai-offline-commands/IMPLEMENTATION_PLAN.md`
 - `PLAN/lai-offline-commands/AI_HANDOFF.md`
 - `PLAN/README.md`
+- `lib/models/offline_command.dart`
+- `lib/models/parsed_intent.dart`
+- `lib/models/app_settings.dart`
+- `lib/services/nlp/offline_command_dictionary.dart`
+- `lib/services/nlp/offline_command_engine.dart`
+- `lib/controllers/settings_controller.dart`
+- `lib/controllers/shell_controller.dart`
+- `lib/controllers/local_command_registry.dart`
+- `lib/controllers/lai_controller.dart`
+- `lib/utils/reply_templates.dart`
+- `lib/views/widgets/lai_bubble_overlay.dart`
+- `lib/app.dart`
+- `test/services/nlp/offline_command_engine_test.dart`
+- `test/controllers/local_command_registry_test.dart`
+- `test/controllers/lai_offline_commands_test.dart`
+- `test/controllers/lai_controller_test.dart`
 
 ## Validation
 

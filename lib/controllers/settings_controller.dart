@@ -10,6 +10,9 @@ import '../services/feedback_service.dart';
 import '../services/tts_service.dart';
 import '../utils/logger.dart';
 
+/// Outcome of a step or reset adjustment on a persisted setting.
+enum SettingAdjustment { changed, atMin, atMax, unchanged, failed }
+
 /// App-wide settings (text size, voice, vibration, language). Provided at
 /// the app root because every screen reads text size and voice speed.
 ///
@@ -106,6 +109,96 @@ class SettingsController extends ChangeNotifier {
       return false;
     }
   }
+
+  /// Steps through [presets] by [delta] (+1 or -1) from the nearest preset.
+  Future<SettingAdjustment> _stepPreset({
+    required List<double> presets,
+    required double current,
+    required int delta,
+    required Future<void> Function(double value) save,
+    required String label,
+  }) async {
+    final index = AppSettings.nearestPreset(presets, current);
+    final nextIndex = (index + delta).clamp(0, presets.length - 1);
+    if (nextIndex == index) {
+      return delta > 0 ? SettingAdjustment.atMax : SettingAdjustment.atMin;
+    }
+    try {
+      await save(presets[nextIndex]);
+      return SettingAdjustment.changed;
+    } on Object catch (e, st) {
+      AppLogger.error('$label not saved', e, st);
+      return SettingAdjustment.failed;
+    }
+  }
+
+  /// Resets a numeric setting to [target].
+  Future<SettingAdjustment> _resetValue({
+    required double current,
+    required double target,
+    required Future<void> Function(double value) save,
+    required String label,
+  }) async {
+    if ((current - target).abs() < 0.001) return SettingAdjustment.unchanged;
+    try {
+      await save(target);
+      return SettingAdjustment.changed;
+    } on Object catch (e, st) {
+      AppLogger.error('$label reset not saved', e, st);
+      return SettingAdjustment.failed;
+    }
+  }
+
+  /// Steps text size through [AppSettings.textPresets] (0.85 -> 1.0 -> 1.4).
+  Future<SettingAdjustment> stepTextSize(int delta) => _stepPreset(
+    presets: AppSettings.textPresets,
+    current: _settings.textSize,
+    delta: delta,
+    save: setTextSize,
+    label: 'Text size',
+  );
+
+  /// Restores text size to [AppSettings.defaultTextSize].
+  Future<SettingAdjustment> resetTextSize() => _resetValue(
+    current: _settings.textSize,
+    target: AppSettings.defaultTextSize,
+    save: setTextSize,
+    label: 'Text size',
+  );
+
+  /// Steps TTS volume through [AppSettings.volumePresets] (0.4 -> 0.7 -> 1.0).
+  Future<SettingAdjustment> stepVolume(int delta) => _stepPreset(
+    presets: AppSettings.volumePresets,
+    current: _settings.volume,
+    delta: delta,
+    save: setVolume,
+    label: 'TTS volume',
+  );
+
+  /// Restores TTS volume to [AppSettings.defaultVolume].
+  Future<SettingAdjustment> resetVolume() => _resetValue(
+    current: _settings.volume,
+    target: AppSettings.defaultVolume,
+    save: setVolume,
+    label: 'TTS volume',
+  );
+
+  /// Steps TTS speech rate through [AppSettings.speechRatePresets] (0.3 -> 0.45 -> 0.6).
+  Future<SettingAdjustment> stepSpeechRate(int delta) => _stepPreset(
+    presets: AppSettings.speechRatePresets,
+    current: _settings.speechRate,
+    delta: delta,
+    save: setSpeechRate,
+    label: 'TTS speech rate',
+  );
+
+  /// Restores TTS speech rate to [AppSettings.defaultSpeechRate].
+  Future<SettingAdjustment> resetSpeechRate() => _resetValue(
+    current: _settings.speechRate,
+    target: AppSettings.defaultSpeechRate,
+    save: setSpeechRate,
+    label: 'TTS speech rate',
+  );
 
   // ---- "Offline na Lai": the on-device model (CH-10) ----
 

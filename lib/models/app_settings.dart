@@ -118,6 +118,7 @@ class AppSettings {
   static const List<double> textPresets = [0.85, defaultTextSize, 1.4];
   static const List<double> speechRatePresets = [0.3, 0.45, 0.6];
   static const List<double> pitchPresets = [0.8, 1.0, 1.3];
+  static const List<double> volumePresets = [0.4, 0.7, 1.0];
 
   /// Index of the preset closest to [value].
   static int nearestPreset(List<double> presets, double value) {
