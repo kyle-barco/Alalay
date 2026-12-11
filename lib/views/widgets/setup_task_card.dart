@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// The Home "Ihanda ang AlalAi" card: one setup task at a time, with a
 /// full-width Simulan and a quieter Mamaya na under it (stacked, so both
@@ -50,7 +51,7 @@ class SetupTaskCard extends StatelessWidget {
           children: [
             Semantics(
               header: true,
-              child: Text(
+              child: ReadableText(
                 label,
                 style: text.bodySmall?.copyWith(color: context.colors.inkMuted),
               ),
@@ -79,8 +80,8 @@ class SetupTaskCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(headline, style: text.titleMedium),
-                      Text(
+                      ReadableText(headline, style: text.titleMedium),
+                      ReadableText(
                         sub,
                         style: text.bodyMedium?.copyWith(
                           fontSize: AlalayTheme.listSub,
@@ -99,7 +100,11 @@ class SetupTaskCard extends StatelessWidget {
               excludeSemantics: true,
               child: ElevatedButton(
                 onPressed: onStart,
-                child: Text(startLabel, textAlign: TextAlign.center),
+                child: ReadableText(
+                  startLabel,
+                  textAlign: TextAlign.center,
+                  onAccentSurface: true,
+                ),
               ),
             ),
             const SizedBox(height: AlalayTheme.space8),
@@ -109,7 +114,7 @@ class SetupTaskCard extends StatelessWidget {
               excludeSemantics: true,
               child: TextButton(
                 onPressed: onLater,
-                child: Text(laterLabel, textAlign: TextAlign.center),
+                child: ReadableText(laterLabel, textAlign: TextAlign.center),
               ),
             ),
           ],

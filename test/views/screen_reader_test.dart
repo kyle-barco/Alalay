@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:alalay/config/theme.dart';
 import 'package:alalay/controllers/shell_controller.dart';
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/models/memory.dart';
@@ -76,7 +77,19 @@ void main() {
       expect(disc().label, StringsFil.stopReadingScreen);
       expect(devices.tts.spoken, ['Magandang umaga, Lola Rosa']);
 
-      // Second tap stops reading and restores default icon colors.
+      // The actively read line is highlighted with yellow + underline; others are not.
+      final activeGreeting = tester.widget<Text>(
+        find.text('Magandang umaga, Lola Rosa'),
+      );
+      expect(activeGreeting.style?.backgroundColor, AlalayTheme.highlight);
+      expect(activeGreeting.style?.color, AlalayTheme.onAccent);
+      expect(activeGreeting.style?.decoration, TextDecoration.underline);
+      final idleHeadline = tester.widget<Text>(
+        find.text(StringsFil.homeHeadline),
+      );
+      expect(idleHeadline.style?.backgroundColor, isNull);
+
+      // Second tap stops reading, restores default icon colors, and clears highlight.
       await tester.tap(speakerFinder);
       await tester.pump();
       hold.complete();
@@ -85,6 +98,10 @@ void main() {
       expect(disc().filled, isFalse);
       expect(disc().label, StringsFil.readScreen);
       expect(devices.tts.stops, greaterThanOrEqualTo(1));
+      final stoppedGreeting = tester.widget<Text>(
+        find.text('Magandang umaga, Lola Rosa'),
+      );
+      expect(stoppedGreeting.style?.backgroundColor, isNull);
 
       // Tap again with no hold: reads every card top-to-bottom in order.
       devices.tts.spoken.clear();

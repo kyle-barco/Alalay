@@ -8,6 +8,7 @@ import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/feature_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
 
 /// "Mga Gamit": Basahin, Paalala and Sanayin, each one tap away.
@@ -93,7 +94,7 @@ class FeaturesScreen extends StatelessWidget {
                   onPressed: () => open(AppRoutes.pakinggan),
                 ),
                 const SizedBox(height: AlalayTheme.space16),
-                Text(
+                ReadableText(
                   StringsFil.featuresFooter,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: AlalayTheme.listSub,

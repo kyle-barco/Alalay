@@ -18,11 +18,23 @@ class ScreenReaderController extends ChangeNotifier {
   final FeedbackService _feedback;
 
   bool _reading = false;
+  String? _currentLine;
+  int? _currentIndex;
   int _runId = 0;
   bool _disposed = false;
 
   /// True while the screen reader is actively speaking.
   bool get isReading => _reading;
+
+  /// The line currently being spoken, or null when idle.
+  String? get currentLine => _currentLine;
+
+  /// Zero-based index of [currentLine] in the active read sequence, or null.
+  int? get currentIndex => _currentIndex;
+
+  /// True when [text] is the exact line currently being read aloud.
+  bool isSpeakingLine(String text) =>
+      _reading && _currentLine != null && _currentLine == text.trim();
 
   /// Starts reading [lines] sequentially from top to bottom, or stops
   /// immediately if already reading.
@@ -49,15 +61,20 @@ class ScreenReaderController extends ChangeNotifier {
     unawaited(_feedback.vibrate(FeedbackPattern.reply));
 
     try {
-      for (final line in readable) {
+      for (var i = 0; i < readable.length; i++) {
         if (_disposed || _runId != run) break;
-        await _tts.speak(line);
+        _currentIndex = i;
+        _currentLine = readable[i];
+        _safeNotify();
+        await _tts.speak(readable[i]);
       }
     } catch (e, stack) {
       AppLogger.error('Screen reader failed', e, stack);
     } finally {
       if (_runId == run) {
         _reading = false;
+        _currentLine = null;
+        _currentIndex = null;
         _safeNotify();
       }
     }
@@ -68,6 +85,8 @@ class ScreenReaderController extends ChangeNotifier {
     if (!_reading) return;
     _runId++;
     _reading = false;
+    _currentLine = null;
+    _currentIndex = null;
     _safeNotify();
     try {
       await _tts.stop();
@@ -86,6 +105,8 @@ class ScreenReaderController extends ChangeNotifier {
     _runId++;
     if (_reading) {
       _reading = false;
+      _currentLine = null;
+      _currentIndex = null;
       unawaited(_tts.stop());
     }
     super.dispose();

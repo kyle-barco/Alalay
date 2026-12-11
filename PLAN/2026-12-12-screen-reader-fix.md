@@ -13,7 +13,8 @@
 
 ## Changes implemented
 
-- [`lib/controllers/screen_reader_controller.dart`](../lib/controllers/screen_reader_controller.dart): added shared `ScreenReaderController` (`ChangeNotifier`) using existing `TtsService` and `FeedbackService`. Reads non-empty lines sequentially in exact order with cancellation/run-ID guarding, vibration feedback on start, immediate stop on second tap (`toggle`), error handling via `AppLogger.error`, and cleanup on `dispose`.
+- [`lib/controllers/screen_reader_controller.dart`](../lib/controllers/screen_reader_controller.dart): added shared `ScreenReaderController` (`ChangeNotifier`) using existing `TtsService` and `FeedbackService`. Reads non-empty lines sequentially in exact order with cancellation/run-ID guarding, active line tracking (`currentLine`, `currentIndex`, `isSpeakingLine`), vibration feedback on start, immediate stop on second tap (`toggle`), error handling via `AppLogger.error`, and cleanup on `dispose`.
+- [`lib/views/widgets/readable_text.dart`](../lib/views/widgets/readable_text.dart): added `ReadableText` widget that highlights the actively spoken line (yellow `AlalayTheme.highlight` + `onAccent` + underline on standard/dark surfaces; inverted `discOnAccent` + `accent` + underline on yellow `accent` cards) and auto-scrolls the active line into view.
 - [`lib/app.dart`](../lib/app.dart): registered `ChangeNotifierProvider<ScreenReaderController>`.
 - [`lib/utils/strings_fil.dart`](../lib/utils/strings_fil.dart): added Filipino semantics labels `readScreen` (`'Basahin ang screen'`) and `stopReadingScreen` (`'Itigil ang pagbasa'`).
 - [`lib/views/widgets/page_header.dart`](../lib/views/widgets/page_header.dart): added shared `ScreenReaderButton` wrapping `HeaderDisc(icon: AlalayGlyph.volume, filled: reading, ...)` so the icon fills yellow (`AlalayTheme.accent` with dark `AlalayTheme.onAccent` icon) while actively reading and toggles stop when tapped again.

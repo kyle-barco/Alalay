@@ -14,6 +14,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
 
 /// The Library: everything saved, newest first by day, with a search field
@@ -296,7 +297,7 @@ class _Empty extends StatelessWidget {
       children: [
         const IconDisc(icon: AlalayGlyph.book, soft: true),
         const SizedBox(height: AlalayTheme.space16),
-        Text(
+        ReadableText(
           text,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
@@ -320,7 +321,7 @@ class _Heading extends StatelessWidget {
     ),
     child: Semantics(
       header: true,
-      child: Text(
+      child: ReadableText(
         label,
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: context.colors.inkMuted),

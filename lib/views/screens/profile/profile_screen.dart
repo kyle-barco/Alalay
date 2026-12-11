@@ -8,6 +8,7 @@ import '../../../utils/strings_fil.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/list_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
 
 /// Profile (Profile-Light.png): who this is, the family link and a short
@@ -125,7 +126,7 @@ class ProfileScreen extends StatelessWidget {
                 Center(
                   child: TextButton(
                     onPressed: openSettings,
-                    child: const Text(
+                    child: const ReadableText(
                       StringsFil.settingsAll,
                       style: TextStyle(decoration: TextDecoration.underline),
                     ),

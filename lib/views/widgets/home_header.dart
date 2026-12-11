@@ -5,6 +5,7 @@ import '../../utils/strings_fil.dart';
 import 'alalay_icons.dart';
 import 'alalay_logo.dart';
 import 'page_header.dart';
+import 'readable_text.dart';
 
 /// Dark header of Home: logo, speaker disc, greeting, headline and the
 /// shared wave (Home-Light / Home-Dark).
@@ -49,7 +50,7 @@ class HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AlalayTheme.space16),
-              Text(
+              ReadableText(
                 greeting,
                 style: text.bodyLarge?.copyWith(
                   fontSize: AlalayTheme.greeting,
@@ -57,7 +58,7 @@ class HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AlalayTheme.space4),
-              Text(
+              ReadableText(
                 StringsFil.homeHeadline,
                 style: text.displaySmall?.copyWith(
                   color: AlalayTheme.onPrimary,

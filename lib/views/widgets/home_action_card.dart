@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Half-width action card on Home: icon disc, label, subtitle.
 ///
@@ -89,13 +90,18 @@ class HomeActionCard extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(
+          child: ReadableText(
             label,
             maxLines: 1,
+            onAccentSurface: fill == AlalayTheme.accent,
             style: text.headlineSmall?.copyWith(color: ink),
           ),
         ),
-        Text(hint, style: text.bodyMedium?.copyWith(color: ink)),
+        ReadableText(
+          hint,
+          onAccentSurface: fill == AlalayTheme.accent,
+          style: text.bodyMedium?.copyWith(color: ink),
+        ),
       ],
     );
     return Semantics(

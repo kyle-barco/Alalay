@@ -7,6 +7,7 @@ import '../../config/theme.dart';
 import '../../controllers/screen_reader_controller.dart';
 import '../../utils/strings_fil.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Charcoal header with a curved edge: round back button, small title,
 /// optional large heading and subtitle (PageHeader in the design refs).
@@ -240,7 +241,7 @@ class PageHeader extends StatelessWidget {
                       textInset,
                       0,
                     ),
-                    child: Text(
+                    child: ReadableText(
                       subtitle!,
                       style: text.bodyMedium?.copyWith(color: c.onDarkMuted),
                     ),
@@ -446,7 +447,7 @@ class HeaderIdentity extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: ReadableText(
                 label,
                 maxLines: 1,
                 style: text.headlineMedium?.copyWith(
