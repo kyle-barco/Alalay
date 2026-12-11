@@ -146,15 +146,15 @@ class OfflineIntentParser {
     ).firstMatch(stripped);
     if (naturalRemind != null) {
       final when = _dates.parseWhen(stripped, now: now);
-      if (when?.hasTime == true || when?.hasDate == true) {
-        final title = _reminderTitle(stripped);
-        if (title.isNotEmpty) {
-          return make(
-            IntentType.setReminder,
-            dateTime: when!.dateTime,
-            content: title,
-          );
-        }
+      final title = _reminderTitle(stripped);
+      if (title.isNotEmpty) {
+        return make(
+          IntentType.setReminder,
+          dateTime: when?.hasTime == true || when?.hasDate == true
+              ? when!.dateTime
+              : null,
+          content: title,
+        );
       }
     }
 
