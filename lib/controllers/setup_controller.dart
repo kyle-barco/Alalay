@@ -292,56 +292,99 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
 
     final mic = await _ensurePermission(AppPermission.microphone);
     if (mic) {
-      final recognizer = await _speech.hasFilipinoLocale();
-      _voice = _voice.copyWith(filipinoRecognizer: recognizer);
+      final support = await _speech.checkFilipinoSupport();
+      _voice = _voice.copyWith(
+        filipinoRecognizer: support.supported,
+        offlinePack: support.offlineInstalled,
+      );
       safeNotify();
     }
   }
 
-  /// Listens once with on-device recognition. A "language unavailable"
-  /// error means the offline Filipino pack is missing.
+  /// Tests Filipino speech recognition. Uses on-device recognition when the
+  /// offline pack is installed or unknown (to probe SU-08), and online
+  /// recognition when the offline pack is known to be absent.
   Future<void> testSpeech() async {
     if (_testingSpeech) return;
     if (!await _ensurePermission(AppPermission.microphone)) return;
     _testingSpeech = true;
     _heard = '';
     safeNotify();
-    await say(ReplyTemplates.speechTestPrompt);
-    // Allow TTS speaker tail/echo to settle before opening the microphone.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    final result = await _speech.listenOnce(
-      localeId: settings.language.speechLocale,
-      onDevice: true,
-      onPartial: (text) {
-        _heard = text;
+    try {
+      if (_voice.offlinePack == null) {
+        final support = await _speech.checkFilipinoSupport();
+        _voice = _voice.copyWith(
+          filipinoRecognizer: _voice.filipinoRecognizer ?? support.supported,
+          offlinePack: support.offlineInstalled,
+        );
         safeNotify();
-      },
-    );
-    _testingSpeech = false;
-    if (result.languageUnavailable) {
-      _voice = _voice.copyWith(offlinePack: false);
-      safeNotify();
-      await say(
-        ReplyTemplates.speechPackMissing,
-        pattern: FeedbackPattern.error,
+      }
+      final useOnDevice = _voice.offlinePack != false;
+      await say(ReplyTemplates.speechTestPrompt);
+      // Allow TTS audio HAL buffer and speaker echo to fully decay before
+      // opening the microphone so the recognizer does not hear itself.
+      await tts.stop();
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      final result = await _speech.listenOnce(
+        localeId: settings.language.speechLocale,
+        onDevice: useOnDevice,
+        onPartial: (text) {
+          _heard = text;
+          safeNotify();
+        },
       );
-    } else if (result.hasText) {
-      _heard = result.text;
-      _voice = _voice.copyWith(offlinePack: true);
-      safeNotify();
-      await say(
-        ReplyTemplates.speechTestHeard(result.text),
-        pattern: FeedbackPattern.success,
-      );
-    } else if (result.noMatch) {
-      safeNotify();
-      await say(
-        ReplyTemplates.stillThere(settings.language),
-        pattern: FeedbackPattern.error,
-      );
-    } else {
-      safeNotify();
-      await say(ReplyTemplates.speechNotHeard, pattern: FeedbackPattern.error);
+      _testingSpeech = false;
+      final ranOnDevice = result.usedOnDevice || useOnDevice;
+      if (result.languageUnavailable) {
+        if (ranOnDevice) {
+          _voice = _voice.copyWith(offlinePack: false);
+          safeNotify();
+          await say(
+            ReplyTemplates.speechPackMissing,
+            pattern: FeedbackPattern.error,
+          );
+        } else {
+          safeNotify();
+          await say(
+            ReplyTemplates.speechNotHeard,
+            pattern: FeedbackPattern.error,
+          );
+        }
+      } else if (result.isNetworkError) {
+        safeNotify();
+        await say(
+          ReplyTemplates.speechPackMissing,
+          pattern: FeedbackPattern.error,
+        );
+      } else if (result.hasText) {
+        _heard = result.text;
+        _voice = _voice.copyWith(
+          filipinoRecognizer: true,
+          offlinePack: ranOnDevice ? true : _voice.offlinePack,
+        );
+        safeNotify();
+        await say(
+          ReplyTemplates.speechTestHeard(result.text),
+          pattern: FeedbackPattern.success,
+        );
+      } else if (result.timedOut) {
+        safeNotify();
+        await say(
+          ReplyTemplates.stillThere(settings.language),
+          pattern: FeedbackPattern.error,
+        );
+      } else {
+        safeNotify();
+        await say(
+          ReplyTemplates.speechNotHeard,
+          pattern: FeedbackPattern.error,
+        );
+      }
+    } finally {
+      if (_testingSpeech) {
+        _testingSpeech = false;
+        safeNotify();
+      }
     }
   }
 
