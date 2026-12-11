@@ -55,6 +55,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Setup PIN step + text sizes (S) | `setup` | SU-02, SE-01, NF-07 | — | **Built, check pending** | [2026-12-06 note](2026-12-06-setup-phone-and-text-sizes.md) |
 | Three text sizes, 0.85 / 1.0 / 1.4 (S) | `setup`, `profile` | SU-02, SE-01, NF-07 | — | **Built, check pending** | [2026-12-07 note](2026-12-07-three-text-sizes.md) |
 | Setup split: short Setup + Home setup cards (M + data) | `setup`, `setup_task` | SU-01–SU-08, HO-01, HO-02 | — | **Built, check pending** (in-app run and phone check open) | [setup-split/](setup-split/AI_HANDOFF.md) |
+| Filipino speech recognition & voice input fix (S) | `setup`, `speech` | SU-08, CH-01 | — | **Built, check pending** (phone check open) | [2026-12-11 note](2026-12-11-filipino-speech-fix.md) |
 | Home | `home` | HO-01, HO-02 | — | Built, check pending | none |
 | Basahin (offline reading) | `basahin` | BA-01–BA-05, BA-07–BA-10 | 2 | Built, check pending | none |
 | Basahin: OCR enhancement | `basahin-ocr-enhancement` | BA-03–BA-05, BA-07–BA-10 | — | **Built, check pending** | [basahin-ocr-enhancement/](basahin-ocr-enhancement/PRD.md) |
@@ -67,6 +68,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Lai session history (M + data) | `lai-sessions` | CH (extension; FR-1–FR-7, ASSUMPTION) | — | **Built, check pending** | [lai-sessions/](lai-sessions/AI_HANDOFF.md) |
 | Lai photo (+ camera / upload) (M) | `lai-photo` | BA-02, BA-03, BA-06, BA-09–BA-11, CC-01, CC-03, CH-10, NF-09 | — | **Built, check pending** | [lai-photo/](lai-photo/AI_HANDOFF.md) |
 | Offline Lai (on-device AI for everyday questions) | `offline-lai` | CH-10 (extended), CH-11, CH-12, CC-05 | 3 | **In Progress** (code done; 2026-12-06 phone check on a 3.7 GB Galaxy A12: no model gives usable Filipino, so no model is configured; next: decide on a 6 GB+ test phone) | [offline-lai/](offline-lai/AI_HANDOFF.md) |
+| Lai offline command engine (navigation, settings, wake word, follow-ups) (L + data) | `lai-offline-commands` | CH-01, CH-02, CH-06, CH-10, CH-12, HO-01, SE-01, SU-03, SU-08, CC-01, CC-02, CC-06, CC-07, NF-01, NF-06–NF-09, NF-13, NF-14 | 5 | **In Progress** | [lai-offline-commands/](lai-offline-commands/AI_HANDOFF.md) |
 | UI redesign v2 (match the Light design refs) | `ui-redesign` | presentation only (see handoff) | — | **Built, check pending** (setup bodies, dark theme and phone check open) | [ui-redesign/](ui-redesign/AI_HANDOFF.md) |
 | Brand logo + dark theme (match Light and Dark refs) | `brand-dark` | SE-01, NF-05 (theme mode is an ASSUMPTION) | — | **Built, check pending** (fidelity pass for remaining screens open) | [brand-dark/](brand-dark/AI_HANDOFF.md) |
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |

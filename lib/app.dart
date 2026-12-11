@@ -39,6 +39,7 @@ import 'services/database/app_database.dart';
 import 'services/feedback_service.dart';
 import 'services/nlp/date_parser.dart';
 import 'services/nlp/document_rules.dart';
+import 'services/nlp/offline_command_engine.dart';
 import 'services/nlp/offline_intent_parser.dart';
 import 'services/nlp/safety_rules.dart';
 import 'services/nlp/synonyms.dart';
@@ -129,6 +130,9 @@ class AlalayApp extends StatelessWidget {
         Provider<SafetyRules>(create: (_) => const SafetyRules()),
         Provider<OfflineIntentParser>(
           create: (c) => OfflineIntentParser(c.read<DateParser>()),
+        ),
+        Provider<OfflineCommandEngine>(
+          create: (c) => OfflineCommandEngine(c.read<TextMatcher>()),
         ),
         Provider<TtsService>(create: (_) => tts ?? FlutterTtsService()),
         Provider<SpeechService>(create: (_) => speech ?? SpeechToTextService()),
@@ -301,6 +305,7 @@ class AlalayApp extends StatelessWidget {
             calls: c.read<CallService>(),
             safety: c.read<SafetyRules>(),
             parser: c.read<OfflineIntentParser>(),
+            commandEngine: c.read<OfflineCommandEngine>(),
             clock: c.read<Clock>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),

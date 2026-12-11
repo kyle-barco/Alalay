@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import '../config/prompts.dart';
 import '../models/lai_message.dart';
 import '../models/memory.dart';
+import '../models/offline_command.dart';
 import '../models/parsed_intent.dart';
 import '../models/reminder.dart';
 import '../models/scanned_document.dart';
@@ -23,6 +24,7 @@ import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
 import '../services/nlp/local_questions.dart';
+import '../services/nlp/offline_command_engine.dart';
 import '../services/nlp/date_parser.dart';
 import '../services/nlp/offline_intent_parser.dart';
 import '../services/nlp/safety_rules.dart';
@@ -33,6 +35,7 @@ import '../services/tts_service.dart';
 import '../utils/logger.dart';
 import '../utils/reply_templates.dart';
 import '../utils/strings_fil.dart';
+import 'local_command_registry.dart';
 import 'paalala_controller.dart';
 import 'settings_controller.dart';
 import 'spoken_reply_mixin.dart';
@@ -80,7 +83,13 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     this.local = const NullLocalLlmService(),
     this._documents = const DocumentRules(),
     this._scam = const ScamDetector(),
+    this._commandEngine = const OfflineCommandEngine(),
   }) {
+    _commandRegistry = LocalCommandRegistry(
+      settings: _settings,
+      onOpenScreen: _requestScreen,
+      onNavigateBack: _requestBack,
+    );
     _ready = _loadHistory();
   }
 
@@ -106,6 +115,8 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   final Clock _clock;
   final DocumentRules _documents;
   final ScamDetector _scam;
+  final OfflineCommandEngine _commandEngine;
+  late final LocalCommandRegistry _commandRegistry;
 
   static final RegExp _yes = RegExp(r'^(oo|opo|sige|yes|tama)(\s+po)?$');
   static final RegExp _no = RegExp(r'^(hindi|hindi po|ayoko|no|wag|huwag)$');
@@ -121,6 +132,8 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   _Pending? _pending;
   _PendingReminder? _pendingReminder;
   AppScreen? _screenRequest;
+  bool _backRequest = false;
+  CommandContext? _commandContext;
   bool _cancelListen = false;
   final List<LaiMessage> _messages = [];
 
@@ -177,6 +190,9 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   /// A screen Lai was asked to open; the view navigates, then calls [clearScreenRequest].
   AppScreen? get screenRequest => _screenRequest;
+
+  /// True when Lai was asked to go back ("Balik tayo"); cleared by the overlay.
+  bool get backRequest => _backRequest;
   bool get hasFamilyPhone => (_familyPhone ?? '').isNotEmpty;
 
   /// Reopens the newest chat unless it has been quiet too long; then the
@@ -213,6 +229,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     _sessionId = null;
     _lastAt = null;
     _pending = null;
+    _commandContext = null;
     _thinking = false;
     _doc = null;
     _unsaved.clear();
@@ -565,6 +582,53 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }
 
     final now = _clock.now();
+
+    // Local application commands (accessibility, TTS, navigation) run before
+    // Gemini and before OfflineIntentParser, identically for typed and STT.
+    final command = _commandEngine.evaluate(
+      text,
+      context: _commandContext,
+      now: now,
+    );
+    if (command.shouldExecute) {
+      _pending = null;
+      final intent = command.intent!;
+      final result = await _commandRegistry.execute(intent);
+      if (result.executed) {
+        _commandContext = CommandContext(
+          subject: intent.subject,
+          lastIntent: intent,
+          updatedAt: now,
+        );
+      }
+      AppLogger.info(
+        'Lai local command: intent=${intent.wireName} '
+        'executed=${result.executed} ctx=${command.usedContext}',
+      );
+      return _lai(
+        result.reply,
+        pattern: result.isError ? FeedbackPattern.error : FeedbackPattern.reply,
+        fallback: false,
+      );
+    }
+    if (command.needsClarification) {
+      _pending = null;
+      final prompt = switch (command.clarification) {
+        CommandClarification.visibility => ReplyTemplates.cmdClarifyVisibility,
+        CommandClarification.followUp => ReplyTemplates.cmdClarifyFollowUp,
+        CommandClarification.ambiguousCommand ||
+        null => ReplyTemplates.cmdClarifyAmbiguous,
+      };
+      return _lai(prompt, fallback: false);
+    }
+    if (command.negated) {
+      _pending = null;
+      return _lai(ReplyTemplates.unchanged, fallback: false);
+    }
+    // Unrelated utterance or question about settings: clear stale command
+    // context so later turns cannot accidentally repeat an older adjustment.
+    _commandContext = null;
+
     final wantAi = _settings.settings.onlineAi;
     final history = _history(before);
 
@@ -640,11 +704,10 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
         return _everyday(text, history, failure: failure);
       case IntentType.openScreen:
         final screen = intent.screen;
-        if (screen == null || screen == AppScreen.lai) {
+        if (screen == null) {
           return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
         }
-        _screenRequest = screen;
-        safeNotify();
+        _requestScreen(screen);
         return _lai(ReplyTemplates.openingScreen);
       // Gemini catches what the keyword rules miss ("Saket ulo"): handle it
       // exactly like the rules would (CH-11, CC-05).
@@ -1075,7 +1138,19 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
 
   Future<void> call911() => _calls.openDialer(CallService.emergencyNumber);
 
+  void _requestScreen(AppScreen screen) {
+    _screenRequest = screen;
+    safeNotify();
+  }
+
+  void _requestBack() {
+    _backRequest = true;
+    safeNotify();
+  }
+
   void clearScreenRequest() => _screenRequest = null;
+
+  void clearBackRequest() => _backRequest = false;
 
   void dismissUrgent() {
     _urgent = false;

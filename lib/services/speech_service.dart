@@ -1,20 +1,49 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../utils/logger.dart';
 
+/// Result of checking Filipino speech recognition support on the device (SU-08).
+class FilipinoSpeechSupport {
+  const FilipinoSpeechSupport({
+    required this.supported,
+    this.offlineInstalled,
+    this.preferredLocale,
+  });
+
+  /// True when Filipino speech recognition (online or on-device) is supported.
+  final bool supported;
+
+  /// True/false when on-device pack installation could be checked; null when
+  /// the OS version does not report installed on-device packs directly.
+  final bool? offlineInstalled;
+
+  /// Best matching Filipino locale tag reported by the device (e.g. `fil-PH`).
+  final String? preferredLocale;
+}
+
 /// The outcome of one push-to-talk turn. No audio is ever kept: the
 /// recognizer returns text only.
 class SpeechResult {
-  const SpeechResult({this.text = '', this.errorCode});
+  const SpeechResult({
+    this.text = '',
+    this.errorCode,
+    this.usedOnDevice = false,
+  });
 
   final String text;
 
   /// Android recognizer error such as `error_no_match`, or null.
   final String? errorCode;
+
+  /// True when this result came from on-device recognition (either requested
+  /// directly or via automatic offline fallback after a network error).
+  final bool usedOnDevice;
 
   bool get hasText => text.trim().isNotEmpty;
 
@@ -23,9 +52,20 @@ class SpeechResult {
       errorCode == 'error_language_unavailable' ||
       errorCode == 'error_language_not_supported';
 
-  /// Nothing was understood; the reply should be "Pakiulit po?".
-  bool get noMatch =>
-      errorCode == 'error_no_match' || errorCode == 'error_speech_timeout';
+  /// Online recognition failed due to missing/unreachable network.
+  bool get isNetworkError =>
+      errorCode == 'error_network' ||
+      errorCode == 'error_network_timeout' ||
+      errorCode == 'error_server';
+
+  /// Silence / no speech detected before timeout.
+  bool get timedOut => errorCode == 'error_speech_timeout';
+
+  /// Recognizer finished without matching intelligible words.
+  bool get speechNotUnderstood => errorCode == 'error_no_match';
+
+  /// Nothing was understood or heard; kept for callers that handle both alike.
+  bool get noMatch => speechNotUnderstood || timedOut;
 }
 
 /// Speech-to-text. Abstract so controller tests can use a fake.
@@ -44,14 +84,30 @@ abstract class SpeechService {
 
   Future<void> stop();
 
-  /// True when the recognizer lists a Filipino locale.
+  /// Checks Filipino recognition support (online and on-device) without
+  /// assuming support when unverified.
+  Future<FilipinoSpeechSupport> checkFilipinoSupport();
+
+  /// True when the recognizer supports a Filipino locale.
   Future<bool> hasFilipinoLocale();
 }
 
-/// Uses the Android SpeechRecognizer through speech_to_text.
+/// Uses the Android SpeechRecognizer through speech_to_text, plus the app's
+/// `system` MethodChannel for Android 13+ online/on-device language queries.
 class SpeechToTextService implements SpeechService {
-  SpeechToTextService([SpeechToText? speech])
-    : _speech = speech ?? SpeechToText();
+  SpeechToTextService([
+    SpeechToText? speech,
+    Future<Map<String, Object?>?> Function()? nativeSupportCheck,
+    bool? isAndroid,
+  ]) : _speech = speech ?? SpeechToText(),
+       _nativeSupportCheck = nativeSupportCheck,
+       _isAndroid =
+           isAndroid ??
+           (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  static const MethodChannel _system = MethodChannel(
+    'com.alalayai.alalay/system',
+  );
 
   /// Silence that ends a turn.
   static const Duration pauseFor = Duration(seconds: 5);
@@ -59,13 +115,53 @@ class SpeechToTextService implements SpeechService {
   /// Longest single turn.
   static const Duration listenFor = Duration(seconds: 30);
 
-  /// How long after the mic stops to wait for the final words if "done"
-  /// never comes: just over speech_to_text's own 2 s final-result wait.
+  /// How long after the mic stops (or a premature empty `done`) to wait for
+  /// final words or a real error callback before concluding no-match.
   static const Duration finalWait = Duration(milliseconds: 2500);
 
+  /// Maximum time to wait for `locales()` on older Android builds.
+  static const Duration localesTimeout = Duration(seconds: 4);
+
+  /// Safety cap so a listen turn never hangs if the platform drops callbacks.
+  static const Duration safetyTimeout = Duration(seconds: 35);
+
   final SpeechToText _speech;
+  final Future<Map<String, Object?>?> Function()? _nativeSupportCheck;
+  final bool _isAndroid;
+
   Completer<SpeechResult>? _turn;
+  Timer? _finalWaitTimer;
+  Timer? _safetyTimer;
   String _lastWords = '';
+  bool _turnOnDevice = false;
+  String? _preferredFilipinoLocale;
+
+  /// True for BCP-47 Filipino / Tagalog tags (`fil`, `fil-PH`, `tl`, `tl_PH`).
+  static bool isFilipinoLocaleId(String localeId) {
+    final normalized = localeId.trim().toLowerCase().replaceAll('_', '-');
+    return normalized == 'fil' ||
+        normalized.startsWith('fil-') ||
+        normalized == 'tl' ||
+        normalized.startsWith('tl-');
+  }
+
+  static String? _pickPreferredFilipinoLocale(Iterable<String> locales) {
+    final filipino = locales
+        .map((l) => l.trim().replaceAll('_', '-'))
+        .where(isFilipinoLocaleId)
+        .toList();
+    if (filipino.isEmpty) return null;
+    for (final tag in filipino) {
+      if (tag.toLowerCase() == 'fil-ph') return tag;
+    }
+    for (final tag in filipino) {
+      if (tag.toLowerCase().startsWith('fil')) return tag;
+    }
+    for (final tag in filipino) {
+      if (tag.toLowerCase() == 'tl-ph') return tag;
+    }
+    return filipino.first;
+  }
 
   @override
   Future<bool> init() async {
@@ -88,10 +184,11 @@ class SpeechToTextService implements SpeechService {
       onDevice: onDevice,
       onPartial: onPartial,
     );
-    if (!onDevice && !result.hasText && _isNetworkError(result.errorCode)) {
+    if (!onDevice && !result.hasText && result.isNetworkError) {
       AppLogger.info(
         'Online STT unavailable (${result.errorCode}); falling back to on-device.',
       );
+      await Future<void>.delayed(const Duration(milliseconds: 150));
       return _listenSingle(
         localeId: localeId,
         onDevice: true,
@@ -101,10 +198,13 @@ class SpeechToTextService implements SpeechService {
     return result;
   }
 
-  static bool _isNetworkError(String? code) =>
-      code == 'error_network' ||
-      code == 'error_network_timeout' ||
-      code == 'error_server';
+  String _resolveLocale(String localeId) {
+    final normalized = localeId.trim().replaceAll('_', '-');
+    if (isFilipinoLocaleId(normalized) && _preferredFilipinoLocale != null) {
+      return _preferredFilipinoLocale!;
+    }
+    return normalized;
+  }
 
   Future<SpeechResult> _listenSingle({
     required String localeId,
@@ -115,9 +215,32 @@ class SpeechToTextService implements SpeechService {
       return const SpeechResult(errorCode: 'not_available');
     }
     await _finish(const SpeechResult(errorCode: 'cancelled'));
+    try {
+      if (_speech.isListening) {
+        await _speech.cancel();
+      }
+    } catch (_) {}
+
     final turn = Completer<SpeechResult>();
     _turn = turn;
     _lastWords = '';
+    _turnOnDevice = onDevice;
+    _cancelTimers();
+    _safetyTimer = Timer(safetyTimeout, () {
+      if (_lastWords.trim().isNotEmpty) {
+        _finish(SpeechResult(text: _lastWords, usedOnDevice: onDevice), turn);
+      } else {
+        _finish(
+          SpeechResult(
+            errorCode: 'error_speech_timeout',
+            usedOnDevice: onDevice,
+          ),
+          turn,
+        );
+      }
+    });
+
+    final effectiveLocale = _resolveLocale(localeId);
     try {
       await _speech.listen(
         onResult: (SpeechRecognitionResult result) {
@@ -125,11 +248,14 @@ class SpeechToTextService implements SpeechService {
           onPartial?.call(_lastWords);
           if (result.finalResult) {
             AppLogger.info('Speech final: words=${_lastWords.length}');
-            _finish(SpeechResult(text: _lastWords));
+            _finish(
+              SpeechResult(text: _lastWords, usedOnDevice: onDevice),
+              turn,
+            );
           }
         },
         listenOptions: SpeechListenOptions(
-          localeId: localeId,
+          localeId: effectiveLocale,
           onDevice: onDevice,
           partialResults: true,
           cancelOnError: false,
@@ -140,7 +266,10 @@ class SpeechToTextService implements SpeechService {
       );
     } catch (e, stack) {
       AppLogger.error('Speech listen failed', e, stack);
-      await _finish(const SpeechResult(errorCode: 'listen_failed'));
+      await _finish(
+        SpeechResult(errorCode: 'listen_failed', usedOnDevice: onDevice),
+        turn,
+      );
     }
     return turn.future;
   }
@@ -152,58 +281,143 @@ class SpeechToTextService implements SpeechService {
     } catch (_) {}
   }
 
-  @override
-  Future<bool> hasFilipinoLocale() async {
-    if (!await init()) return false;
+  Future<Map<String, Object?>?> _queryNativeSpeechSupport() async {
+    if (_nativeSupportCheck != null) {
+      return _nativeSupportCheck();
+    }
+    if (!_isAndroid) return null;
     try {
-      final locales = await _speech.locales();
-      return locales.any((l) {
-        final id = l.localeId.toLowerCase();
-        return id.startsWith('fil') || id.startsWith('tl');
-      });
-    } catch (_) {
-      return false;
+      final raw = await _system.invokeMethod<Map<Object?, Object?>>(
+        'checkSpeechSupport',
+      );
+      if (raw == null) return null;
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    } catch (e) {
+      AppLogger.warn('Native speech support check failed: $e');
+      return null;
     }
   }
 
+  static List<String> _stringList(Object? value) {
+    if (value is! List) return const [];
+    return value.whereType<String>().toList();
+  }
+
+  @override
+  Future<FilipinoSpeechSupport> checkFilipinoSupport() async {
+    final native = await _queryNativeSpeechSupport();
+    if (native != null && native['checkedSupport'] == true) {
+      final online = _stringList(native['onlineLanguages']);
+      final installed = _stringList(native['installedOnDeviceLanguages']);
+      final supportedOnDevice = _stringList(
+        native['supportedOnDeviceLanguages'],
+      );
+      final allTags = [...installed, ...online, ...supportedOnDevice];
+      final preferred = _pickPreferredFilipinoLocale(allTags);
+      final hasInstalled = installed.any(isFilipinoLocaleId);
+      final hasAny = preferred != null;
+      if (preferred != null) {
+        _preferredFilipinoLocale = preferred;
+      }
+      AppLogger.info(
+        'Speech support (native): filipino=$hasAny offline=$hasInstalled '
+        'preferred=$preferred online=${online.length} '
+        'installed=${installed.length} onDevice=${supportedOnDevice.length}',
+      );
+      return FilipinoSpeechSupport(
+        supported: hasAny,
+        offlineInstalled: hasInstalled,
+        preferredLocale: preferred,
+      );
+    }
+
+    if (!await init()) {
+      return const FilipinoSpeechSupport(supported: false);
+    }
+    try {
+      final locales = await _speech.locales().timeout(localesTimeout);
+      final preferred = _pickPreferredFilipinoLocale(
+        locales.map((l) => l.localeId),
+      );
+      if (preferred != null) {
+        _preferredFilipinoLocale = preferred;
+      }
+      AppLogger.info(
+        'Speech support (locales): filipino=${preferred != null} '
+        'preferred=$preferred count=${locales.length}',
+      );
+      return FilipinoSpeechSupport(
+        supported: preferred != null,
+        preferredLocale: preferred,
+      );
+    } catch (e) {
+      AppLogger.warn('Speech locales lookup failed: $e');
+      return const FilipinoSpeechSupport(supported: false);
+    }
+  }
+
+  @override
+  Future<bool> hasFilipinoLocale() async =>
+      (await checkFilipinoSupport()).supported;
+
   void _onError(SpeechRecognitionError error) {
     AppLogger.info(
-      'Speech error: ${error.errorMsg} permanent=${error.permanent}',
+      'Speech error: ${error.errorMsg} permanent=${error.permanent} '
+      'words=${_lastWords.length} onDevice=$_turnOnDevice',
     );
-    final isTransientNoMatch =
-        !error.permanent &&
+    if (_lastWords.trim().isNotEmpty &&
         (error.errorMsg == 'error_no_match' ||
-            error.errorMsg == 'error_speech_timeout');
-    if (isTransientNoMatch) {
-      // Allow partial/final results or doneStatus/finalWait to resolve cleanly.
+            error.errorMsg == 'error_speech_timeout')) {
+      _finish(SpeechResult(text: _lastWords, usedOnDevice: _turnOnDevice));
       return;
     }
-    _finish(SpeechResult(text: _lastWords, errorCode: error.errorMsg));
+    _finish(
+      SpeechResult(
+        text: _lastWords,
+        errorCode: error.errorMsg,
+        usedOnDevice: _turnOnDevice,
+      ),
+    );
   }
 
   void _onStatus(String status) {
     AppLogger.info('Speech status: $status words=${_lastWords.length}');
     if (status == SpeechToText.doneStatus) {
-      // Sent only after the final words (or none) have arrived.
-      _finishWithLastWords(_turn);
+      if (_lastWords.trim().isNotEmpty) {
+        _finish(SpeechResult(text: _lastWords, usedOnDevice: _turnOnDevice));
+      } else {
+        // Android's SpeechToTextPlugin emits `doneNoResult` (`doneStatus`)
+        // synchronously inside `stopListening()` before `onResults` or
+        // `onError` arrives. Wait briefly so real results or errors win.
+        _scheduleFinalWait(_turn);
+      }
     } else if (status == SpeechToText.notListeningStatus) {
-      // The mic stopped but an online recognizer may still be sending the
-      // words; ending here dropped real speech as "Pakiulit po?".
-      // shortcut: fallback in case the plugin never sends done; drop it if
-      // done proves reliable on the pilot phones.
-      final turn = _turn;
-      Future<void>.delayed(finalWait, () => _finishWithLastWords(turn));
+      _scheduleFinalWait(_turn);
     }
+  }
+
+  void _scheduleFinalWait(Completer<SpeechResult>? turn) {
+    if (turn == null || turn.isCompleted) return;
+    if (_finalWaitTimer != null) return;
+    _finalWaitTimer = Timer(finalWait, () => _finishWithLastWords(turn));
   }
 
   /// Ends [turn] with what was heard (the last partial if no final came).
   void _finishWithLastWords(Completer<SpeechResult>? turn) => _finish(
     SpeechResult(
       text: _lastWords,
-      errorCode: _lastWords.isEmpty ? 'error_no_match' : null,
+      errorCode: _lastWords.trim().isEmpty ? 'error_no_match' : null,
+      usedOnDevice: _turnOnDevice,
     ),
     turn,
   );
+
+  void _cancelTimers() {
+    _finalWaitTimer?.cancel();
+    _finalWaitTimer = null;
+    _safetyTimer?.cancel();
+    _safetyTimer = null;
+  }
 
   /// Completes [turn] (default: the current one) unless it already ended.
   Future<void> _finish(
@@ -211,6 +425,9 @@ class SpeechToTextService implements SpeechService {
     Completer<SpeechResult>? turn,
   ]) async {
     final t = turn ?? _turn;
-    if (t != null && !t.isCompleted) t.complete(result);
+    if (t != null && !t.isCompleted) {
+      if (identical(t, _turn)) _cancelTimers();
+      t.complete(result);
+    }
   }
 }

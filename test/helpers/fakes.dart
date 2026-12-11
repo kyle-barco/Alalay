@@ -191,6 +191,8 @@ class FakeSpeech implements SpeechService {
   final List<SpeechResult> queue = [];
   bool available = true;
   bool filipinoLocale = true;
+  bool? offlineInstalled;
+  String? preferredLocale;
   final List<({String localeId, bool onDevice})> calls = [];
 
   @override
@@ -212,6 +214,14 @@ class FakeSpeech implements SpeechService {
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Future<FilipinoSpeechSupport> checkFilipinoSupport() async =>
+      FilipinoSpeechSupport(
+        supported: filipinoLocale,
+        offlineInstalled: offlineInstalled,
+        preferredLocale: preferredLocale,
+      );
 
   @override
   Future<bool> hasFilipinoLocale() async => filipinoLocale;
