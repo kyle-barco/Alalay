@@ -47,11 +47,18 @@ class SettingsController extends ChangeNotifier {
 
   /// Saves any change made with [AppSettings.copyWith].
   Future<void> update(AppSettings Function(AppSettings current) change) async {
+    final prev = _settings;
     final next = change(_settings);
-    await _repository.save(next);
     _settings = next;
-    await _apply();
     _notify();
+    try {
+      await _repository.save(next);
+    } catch (_) {
+      _settings = prev;
+      _notify();
+      rethrow;
+    }
+    await _apply();
   }
 
   Future<void> setTextSize(double value) => update(

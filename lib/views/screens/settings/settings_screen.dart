@@ -15,7 +15,6 @@ import '../../widgets/list_row.dart';
 import '../../widgets/offline_model_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
-import '../../widgets/pill_segments.dart';
 import '../../widgets/time_picker_sheet.dart';
 import '../../widgets/alalay_icons.dart';
 import 'settings_sections.dart';
@@ -34,6 +33,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   final TextEditingController _phone = TextEditingController();
   late final ProfileController _profile = context.read<ProfileController>();
   String? _shownPhone;
+  bool _openTextSize = false;
+  bool _openVoice = false;
+  bool _openTheme = false;
 
   @override
   void initState() {
@@ -117,10 +119,29 @@ class _SettingsScreenState extends State<SettingsScreen>
                 AlalayTheme.gutter,
               ),
               children: [
-                const TextSizePicker(),
-                const VoiceSpeedPicker(),
-                const ThemePicker(),
-                const VoiceTonePicker(),
+                _AccordionSection(
+                  title: 'Laki ng Letra',
+                  expanded: _openTextSize,
+                  onToggle: () =>
+                      setState(() => _openTextSize = !_openTextSize),
+                  child: const TextSizePicker(),
+                ),
+                const SizedBox(height: AlalayTheme.space8),
+                _AccordionSection(
+                  title: 'Boses ni Lai',
+                  expanded: _openVoice,
+                  onToggle: () => setState(() => _openVoice = !_openVoice),
+                  child: const Column(
+                    children: [VoiceSpeedPicker(), VoiceTonePicker()],
+                  ),
+                ),
+                const SizedBox(height: AlalayTheme.space8),
+                _AccordionSection(
+                  title: 'Itsura ng App',
+                  expanded: _openTheme,
+                  onToggle: () => setState(() => _openTheme = !_openTheme),
+                  child: const ThemePicker(),
+                ),
                 const SizedBox(height: AlalayTheme.space8),
                 _SwitchRow(
                   title: StringsFil.settingsVibration,
@@ -255,6 +276,73 @@ class _SwitchRow extends StatelessWidget {
         ),
         value: value,
         onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _AccordionSection extends StatelessWidget {
+  const _AccordionSection({
+    required this.title,
+    required this.expanded,
+    required this.onToggle,
+    required this.child,
+  });
+
+  final String title;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
+      child: Column(
+        children: [
+          InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(AlalayTheme.radiusCard),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AlalayTheme.space16,
+                vertical: AlalayTheme.space12,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: Text(title, style: text.titleMedium)),
+                  AnimatedRotation(
+                    turns: expanded ? 0.25 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    child: const AlalayIcon(
+                      AlalayGlyph.chevronRight,
+                      size: AlalayTheme.chevronSm,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AlalayTheme.space12,
+                      0,
+                      AlalayTheme.space12,
+                      AlalayTheme.space12,
+                    ),
+                    child: child,
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }
