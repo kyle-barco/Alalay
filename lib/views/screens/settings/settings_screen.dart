@@ -15,6 +15,8 @@ import '../../widgets/list_row.dart';
 import '../../widgets/offline_model_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/pill_segments.dart';
+import '../../widgets/time_picker_sheet.dart';
 import '../../widgets/alalay_icons.dart';
 import 'settings_sections.dart';
 
@@ -59,10 +61,9 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _pickPracticeTime(ProfileController c) async {
     final s = c.settings;
-    final picked = await showTimePicker(
+    final picked = await showAlalayTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: s.practiceHour, minute: s.practiceMinute),
-      initialEntryMode: TimePickerEntryMode.input,
     );
     if (picked != null) await c.setPracticeTime(picked.hour, picked.minute);
   }

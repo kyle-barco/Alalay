@@ -1,3 +1,4 @@
+import 'package:alalay/config/theme.dart';
 import 'package:alalay/controllers/setup_task_controller.dart';
 import 'package:alalay/models/app_settings.dart';
 import 'package:alalay/repositories/medicine_repository.dart';
@@ -209,4 +210,77 @@ void main() {
     // PaalalaController.sync() scheduled its alarm.
     expect(devices.notifications.pending, isNotEmpty);
   });
+
+  testWidgets(
+    'custom medicine time picker opens safely with keyboard and 2.2x text scale',
+    (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(
+          setupDone: true,
+          textSize: AppSettings.maxTextSize,
+        ),
+      );
+      await openTask(tester, SetupTask.medicines);
+
+      await tester.ensureVisible(find.text(StringsFil.yesTakeMeds));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(StringsFil.yesTakeMeds));
+      await tester.pumpAndSettle();
+
+      final addTime = find.text(StringsFil.addTime);
+      await tester.ensureVisible(addTime);
+      await tester.pumpAndSettle();
+      await tester.tap(addTime);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Simulate the Android soft keyboard shrinking the viewport height to
+      // ~214 dp remaining (300 logical dp keyboard at dpr=3.0 -> 900 px).
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 300 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // Scroll hour to 9 (+1 from 8), minute to 05 (+5 from 00), and switch to PM.
+      final hourWheel = find.byKey(const Key('time_picker_hour_wheel'));
+      await tester.ensureVisible(hourWheel);
+      await tester.pumpAndSettle();
+      await tester.drag(
+        hourWheel,
+        const Offset(0, -AlalayTheme.timePickerItemExtent),
+      );
+      await tester.pumpAndSettle();
+
+      final minuteWheel = find.byKey(const Key('time_picker_minute_wheel'));
+      await tester.drag(
+        minuteWheel,
+        const Offset(0, -AlalayTheme.timePickerItemExtent * 5),
+      );
+      await tester.pumpAndSettle();
+
+      final periodWheel = find.byKey(const Key('time_picker_period_wheel'));
+      await tester.drag(
+        periodWheel,
+        const Offset(0, -AlalayTheme.timePickerItemExtent),
+      );
+      await tester.pumpAndSettle();
+
+      final saveDialog = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text(StringsFil.saveLabel),
+      );
+      await tester.ensureVisible(saveDialog);
+      await tester.pumpAndSettle();
+      await tester.tap(saveDialog);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      // The custom time chip ("9:05 ng gabi") is now added to the form.
+      expect(find.text('9:05 ng gabi'), findsOneWidget);
+    },
+  );
 }
