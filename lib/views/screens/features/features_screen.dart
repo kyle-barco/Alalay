@@ -8,6 +8,7 @@ import '../../../routes/app_routes.dart';
 import '../../../utils/strings_fil.dart';
 import '../../widgets/feature_row.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
 
 /// "Mga Gamit": Basahin, Paalala and Sanayin, each one tap away.
@@ -25,19 +26,37 @@ class FeaturesScreen extends StatelessWidget {
     final home = context.watch<HomeController>();
     final s = context.watch<SettingsController>().settings;
     final practiceAt = home.nextPracticeAt(s.practiceHour, s.practiceMinute);
+    final remindersLeft = StringsFil.remindersLeft(home.remindersLeftToday);
+    final nextPractice = StringsFil.upcomingLabel(practiceAt, home.now);
+    List<String> readLines() => [
+      StringsFil.featuresTitle,
+      StringsFil.featuresSubtitle,
+      StringsFil.basahinTitle,
+      StringsFil.basahinHint,
+      StringsFil.basahinLine,
+      StringsFil.paalalaTitle,
+      StringsFil.paalalaHint,
+      remindersLeft,
+      StringsFil.sanayinTitle,
+      StringsFil.sanayinHint,
+      nextPractice,
+      StringsFil.pakingganTitle,
+      StringsFil.pakingganSubtitle,
+      StringsFil.featuresFooter,
+    ];
     const gap = SizedBox(height: AlalayTheme.space12);
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(
+          PageHeader(
             title: '',
-            rowLeading: HeaderIdentity(
+            rowLeading: const HeaderIdentity(
               label: StringsFil.featuresTitle,
               glyph: AlalayGlyph.grid,
             ),
             subtitle: StringsFil.featuresSubtitle,
             showBack: false,
-            trailing: HeaderDisc(icon: AlalayGlyph.volume),
+            trailing: ScreenReaderButton(lines: readLines),
           ),
           Expanded(
             child: ListView(
@@ -75,7 +94,7 @@ class FeaturesScreen extends StatelessWidget {
                   onPressed: () => open(AppRoutes.pakinggan),
                 ),
                 const SizedBox(height: AlalayTheme.space16),
-                Text(
+                ReadableText(
                   StringsFil.featuresFooter,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: AlalayTheme.listSub,

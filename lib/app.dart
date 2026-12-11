@@ -11,6 +11,7 @@ import 'controllers/library_controller.dart';
 import 'controllers/paalala_controller.dart';
 import 'controllers/pakinggan_controller.dart';
 import 'controllers/profile_controller.dart';
+import 'controllers/screen_reader_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/sanayin_controller.dart';
 import 'controllers/setup_controller.dart';
@@ -206,6 +207,12 @@ class AlalayApp extends StatelessWidget {
         Provider<AiService>(create: (c) => ai ?? _gemini(c)),
         ChangeNotifierProvider<ShellController>(
           create: (c) => ShellController(clock: c.read<Clock>()),
+        ),
+        ChangeNotifierProvider<ScreenReaderController>(
+          create: (c) => ScreenReaderController(
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+          ),
         ),
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(

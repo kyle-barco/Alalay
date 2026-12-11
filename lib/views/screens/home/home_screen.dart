@@ -85,11 +85,47 @@ class HomeScreen extends StatelessWidget {
     final next = c.nextReminder;
     final due = c.practiceDueCount;
     final canPractice = !c.practiceDoneToday && due > 0;
+    final greeting = c.greetingFor(seniorName);
+    List<String> readLines() {
+      final lines = <String>[
+        greeting,
+        StringsFil.homeHeadline,
+        StringsFil.anoIto,
+        StringsFil.anoItoHint,
+        StringsFil.magsalita,
+        StringsFil.kausapinHint,
+      ];
+      if (task != null) {
+        final (_, headline, sub) = _taskText(task);
+        lines.addAll([
+          StringsFil.setupTasksLabel(tasks.doneCount + 1, tasks.total),
+          headline,
+          sub,
+          StringsFil.simulan,
+          StringsFil.mamayaNa,
+        ]);
+      }
+      lines.addAll([
+        StringsFil.nextReminder,
+        next == null ? StringsFil.noReminder : next.title,
+        if (next != null) StringsFil.upcomingLabel(next.dueAt, c.now),
+        StringsFil.todayPractice,
+        c.practiceDoneToday
+            ? StringsFil.practiceDone
+            : due == 0
+            ? StringsFil.practiceNotYet
+            : StringsFil.practiceQuestions(due),
+        if (canPractice) StringsFil.practiceMinutes(c.practiceMinutes),
+        if (canPractice) StringsFil.simulan,
+      ]);
+      return lines;
+    }
+
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.only(bottom: AlalayTheme.laiRaise),
         children: [
-          HomeHeader(greeting: c.greetingFor(seniorName)),
+          HomeHeader(greeting: greeting, readLines: readLines),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AlalayTheme.gutterWide,

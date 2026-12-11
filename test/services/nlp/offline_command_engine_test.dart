@@ -254,8 +254,14 @@ void main() {
 
   group('Word order, unseen synonyms, and STT phonetic misrecognitions', () {
     test('handles reordered words and polite fillers', () {
-      expectIntent('Ang sulat po, pakilakihan sana.', AppCommandIntent.increaseTextSize);
-      expectIntent('Sa paalala tayo pumunta po.', AppCommandIntent.navigatePaalala);
+      expectIntent(
+        'Ang sulat po, pakilakihan sana.',
+        AppCommandIntent.increaseTextSize,
+      );
+      expectIntent(
+        'Sa paalala tayo pumunta po.',
+        AppCommandIntent.navigatePaalala,
+      );
       expectIntent('Screen natin padilimin mo.', AppCommandIntent.setDarkMode);
     });
 
@@ -265,7 +271,10 @@ void main() {
       expectIntent('Padilimen ang iskrin.', AppCommandIntent.setDarkMode);
       expectIntent('Pakilakihan ang teks.', AppCommandIntent.increaseTextSize);
       expectIntent('Buksan ang setings.', AppCommandIntent.navigateSettings);
-      expectIntent('Bagalan mo ang pagsalita.', AppCommandIntent.decreaseTtsSpeed);
+      expectIntent(
+        'Bagalan mo ang pagsalita.',
+        AppCommandIntent.decreaseTtsSpeed,
+      );
     });
   });
 

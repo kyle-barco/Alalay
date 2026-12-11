@@ -728,6 +728,10 @@ abstract final class StringsFil {
   static const String sanayinHintTitle = 'Gabay (Kategorya)';
   static const String sanayinRevealAnswer = 'Ipakita ang sagot';
 
+  // Header screen-reader speaker button.
+  static const String readScreen = 'Basahin ang screen';
+  static const String stopReadingScreen = 'Itigil ang pagbasa';
+  
   // Basahin: important information recognition (dates, phones, amounts, locations).
   static const String infoDatesTitle = 'Mga Petsa';
   static const String infoPhonesTitle = 'Mga Numero ng Telepono';

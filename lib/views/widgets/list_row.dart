@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Flat list row from the design refs (Library, Profile, Kasaysayan, Paalala):
 /// a soft icon disc, title, subtitle, an optional trailing widget (a
@@ -60,9 +61,9 @@ class ListRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: text.titleSmall),
+                ReadableText(title, style: text.titleSmall),
                 if (subtitle != null)
-                  Text(
+                  ReadableText(
                     subtitle!,
                     style: text.bodyMedium?.copyWith(
                       color: context.colors.inkMuted,
@@ -120,7 +121,7 @@ class TagPill extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(AlalayTheme.radiusPill),
       ),
-      child: Text(
+      child: ReadableText(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg),
       ),
