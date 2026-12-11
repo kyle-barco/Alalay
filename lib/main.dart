@@ -18,7 +18,7 @@ import 'utils/logger.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  try {
+  try { 
     final database = await AppDatabase.openEncrypted();
     final settings = await SettingsRepository(database).load();
     final notifications = FlutterNotificationService();

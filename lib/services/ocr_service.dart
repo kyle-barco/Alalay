@@ -6,6 +6,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import '../models/scanned_document.dart';
 import '../utils/logger.dart';
 import 'camera_guidance.dart';
+import 'nlp/document_rules.dart';
 
 /// On-device text recognition with ML Kit (Latin script: Filipino and
 /// English). No image ever leaves the phone.
@@ -56,24 +57,39 @@ class OcrService {
     );
   }
 
-  /// Lines in reading order (ScannedDocument sorts them top to bottom).
+  /// Lines in reading order (ScannedDocument sorts them top to bottom,
+  /// grouped by OCR block) with normalized metadata.
   static ScannedDocument toDocument(
     mlkit.RecognizedText result,
     DateTime capturedAt,
   ) {
-    return ScannedDocument(
+    final raw = ScannedDocument(
       capturedAt: capturedAt,
+      rawText: result.text,
       lines: [
-        for (final block in result.blocks)
-          for (final line in block.lines)
+        for (var b = 0; b < result.blocks.length; b++)
+          for (final line in result.blocks[b].lines)
             TextLine(
               text: line.text,
               top: line.boundingBox.top,
               left: line.boundingBox.left,
+              width: line.boundingBox.width,
               height: line.boundingBox.height,
+              blockIndex: b,
+              words: [
+                for (final el in line.elements)
+                  TextWord(
+                    text: el.text,
+                    left: el.boundingBox.left,
+                    top: el.boundingBox.top,
+                    width: el.boundingBox.width,
+                    height: el.boundingBox.height,
+                  ),
+              ],
             ),
       ],
     );
+    return const DocumentRules().normalize(raw, now: capturedAt);
   }
 
   static Future<void> deleteQuietly(String path) async {

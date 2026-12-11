@@ -170,4 +170,36 @@ void main() {
     expect(parse('Kumusta ka').intent, IntentType.unknown);
     expect(parse('').intent, IntentType.unknown);
   });
+
+  group('natural Filipino/English/Taglish reminders', () {
+    test('detects natural personal-intention reminders with schedule', () {
+      final fil = parse('Iinom ako ng gamot mamayang alas tres');
+      expect(fil.intent, IntentType.setReminder);
+      expect(fil.dateTime?.hour, 15);
+
+      final pakitandaan = parse(
+        'Pakitandaan, iinom ako ng gamot mamayang 2:15 PM',
+      );
+      expect(pakitandaan.intent, IntentType.setReminder);
+      expect(pakitandaan.dateTime?.hour, 14);
+      expect(pakitandaan.dateTime?.minute, 15);
+      expect(pakitandaan.content, isNotEmpty);
+
+      final taglish = parse('Tawagan ko si Ana mamayang 5 PM');
+      expect(taglish.intent, IntentType.setReminder);
+      expect(taglish.dateTime?.hour, 17);
+
+      final eng = parse('I need to take my medicine at 8 PM tonight');
+      expect(eng.intent, IntentType.setReminder);
+      expect(eng.dateTime?.hour, 20);
+    });
+
+    test(
+      'does not treat casual future mention without intention as reminder',
+      () {
+        final casual = parse('Uulan daw bukas');
+        expect(casual.intent, isNot(IntentType.setReminder));
+      },
+    );
+  });
 }

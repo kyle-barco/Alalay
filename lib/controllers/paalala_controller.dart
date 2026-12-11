@@ -10,6 +10,7 @@ import '../repositories/medicine_repository.dart';
 import '../repositories/reminder_repository.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
+import '../services/nlp/reminder_pattern_detector.dart';
 import '../services/notification_service.dart';
 import '../services/speech_service.dart';
 import '../services/tts_service.dart';
@@ -80,12 +81,69 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
   bool get captionInline => _current != null;
 
   PaalalaTab _tab = PaalalaTab.today;
+  ReminderPattern? _activePattern;
+  final Set<String> _dismissedPatterns = <String>{};
   List<ReminderEntry> _todayEntries = const [];
   List<Medicine> _medicineList = const [];
   List<ReminderEntry> _dateEntries = const [];
   List<ReminderEntry> _historyEntries = const [];
 
   PaalalaTab get tab => _tab;
+  ReminderPattern? get activePattern => _activePattern;
+
+  void dismissPattern() {
+    final p = _activePattern;
+    if (p == null) return;
+    _dismissedPatterns.add(p.occurrenceKey);
+    _activePattern = null;
+    safeNotify();
+  }
+
+  /// "Oo, idagdag": creates today's missing reminder and schedules it.
+  Future<void> acceptActivePattern() async {
+    final p = _activePattern;
+    if (p == null) return;
+    final now = _clock.now();
+    var dueAt = DateTime(now.year, now.month, now.day, p.hour, p.minute);
+    if (!dueAt.isAfter(now)) {
+      dueAt = now.add(const Duration(minutes: 1));
+    }
+    try {
+      final reminder = Reminder(type: p.type, title: p.title, dueAt: dueAt)
+        ..validate();
+      await _reminders.insert(reminder);
+      await _recordHandledPattern(p.occurrenceKey);
+      _activePattern = null;
+      await sync();
+      await loadList();
+      final time = ReplyTemplates.clockPhrase(dueAt);
+      await say(
+        'Sige po! Naidagdag ko na sa Paalala ang inyong ${p.title} ngayong $time.',
+        pattern: FeedbackPattern.success,
+      );
+    } catch (e, s) {
+      AppLogger.error('Accept pattern failed', e, s);
+      await say(ReplyTemplates.laiError, pattern: FeedbackPattern.error);
+    }
+    safeNotify();
+  }
+
+  /// "Hindi, salamat": declines only this occurrence without disabling future days.
+  Future<void> declineActivePattern() async {
+    final p = _activePattern;
+    if (p == null) return;
+    await _recordHandledPattern(p.occurrenceKey);
+    _activePattern = null;
+    safeNotify();
+    await say('Sige po, hindi ko na po ito idaragdag.');
+  }
+
+  Future<void> _loadHandledPatterns() async {}
+
+  Future<void> _recordHandledPattern(String occurrenceKey) async {
+    _dismissedPatterns.add(occurrenceKey);
+  }
+
   List<ReminderEntry> get todayEntries => _todayEntries;
   List<Medicine> get medicineList => _medicineList;
   List<ReminderEntry> get dateEntries => _dateEntries;
@@ -103,7 +161,11 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
       final n = _clock.now();
       _todayEntries = await _entries(await _reminders.forDay(n), n);
       _medicineList = await _medicines.listActive(acceptedOnly: true);
-      _dateEntries = await _entries(await _reminders.upcomingDates(n), n);
+      final upcoming = await _reminders.upcomingDates(n);
+      _dateEntries = await _entries(
+        upcoming.where((r) => r.type != ReminderType.medicine).toList(),
+        n,
+      );
     } catch (e, s) {
       AppLogger.error('Paalala list failed', e, s);
     }
@@ -114,7 +176,17 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> loadHistory() async {
     try {
       final n = _clock.now();
-      _historyEntries = await _entries(await _reminders.history(), n);
+      await _loadHandledPatterns();
+      final hist = await _reminders.history();
+      final today = await _reminders.forDay(n);
+      _historyEntries = await _entries(hist, n);
+      final patterns = const ReminderPatternDetector().detect(
+        hist,
+        existingToday: today,
+        now: n,
+        dismissedKeys: _dismissedPatterns,
+      );
+      _activePattern = patterns.isNotEmpty ? patterns.first : null;
     } catch (e, s) {
       AppLogger.error('Paalala history failed', e, s);
     }
@@ -178,6 +250,35 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     final wanted = <int>{};
     for (final r in await _reminders.listPending()) {
       wanted.addAll(await _schedule(r, now, exact: exact));
+    }
+    // Schedule a lead-time check-in notification (30 min before usual time)
+    // when a recurring pattern has a missing occurrence today.
+    final hist = await _reminders.history();
+    final today = await _reminders.forDay(now);
+    final patterns = const ReminderPatternDetector().detect(
+      hist,
+      existingToday: today,
+      now: now,
+      dismissedKeys: _dismissedPatterns,
+    );
+    _activePattern = patterns.isNotEmpty ? patterns.first : null;
+    if (_activePattern != null) {
+      final p = _activePattern!;
+      final usual = DateTime(now.year, now.month, now.day, p.hour, p.minute);
+      final leadTime = usual.subtract(const Duration(minutes: 30));
+      if (leadTime.isAfter(now)) {
+        final id = 900000 + (p.occurrenceKey.hashCode & 0xFFFF);
+        wanted.add(id);
+        await _notifications.schedule(
+          id: id,
+          reminderId: id,
+          type: p.type,
+          at: leadTime,
+          title: 'Paalala po',
+          body: p.question,
+          exact: exact,
+        );
+      }
     }
     // Alarms whose reminder was deleted or answered must not fire.
     final stale = (await _notifications.pendingIds()).where(

@@ -110,7 +110,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(StringsFil.settingsHeading), findsOneWidget);
 
-    // The text-size picker is the first segment row: tap the "large" step.
+    // Expand the "Laki ng Letra" accordion, then tap the "large" step.
+    await tester.tap(find.text('Laki ng Letra'));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.bySemanticsLabel(StringsFil.textPresetNames[2]).first,
     );
