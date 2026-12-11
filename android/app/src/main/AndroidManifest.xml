@@ -77,6 +77,9 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <intent>
+            <action android:name="android.speech.action.GET_LANGUAGE_DETAILS" />
+        </intent>
         <!-- Text-to-speech engines (flutter_tts) -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

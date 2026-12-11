@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Full-width launcher row: icon disc, title, hint, a small status line and a
 /// chevron. Yellow when [primary], beige otherwise (Features-Light.png).
@@ -71,13 +72,15 @@ class FeatureRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      ReadableText(
                         label,
+                        onAccentSurface: primary,
                         style: text.headlineSmall?.copyWith(color: ink),
                       ),
                       const SizedBox(height: AlalayTheme.space4),
-                      Text(
+                      ReadableText(
                         hint,
+                        onAccentSurface: primary,
                         style: text.bodyMedium?.copyWith(
                           color: ink,
                           height: 1.35,
@@ -88,8 +91,9 @@ class FeatureRow extends StatelessWidget {
                           padding: const EdgeInsets.only(
                             top: AlalayTheme.space8,
                           ),
-                          child: Text(
+                          child: ReadableText(
                             extra!,
+                            onAccentSurface: primary,
                             style: text.bodySmall?.copyWith(
                               color: ink,
                               fontSize: AlalayTheme.featureExtra,

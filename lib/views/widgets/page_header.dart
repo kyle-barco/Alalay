@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
+import '../../controllers/screen_reader_controller.dart';
+import '../../utils/strings_fil.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Charcoal header with a curved edge: round back button, small title,
 /// optional large heading and subtitle (PageHeader in the design refs).
@@ -237,7 +241,7 @@ class PageHeader extends StatelessWidget {
                       textInset,
                       0,
                     ),
-                    child: Text(
+                    child: ReadableText(
                       subtitle!,
                       style: text.bodyMedium?.copyWith(color: c.onDarkMuted),
                     ),
@@ -364,6 +368,29 @@ class HeaderDisc extends StatelessWidget {
   }
 }
 
+/// Top-right header speaker button: reads the current screen aloud from top
+/// to bottom, card by card and line by line. Fills yellow while reading and
+/// stops immediately when tapped again.
+class ScreenReaderButton extends StatelessWidget {
+  const ScreenReaderButton({super.key, required this.lines});
+
+  /// Returns the screen's currently visible readable lines in display order.
+  final List<String> Function() lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final reading = context.select<ScreenReaderController, bool>(
+      (r) => r.isReading,
+    );
+    return HeaderDisc(
+      icon: AlalayGlyph.volume,
+      filled: reading,
+      label: reading ? StringsFil.stopReadingScreen : StringsFil.readScreen,
+      onTap: () => context.read<ScreenReaderController>().toggle(lines()),
+    );
+  }
+}
+
 /// Yellow icon disc and a heading, for the left of a tab root's top row
 /// (Library, Mga Gamit, Profile). The disc and icon grow with the text size.
 class HeaderIdentity extends StatelessWidget {
@@ -420,7 +447,7 @@ class HeaderIdentity extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: ReadableText(
                 label,
                 maxLines: 1,
                 style: text.headlineMedium?.copyWith(

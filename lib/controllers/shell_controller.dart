@@ -15,6 +15,7 @@ class ShellController extends ChangeNotifier {
 
   final Clock _clock;
   AppTab _tab = AppTab.home;
+  AppTab? _previousTab;
 
   /// True for a moment after a tab switch: the navbar shows that the Lai
   /// button can be pulled up. At most once per [AppConfig.laiHintCooldown].
@@ -24,13 +25,23 @@ class ShellController extends ChangeNotifier {
   Timer? _hintTimer;
 
   AppTab get tab => _tab;
+  AppTab? get previousTab => _previousTab;
   int get index => _tab.index;
 
   void select(AppTab tab) {
     if (tab == _tab) return;
+    _previousTab = _tab;
     _tab = tab;
     if (tab != AppTab.lai) _maybeHint();
     notifyListeners();
+  }
+
+  /// Switches back to the previously active tab, if one exists.
+  bool goBackToPreviousTab() {
+    final prev = _previousTab;
+    if (prev == null || prev == _tab) return false;
+    select(prev);
+    return true;
   }
 
   void _maybeHint() {

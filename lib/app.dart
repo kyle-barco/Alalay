@@ -11,6 +11,7 @@ import 'controllers/library_controller.dart';
 import 'controllers/paalala_controller.dart';
 import 'controllers/pakinggan_controller.dart';
 import 'controllers/profile_controller.dart';
+import 'controllers/screen_reader_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/sanayin_controller.dart';
 import 'controllers/setup_controller.dart';
@@ -39,6 +40,7 @@ import 'services/database/app_database.dart';
 import 'services/feedback_service.dart';
 import 'services/nlp/date_parser.dart';
 import 'services/nlp/document_rules.dart';
+import 'services/nlp/offline_command_engine.dart';
 import 'services/nlp/offline_intent_parser.dart';
 import 'services/nlp/safety_rules.dart';
 import 'services/nlp/synonyms.dart';
@@ -130,6 +132,9 @@ class AlalayApp extends StatelessWidget {
         Provider<OfflineIntentParser>(
           create: (c) => OfflineIntentParser(c.read<DateParser>()),
         ),
+        Provider<OfflineCommandEngine>(
+          create: (c) => OfflineCommandEngine(c.read<TextMatcher>()),
+        ),
         Provider<TtsService>(create: (_) => tts ?? FlutterTtsService()),
         Provider<SpeechService>(create: (_) => speech ?? SpeechToTextService()),
         Provider<FeedbackService>(create: (_) => feedback ?? FeedbackService()),
@@ -202,6 +207,12 @@ class AlalayApp extends StatelessWidget {
         Provider<AiService>(create: (c) => ai ?? _gemini(c)),
         ChangeNotifierProvider<ShellController>(
           create: (c) => ShellController(clock: c.read<Clock>()),
+        ),
+        ChangeNotifierProvider<ScreenReaderController>(
+          create: (c) => ScreenReaderController(
+            tts: c.read<TtsService>(),
+            feedback: c.read<FeedbackService>(),
+          ),
         ),
         ChangeNotifierProvider<SetupController>(
           create: (c) => SetupController(
@@ -301,6 +312,7 @@ class AlalayApp extends StatelessWidget {
             calls: c.read<CallService>(),
             safety: c.read<SafetyRules>(),
             parser: c.read<OfflineIntentParser>(),
+            commandEngine: c.read<OfflineCommandEngine>(),
             clock: c.read<Clock>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),

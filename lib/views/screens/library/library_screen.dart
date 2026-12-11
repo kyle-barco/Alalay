@@ -14,6 +14,7 @@ import '../../widgets/list_row.dart';
 import '../../widgets/lock_gate.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pill_chip.dart';
+import '../../widgets/readable_text.dart';
 import '../../widgets/alalay_icons.dart';
 
 /// The Library: everything saved, newest first by day, with a search field
@@ -42,6 +43,38 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LibraryController>();
+    List<String> readLines() {
+      final lines = <String>[
+        StringsFil.libraryTitle,
+        StringsFil.librarySubtitle,
+      ];
+      final pending = c.pendingQuestion;
+      if (pending != null) lines.add(pending);
+      if (c.loaded && c.isEmpty) {
+        lines.add(ReplyTemplates.libraryEmpty);
+      }
+      if (c.nothingMatches) {
+        lines.add(StringsFil.noSearchMatch);
+      }
+      for (final section in c.sections) {
+        lines.add(section.label);
+        for (final m in section.memories) {
+          lines.addAll([
+            LibraryController.titleOf(m),
+            LibraryController.detailOf(m),
+            StringsFil.chipLabel(m.category),
+          ]);
+        }
+      }
+      if (c.visibleSchedules.isNotEmpty) {
+        lines.add(StringsFil.libraryMedicines);
+        for (final m in c.visibleSchedules) {
+          lines.addAll([m.name, _medicineSubtitle(m), StringsFil.chipGamot]);
+        }
+      }
+      return lines;
+    }
+
     return Scaffold(
       body: Column(
         children: [
@@ -69,7 +102,7 @@ class LibraryScreen extends StatelessWidget {
                           label: StringsFil.lockNow,
                           onTap: c.relock,
                         ),
-                      const HeaderDisc(icon: AlalayGlyph.volume),
+                      ScreenReaderButton(lines: readLines),
                     ],
                   ),
             footer: c.locked ? null : _SearchField(c: c),
@@ -264,7 +297,7 @@ class _Empty extends StatelessWidget {
       children: [
         const IconDisc(icon: AlalayGlyph.book, soft: true),
         const SizedBox(height: AlalayTheme.space16),
-        Text(
+        ReadableText(
           text,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
@@ -288,13 +321,28 @@ class _Heading extends StatelessWidget {
     ),
     child: Semantics(
       header: true,
-      child: Text(
+      child: ReadableText(
         label,
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: context.colors.inkMuted),
       ),
     ),
   );
+}
+
+String _medicineSubtitle(Medicine medicine) {
+  final times = medicine.times
+      .map(
+        (t) =>
+            ReplyTemplates.clockPhrase(DateTime(2000, 1, 1, t.hour, t.minute)),
+      )
+      .join(', ');
+  final end = medicine.endDate;
+  final until = end == null
+      ? StringsFil.maintenance
+      : '${medicine.durationDays} ${StringsFil.daysSuffix}, '
+            '${StringsFil.hanggang} ${ReplyTemplates.monthDay(end)}';
+  return '$times · $until';
 }
 
 class _MedicineRow extends StatelessWidget {
@@ -304,22 +352,10 @@ class _MedicineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final times = medicine.times
-        .map(
-          (t) => ReplyTemplates.clockPhrase(
-            DateTime(2000, 1, 1, t.hour, t.minute),
-          ),
-        )
-        .join(', ');
-    final end = medicine.endDate;
-    final until = end == null
-        ? StringsFil.maintenance
-        : '${medicine.durationDays} ${StringsFil.daysSuffix}, '
-              '${StringsFil.hanggang} ${ReplyTemplates.monthDay(end)}';
     return ListRow(
       icon: AlalayGlyph.medicine,
       title: medicine.name,
-      subtitle: '$times · $until',
+      subtitle: _medicineSubtitle(medicine),
       trailing: const TagPill(label: StringsFil.chipGamot),
     );
   }

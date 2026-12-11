@@ -215,7 +215,109 @@ void main() {
       speech.queue.add(const SpeechResult(text: 'magandang umaga'));
       await setup.testSpeech();
       expect(setup.voice.offlinePack, isTrue);
+      expect(setup.voice.filipinoRecognizer, isTrue);
       expect(setup.heard, 'magandang umaga');
+      expect(setup.testingSpeech, isFalse);
+    });
+
+    test('uses online recognition when offline pack is known absent and preserves offlinePack=false', () async {
+      permissions.states[AppPermission.microphone] = PermissionState.granted;
+      speech.filipinoLocale = true;
+      speech.offlineInstalled = false;
+      await setup.runVoiceCheck();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+
+      speech.queue.add(const SpeechResult(text: 'magandang umaga'));
+      await setup.testSpeech();
+      expect(speech.calls.single.onDevice, isFalse);
+      expect(speech.calls.single.localeId, 'fil-PH');
+      expect(setup.heard, 'magandang umaga');
+      expect(setup.voice.offlinePack, isFalse);
+      expect(tts.last, ReplyTemplates.speechTestHeard('magandang umaga'));
+    });
+
+    test(
+      'distinguishes silence timeout from no-match and recognizer errors',
+      () async {
+        permissions.states[AppPermission.microphone] = PermissionState.granted;
+        speech.offlineInstalled = false;
+
+        // Genuine silence timeout -> "Andyan pa po ba kayo?"
+        speech.queue.add(const SpeechResult(errorCode: 'error_speech_timeout'));
+        await setup.testSpeech();
+        expect(tts.last, ReplyTemplates.stillThere(AppLanguage.filipino));
+        expect(setup.testingSpeech, isFalse);
+
+        // Unrecognized speech -> speechNotHeard (NOT inactivity prompt)
+        speech.queue.add(const SpeechResult(errorCode: 'error_no_match'));
+        await setup.testSpeech();
+        expect(tts.last, ReplyTemplates.speechNotHeard);
+        expect(setup.testingSpeech, isFalse);
+
+        // Recognizer error -> speechNotHeard (NOT inactivity prompt)
+        speech.queue.add(const SpeechResult(errorCode: 'error_audio_error'));
+        await setup.testSpeech();
+        expect(tts.last, ReplyTemplates.speechNotHeard);
+        expect(setup.testingSpeech, isFalse);
+
+        // User can retry and succeed immediately afterward
+        speech.queue.add(const SpeechResult(text: 'kumusta po'));
+        await setup.testSpeech();
+        expect(setup.heard, 'kumusta po');
+        expect(tts.last, ReplyTemplates.speechTestHeard('kumusta po'));
+        expect(setup.testingSpeech, isFalse);
+      },
+    );
+
+    test('denied microphone permission does not start speech test', () async {
+      permissions.states[AppPermission.microphone] = PermissionState.denied;
+      permissions.deny.add(AppPermission.microphone);
+      await setup.testSpeech();
+      expect(speech.calls, isEmpty);
+      expect(setup.testingSpeech, isFalse);
+    });
+
+    test('offline fallback failure in airplane mode keeps filipinoRecognizer true and reports missing pack', () async {
+      permissions.states[AppPermission.microphone] = PermissionState.granted;
+      speech.filipinoLocale = true;
+      speech.offlineInstalled = false;
+      await setup.runVoiceCheck();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+
+      // Online listen falls back internally to on-device and reports missing pack
+      speech.queue.add(
+        const SpeechResult(
+          errorCode: 'error_language_unavailable',
+          usedOnDevice: true,
+        ),
+      );
+      await setup.testSpeech();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+      expect(tts.last, ReplyTemplates.speechPackMissing);
+    });
+
+    test('offline fallback failure in airplane mode keeps filipinoRecognizer true and reports missing pack', () async {
+      permissions.states[AppPermission.microphone] = PermissionState.granted;
+      speech.filipinoLocale = true;
+      speech.offlineInstalled = false;
+      await setup.runVoiceCheck();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+
+      // Online listen falls back internally to on-device and reports missing pack
+      speech.queue.add(
+        const SpeechResult(
+          errorCode: 'error_language_unavailable',
+          usedOnDevice: true,
+        ),
+      );
+      await setup.testSpeech();
+      expect(setup.voice.filipinoRecognizer, isTrue);
+      expect(setup.voice.offlinePack, isFalse);
+      expect(tts.last, ReplyTemplates.speechPackMissing);
     });
   });
 

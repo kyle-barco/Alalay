@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import 'alalay_icons.dart';
+import 'readable_text.dart';
 
 /// Beige list card from the design refs (Home, Features): white icon disc,
 /// small title, medium headline, optional subtitle and a trailing widget
@@ -53,15 +54,15 @@ class ListCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (title != null)
-                  Text(
+                  ReadableText(
                     title!,
                     style: text.bodySmall?.copyWith(
                       color: context.colors.inkMuted,
                     ),
                   ),
-                Text(headline, style: text.titleMedium),
+                ReadableText(headline, style: text.titleMedium),
                 if (sub != null)
-                  Text(
+                  ReadableText(
                     sub!,
                     style: text.bodyMedium?.copyWith(
                       fontSize: AlalayTheme.listSub,
@@ -122,8 +123,9 @@ class SmallPill extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                   horizontal: AlalayTheme.space20,
                 ),
-                child: Text(
+                child: ReadableText(
                   label,
+                  onAccentSurface: true,
                   style: Theme.of(context).textTheme.labelMedium
                       ?.copyWith(color: AlalayTheme.onAccent),
                 ),

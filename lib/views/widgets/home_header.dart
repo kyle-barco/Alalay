@@ -5,13 +5,17 @@ import '../../utils/strings_fil.dart';
 import 'alalay_icons.dart';
 import 'alalay_logo.dart';
 import 'page_header.dart';
+import 'readable_text.dart';
 
 /// Dark header of Home: logo, speaker disc, greeting, headline and the
 /// shared wave (Home-Light / Home-Dark).
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, required this.greeting});
+  const HomeHeader({super.key, required this.greeting, this.readLines});
 
   final String greeting;
+
+  /// Returns Home's visible lines in top-to-bottom order for the speaker button.
+  final List<String> Function()? readLines;
 
   @override
   Widget build(BuildContext context) {
@@ -32,18 +36,21 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(
+              SizedBox(
                 height: AlalayTheme.headerBar,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    AlalayLogo(size: AlalayTheme.homeLogo),
-                    _SpeakerDisc(),
+                    const AlalayLogo(size: AlalayTheme.homeLogo),
+                    if (readLines != null)
+                      ScreenReaderButton(lines: readLines!)
+                    else
+                      const HeaderDisc(icon: AlalayGlyph.volume),
                   ],
                 ),
               ),
               const SizedBox(height: AlalayTheme.space16),
-              Text(
+              ReadableText(
                 greeting,
                 style: text.bodyLarge?.copyWith(
                   fontSize: AlalayTheme.greeting,
@@ -51,7 +58,7 @@ class HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AlalayTheme.space4),
-              Text(
+              ReadableText(
                 StringsFil.homeHeadline,
                 style: text.displaySmall?.copyWith(
                   color: AlalayTheme.onPrimary,
@@ -64,13 +71,4 @@ class HomeHeader extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Outlined disc with a speaker glyph. Decorative: it shows that Lai speaks.
-class _SpeakerDisc extends StatelessWidget {
-  const _SpeakerDisc();
-
-  @override
-  Widget build(BuildContext context) =>
-      const HeaderDisc(icon: AlalayGlyph.volume);
 }

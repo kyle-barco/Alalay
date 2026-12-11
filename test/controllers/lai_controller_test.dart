@@ -221,7 +221,7 @@ void main() {
   test('"buksan ang Paalala" asks the view to open that screen', () async {
     await c.handle('Lai, buksan ang Paalala');
     expect(c.screenRequest, AppScreen.paalala);
-    expect(c.caption, ReplyTemplates.openingScreen);
+    expect(c.caption, ReplyTemplates.cmdNavPaalala);
   });
 
   test('nothing heard asks to repeat', () async {
