@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../../config/theme.dart';
 import '../../../controllers/lai_controller.dart';
 import '../../../controllers/profile_controller.dart';
-import '../../../models/app_settings.dart';
 import '../../../controllers/setup_controller.dart';
 import '../../../controllers/setup_task_controller.dart';
 import '../../../controllers/shell_controller.dart';
@@ -19,6 +18,7 @@ import '../../widgets/page_header.dart';
 import '../../widgets/pill_segments.dart';
 import '../../widgets/time_picker_sheet.dart';
 import '../../widgets/alalay_icons.dart';
+import 'settings_sections.dart';
 
 /// "Mga setting" (Settings-Light.png): text size, voice, switches, practice
 /// time, the family number, privacy and "Burahin lahat". Opened from Profile.
@@ -102,15 +102,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       EraseStep.first => ReplyTemplates.eraseConfirm1,
       EraseStep.second => ReplyTemplates.eraseConfirm2,
     };
-    Widget label(String t) => Padding(
-      padding: const EdgeInsets.only(
-        top: AlalayTheme.space20,
-        bottom: AlalayTheme.space8,
-      ),
-      child: Text(t, style: text.titleMedium),
-    );
-    // "A" in three sizes: the picker shows what each size looks like.
-    const letterSizes = [0.85, 1.0, 1.4];
+    Widget label(String t) => SettingsLabel(t);
     return Scaffold(
       body: Column(
         children: [
@@ -125,50 +117,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                 AlalayTheme.gutter,
               ),
               children: [
-                label(StringsFil.settingsText),
-                PillSegments(
-                  labels: StringsFil.textPresetNames,
-                  selected: c.textPreset,
-                  onSelected: c.setTextPreset,
-                  children: [
-                    for (final f in letterSizes)
-                      // Colour comes from the segment (ink on yellow).
-                      Text(
-                        'A',
-                        style: TextStyle(
-                          fontSize: 15 * f,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                  ],
-                ),
-                label(StringsFil.settingsVoiceSpeed),
-                PillSegments(
-                  labels: StringsFil.rateNames,
-                  selected: c.ratePreset,
-                  onSelected: c.setRatePreset,
-                ),
-                label(StringsFil.settingsTheme),
-                PillSegments(
-                  labels: StringsFil.themeNames,
-                  selected: s.themeMode.index,
-                  onSelected: (i) => c.setThemeMode(AppThemeMode.values[i]),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AlalayTheme.space8),
-                  child: Text(
-                    StringsFil.themeHint,
-                    style: text.bodySmall?.copyWith(
-                      color: context.colors.inkMuted,
-                    ),
-                  ),
-                ),
-                label(StringsFil.settingsVoiceTone),
-                PillSegments(
-                  labels: StringsFil.pitchNames,
-                  selected: c.pitchPreset,
-                  onSelected: c.setPitchPreset,
-                ),
+                const TextSizePicker(),
+                const VoiceSpeedPicker(),
+                const ThemePicker(),
+                const VoiceTonePicker(),
                 const SizedBox(height: AlalayTheme.space8),
                 _SwitchRow(
                   title: StringsFil.settingsVibration,
@@ -230,9 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                       StringsFil.setupConsentTitle,
                       style: text.titleMedium,
                     ),
-                    children: [
-                      Text(StringsFil.consentBody, style: text.bodyLarge),
-                    ],
+                    children: const [ConsentText()],
                   ),
                   const SizedBox(height: AlalayTheme.space16),
                   if (eraseQuestion != null)

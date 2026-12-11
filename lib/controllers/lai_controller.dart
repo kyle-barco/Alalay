@@ -23,6 +23,7 @@ import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/document_rules.dart';
 import '../services/nlp/local_questions.dart';
+import '../services/nlp/date_parser.dart';
 import '../services/nlp/offline_intent_parser.dart';
 import '../services/nlp/safety_rules.dart';
 import '../services/nlp/scam_detector.dart';
@@ -45,6 +46,13 @@ class _Pending {
   final String question;
   final Future<String> Function() apply;
   final bool isSave;
+}
+
+class _PendingReminder {
+  const _PendingReminder({this.title, this.dueAt, this.repeatRule});
+  final String? title;
+  final DateTime? dueAt;
+  final String? repeatRule;
 }
 
 /// Lai: push-to-talk or typed messages. Safety rules run first (CH-11,
@@ -111,6 +119,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   String _heard = '';
   String? _familyPhone;
   _Pending? _pending;
+  _PendingReminder? _pendingReminder;
   AppScreen? _screenRequest;
   bool _cancelListen = false;
   final List<LaiMessage> _messages = [];
@@ -516,6 +525,20 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
       if (_yes.hasMatch(said)) return confirm();
       if (_no.hasMatch(said)) return cancel();
     }
+    if (_pendingReminder != null) {
+      if (_no.hasMatch(said)) {
+        _pendingReminder = null;
+        _pending = null;
+        safeNotify();
+        return _lai(ReplyTemplates.cancelled);
+      }
+      final updated = _tryUpdatePendingReminder(text, _clock.now());
+      if (updated != null) {
+        _pending = null;
+        return _proposeReminder(updated, _clock.now());
+      }
+      _pendingReminder = null;
+    }
 
     // CH-11 and CC-05 first: no save, no AI.
     switch (_safety.check(text)) {
@@ -849,6 +872,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     final p = _pending;
     if (p == null) return;
     _pending = null;
+    _pendingReminder = null;
     safeNotify();
     try {
       final reply = await p.apply();
@@ -867,6 +891,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
   Future<void> cancel() async {
     if (_pending == null) return;
     _pending = null;
+    _pendingReminder = null;
     safeNotify();
     await _lai(ReplyTemplates.cancelled);
   }
@@ -887,15 +912,67 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     }, isSave: true);
   }
 
+  ParsedIntent? _tryUpdatePendingReminder(String text, DateTime now) {
+    final pr = _pendingReminder;
+    if (pr == null) return null;
+    final when = const DateParser().parseWhen(text, now: now);
+    final hasWhen = when?.hasTime == true || when?.hasDate == true;
+    // Time/date correction or supplying missing schedule.
+    if (hasWhen && pr.title != null && pr.title!.trim().isNotEmpty) {
+      return ParsedIntent(
+        intent: IntentType.setReminder,
+        path: IntentPath.rules,
+        content: pr.title,
+        dateTime: when!.dateTime,
+        repeatRule: pr.repeatRule,
+        originalText: text,
+      );
+    }
+    // Supplying missing description when schedule is already known.
+    if ((pr.title == null || pr.title!.trim().isEmpty) &&
+        pr.dueAt != null &&
+        text.trim().isNotEmpty) {
+      return ParsedIntent(
+        intent: IntentType.setReminder,
+        path: IntentPath.rules,
+        content: text.trim(),
+        dateTime: pr.dueAt,
+        repeatRule: pr.repeatRule,
+        originalText: text,
+      );
+    }
+    return null;
+  }
+
   Future<void> _proposeReminder(ParsedIntent intent, DateTime now) async {
-    final at = intent.dateTime;
-    final title = intent.content;
-    if (at == null || title == null || title.trim().isEmpty) {
-      return _lai(ReplyTemplates.pakiulit, pattern: FeedbackPattern.error);
+    final at = intent.dateTime?.toLocal();
+    final title = (intent.content ?? intent.item)?.trim();
+    if (title == null || title.trim().isEmpty) {
+      _pendingReminder = _PendingReminder(
+        dueAt: at,
+        repeatRule: intent.repeatRule,
+      );
+      return _lai(ReplyTemplates.askReminderWhat);
+    }
+    if (at == null) {
+      _pendingReminder = _PendingReminder(
+        title: title,
+        repeatRule: intent.repeatRule,
+      );
+      return _lai(ReplyTemplates.askReminderWhen);
     }
     if (at.isBefore(now)) {
+      _pendingReminder = _PendingReminder(
+        title: title,
+        repeatRule: intent.repeatRule,
+      );
       return _lai(ReplyTemplates.reminderPast, pattern: FeedbackPattern.error);
     }
+    _pendingReminder = _PendingReminder(
+      title: title,
+      dueAt: at,
+      repeatRule: intent.repeatRule,
+    );
     final reminder = Reminder(
       type: OfflineIntentParser.reminderTypeFor(title),
       title: title,

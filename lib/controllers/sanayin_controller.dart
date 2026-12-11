@@ -5,6 +5,7 @@ import '../models/practice_item.dart';
 import '../models/practice_log.dart';
 import '../repositories/memory_repository.dart';
 import '../repositories/practice_repository.dart';
+import '../repositories/reminder_repository.dart';
 import '../services/clock.dart';
 import '../services/feedback_service.dart';
 import '../services/nlp/practice_question_builder.dart';
@@ -34,8 +35,10 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
     required this.tts,
     required this.feedback,
     this._matcher = const TextMatcher(),
-    this._builder = const PracticeQuestionBuilder(),
-  }) {
+    PracticeQuestionBuilder builder = const PracticeQuestionBuilder(),
+    ReminderRepository? reminders,
+  }) : _builder = builder,
+       _reminders = reminders {
     _settings.addListener(_onSettings);
   }
 
@@ -51,6 +54,20 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
   final Clock _clock;
   final TextMatcher _matcher;
   final PracticeQuestionBuilder _builder;
+  final ReminderRepository? _reminders;
+
+  /// Returns a recall question from past [Reminder] history, if available.
+  Future<PracticeQuestion?> nextReminderQuestion() async {
+    final repo = _reminders;
+    if (repo == null) return null;
+    final history = await repo.history(limit: 10);
+    final now = _clock.now();
+    for (final r in history) {
+      final q = _builder.buildFromReminder(r, now);
+      if (q != null) return q;
+    }
+    return null;
+  }
 
   /// "Mamaya na lang" asks again after this long (ASSUMPTION in the PRD).
   static const Duration postponeFor = Duration(hours: 2);

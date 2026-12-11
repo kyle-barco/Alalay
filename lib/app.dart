@@ -319,6 +319,7 @@ class AlalayApp extends StatelessWidget {
             clock: c.read<Clock>(),
             tts: c.read<TtsService>(),
             feedback: c.read<FeedbackService>(),
+            reminders: c.read<ReminderRepository>(),
           ),
         ),
         ChangeNotifierProvider<PakingganController>(

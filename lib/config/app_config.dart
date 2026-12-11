@@ -8,7 +8,7 @@ abstract final class AppConfig {
   // (https://ai.google.dev/gemini-api/docs/models): "gemini-3.1-flash-lite"
   // is the Stable model code, with no shutdown date announced. Re-check
   // before the pilot and record it in Chapter III of the thesis.
-  static const String geminiModel = 'gemini-2.5-flash-lite';
+  static const String geminiModel = 'gemini-3.5-flash-lite';
 
   /// Developer Gemini API key, passed at build time with
   /// `--dart-define-from-file=secrets.json` (gitignored). Empty means no

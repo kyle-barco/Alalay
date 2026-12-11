@@ -114,6 +114,41 @@ class _Upcoming extends StatelessWidget {
                   onSelected: (i) => c.setTab(PaalalaTab.values[i]),
                 ),
                 const SizedBox(height: AlalayTheme.space12),
+                if (c.activePattern != null) ...[
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AlalayTheme.space12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.activePattern!.question,
+                            style: text.bodyLarge,
+                          ),
+                          const SizedBox(height: AlalayTheme.space8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: c.declineActivePattern,
+                                  child: const Text('Hindi, salamat'),
+                                ),
+                              ),
+                              const SizedBox(width: AlalayTheme.space8),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: c.acceptActivePattern,
+                                  child: const Text('Oo, idagdag'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AlalayTheme.space12),
+                ],
                 ..._tabBody(context, text),
                 const SizedBox(height: AlalayTheme.space16),
                 Center(

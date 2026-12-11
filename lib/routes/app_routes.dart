@@ -14,6 +14,7 @@ import '../views/screens/pamilya/pamilya_screen.dart';
 import '../views/screens/paalala/paalala_screen.dart';
 import '../views/screens/pakinggan/pakinggan_screen.dart';
 import '../views/screens/sanayin/sanayin_screen.dart';
+import '../views/screens/settings/settings_pages.dart';
 import '../views/screens/settings/settings_screen.dart';
 import '../views/screens/setup/setup_screen.dart';
 import '../views/screens/setup_task/setup_task_screen.dart';
@@ -41,6 +42,13 @@ abstract final class AppRoutes {
   static const String pamilya = '/pamilya';
   static const String researcher = '/researcher';
   static const String settings = '/settings';
+
+  /// One-topic Settings pages, each opened from its own Profile row.
+  static const String settingsText = '/settings/text';
+  static const String settingsVoice = '/settings/voice';
+  static const String settingsTheme = '/settings/theme';
+  static const String settingsLock = '/settings/lock';
+  static const String settingsPrivacy = '/settings/privacy';
   static const String kasaysayan = '/kasaysayan';
   static const String laiHistory = '/lai-history';
 
@@ -83,6 +91,11 @@ abstract final class AppRoutes {
       sanayin => const SanayinScreen(),
       pakinggan => const PakingganScreen(),
       settings => const SettingsScreen(),
+      settingsText => const TextSizeSettingsScreen(),
+      settingsVoice => const VoiceSettingsScreen(),
+      settingsTheme => const ThemeSettingsScreen(),
+      settingsLock => const LockSettingsScreen(),
+      settingsPrivacy => const PrivacySettingsScreen(),
       kasaysayan => const KasaysayanScreen(),
       memoryEdit => MemoryEditScreen(memory: route.arguments! as Memory),
       setupTask => SetupTaskScreen(task: route.arguments! as SetupTask),
