@@ -335,8 +335,14 @@ abstract final class ReplyTemplates {
 
   static const String askReminderWhat = 'Ano po ang gusto ninyong ipaalala?';
 
+  static String askReminderWhatFor(DateTime at) =>
+      'Ano po ang gusto ninyong ipaalala sa ${dayName(at)}, ${clockPhrase(at)}?';
+
   static const String askReminderWhen =
       'Anong petsa at oras po ninyo gustong ma-remind?';
+
+  static String askReminderWhenFor(String title) =>
+      'Anong petsa at oras po ninyo gustong ipaalala: $title?';
 
   static String dateLabel(DateLabel label) => switch (label) {
     DateLabel.dueDate => 'huling araw ng bayad',

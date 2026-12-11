@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Built, check pending (Gemini REST + offline answers, saved chat; phone check with a real key open) |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-12 |
 
 ## Done
 - Offline core (CH-01–05, CH-07–09, CH-11, CH-12, CC-03–CC-05): [lai_controller.dart](../../lib/controllers/lai_controller.dart). Safety rules first, then local questions, then Gemini or the offline parser. Every save, edit, delete, reminder and "Bagong usapan" is repeated back and done only after "Oo".
@@ -14,6 +14,7 @@
 - **History:** schema v7 `chat_messages` ([DATA_MODEL.md](DATA_MODEL.md)), newest 100, doses blanked, wiped with "Burahin lahat".
 - **Privacy:** [name_mask.dart](../../lib/services/nlp/name_mask.dart) masks the senior's and family names as `[PANGALANn]` before every Gemini call (Lai and Basahin) and restores them in what is saved. This was missing before.
 - **Paalala integration (2026-12-10):** [offline_intent_parser.dart](../../lib/services/nlp/offline_intent_parser.dart) detects natural Filipino, English, and Taglish personal-intention reminders when paired with a date/time (stripping leading `"Pakitandaan,"` / `"Tandaan"`); [ai_json_validator.dart](../../lib/services/ai/ai_json_validator.dart) converts `datetime` to `.toLocal()` and populates `content` on `set_reminder`; [lai_controller.dart](../../lib/controllers/lai_controller.dart) supports missing-info clarification (`askReminderWhat` / `askReminderWhen`) and time/date corrections (e.g. `"9 PM na lang"`) before saving via `ReminderRepository.insert` and `PaalalaController.sync`. `flutter analyze` clean; `ai_json_validator_test.dart`, `offline_intent_parser_test.dart`, and `lai_controller_test.dart` (87/87) passing.
+- **Missing-information reminder follow-up (2026-12-12):** [offline_intent_parser.dart](../../lib/services/nlp/offline_intent_parser.dart) now recognizes `"Paalala ..."` requests, stops defaulting empty reminder tasks to `'Paalala'`, recognizes action-task reminders under `"Tandaan mo ..."` (e.g. `"Tandaan mo bumili ng gamot"`), and exposes `extractReminderTask`; [ai_json_validator.dart](../../lib/services/ai/ai_json_validator.dart), [prompts.dart](../../lib/config/prompts.dart), and [app_config.dart](../../lib/config/app_config.dart) (`promptVersion: 'p3'`) allow partial `set_reminder` intents (missing task or missing schedule); [reply_templates.dart](../../lib/utils/reply_templates.dart) adds contextual `askReminderWhatFor` and `askReminderWhenFor`; [lai_controller.dart](../../lib/controllers/lai_controller.dart) runs safety checks first, retains shared `_pendingReminder` across typed and voice inputs, handles incomplete answers, schedule/task corrections, and cancellation, and proceeds to confirmation only when both task and schedule are complete. Unit tests added in `offline_intent_parser_test.dart`, `ai_json_validator_test.dart`, and `lai_controller_test.dart` (**not yet run — pending user execution of `flutter analyze` and `flutter test`**).
 - `flutter analyze` clean; `flutter test` 487 passing, 2 skipped.
 
 ## Decisions

@@ -17,7 +17,7 @@ abstract final class AppConfig {
 
   /// Bump whenever a system instruction or response schema in prompts.dart
   /// changes. Logged with every AI call in ai_interactions.
-  static const String promptVersion = 'p2';
+  static const String promptVersion = 'p3';
 
   /// Every Gemini call gives up after this and falls back to offline rules.
   static const Duration aiTimeout = Duration(seconds: 15);

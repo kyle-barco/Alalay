@@ -110,13 +110,14 @@ class OfflineIntentParser {
 
     // ---- Set a reminder ----
     final remind = RegExp(
-      r'\b(?:paalalahanan|ipaalala|ipapaalala|pakipaalala|remind)\b'
+      r'(?:^(?:mag-?)?paalala\b|\b(?:paalalahanan|ipaalala|ipapaalala|pakipaalala|remind)\b)'
       r'(?:\s+(?:mo|nyo|ninyo|me))?(?:\s+(?:po))?(?:\s+(?:ako|sa\s+akin))?'
       r'(?:\s+(?:na|to|para|that))?\s*(.*)$',
     ).firstMatch(s);
     if (remind != null) {
       final rest = remind.group(1)!;
-      final when = _dates.parseWhen(rest, now: now);
+      final when = _dates.parseWhen(rest, now: now) ??
+          _dates.parseWhen(s, now: now);
       final title = _reminderTitle(rest);
       return make(
         IntentType.setReminder,
@@ -130,7 +131,10 @@ class OfflineIntentParser {
     // Natural personal-intention reminders (Filipino / English / Taglish)
     // when paired with a date or time.
     final stripped = s.replaceFirst(
-      RegExp(r'^(?:pakitandaan|tandaan(?:\s+mo)?)\s*[,:]?\s*'),
+      RegExp(
+        r'^(?:pakitandaan|tandaan|alalahanin|remember)'
+        r'(?:\s+(?:mo|nyo|ninyo))?(?:\s+po)?\s*[,:]?\s*(?:na\s+|that\s+)?',
+      ),
       '',
     );
     final naturalRemind = RegExp(
@@ -262,6 +266,17 @@ class OfflineIntentParser {
           content: _tidyNote(info.group(2)!),
         );
       }
+      if (_isActionTask(body)) {
+        final when = _dates.parseWhen(body, now: now);
+        final title = _reminderTitle(body);
+        return make(
+          IntentType.setReminder,
+          dateTime: when?.hasTime == true || when?.hasDate == true
+              ? when!.dateTime
+              : null,
+          content: title,
+        );
+      }
       return make(IntentType.saveConversationNote, content: _tidyNote(body));
     }
 
@@ -364,37 +379,103 @@ class OfflineIntentParser {
     return 'napatay';
   }
 
+  /// Extracts a clean reminder task from a phrase or follow-up reply, removing
+  /// dates, times, and leading/trailing connector words. Returns empty string
+  /// when no task was stated.
+  static String extractReminderTask(String text) {
+    final cleaned = _clean(text).replaceFirst(
+      RegExp(
+        r'^(?:(?:mali|hindi|ay)\s+)?'
+        r'(?:(?:mag-?)?paalala|paalalahanan|ipaalala|ipapaalala|pakipaalala|'
+        r'pakitandaan|tandaan|alalahanin|remind|remember)\b'
+        r'(?:\s+(?:mo|nyo|ninyo|me))?(?:\s+po)?(?:\s+(?:ako|sa\s+akin))?'
+        r'(?:\s+(?:na|to|para|that))?\s*',
+      ),
+      '',
+    );
+    return _reminderTitle(cleaned);
+  }
+
+  static bool _isActionTask(String body) {
+    // Imperative / future task phrases under "Tandaan mo ..." (e.g.
+    // "Tandaan mo bumili ng gamot", "Tandaan mo magbayad ng kuryente").
+    if (RegExp(r'\b(kanina|kahapon|noong|nung|yesterday)\b').hasMatch(body)) {
+      return false;
+    }
+    return RegExp(
+      r'^(?:bumili|bibili|bili|uminom|iinom|inumin|magbayad|bayaran|'
+      r'babayaran|tawagan|tatawagan|tumawag|pumunta|pupunta|puntahan|'
+      r'magpa-?check-?up|magpacheckup|kailangan\s+ko(?:ng)?|kunin|kukunin|'
+      r'dalhin|dadalhin|magluto|isara|patayin|i-?check|check|'
+      r'to\s+)?'
+      r'(?:bumili|bibili|uminom|iinom|inumin|magbayad|bayaran|babayaran|'
+      r'tawagan|tatawagan|tumawag|pumunta|pupunta|puntahan|magpa-?check-?up|'
+      r'magpacheckup|kailangan\s+ko(?:ng)?|kunin|kukunin|dalhin|dadalhin|'
+      r'magluto|isara|patayin|i-?check|buy|take|call|pay|go\s+to|visit|'
+      r'need\s+to|have\s+to)\b',
+    ).hasMatch(body);
+  }
+
   static String _reminderTitle(String rest) {
     var t = rest
         .replaceAll(
           RegExp(
             r'\b(bukas|mamaya|mamayang|ngayon|ngayong|sa\s+makalawa|makalawa|'
-            r'tomorrow|today|tonight|next\s+week)\b',
+            r'tomorrow|today|tonight|next\s+week|sa\s+susunod\s+na\s+linggo)\b',
           ),
           ' ',
         )
         .replaceAll(
           RegExp(
-            r'\b(?:ng\s+|sa\s+|nang\s+|at\s+)?alas[-\s]*\S+(?:\s+y\s+medya)?'
+            r'\b(?:ng\s+|sa\s+|nang\s+|at\s+)?alas[-\s]*\S+'
+            r'(?:\s+(?:y\s*medya|imedya|y\s*kinse|kinse))?'
             r'(?:\s+(?:ng|sa)\s+(?:umaga|tanghali|hapon|gabi|madaling\s+araw))?',
           ),
           ' ',
         )
         .replaceAll(
-          RegExp(r'\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)'),
+          RegExp(
+            r'\b(?:ng\s+|sa\s+|nang\s+|at\s+)?\d{1,2}(?::\d{2})?\s*'
+            r'(?:a\.?\s?m\.?|p\.?\s?m\.?)\b',
+          ),
+          ' ',
+        )
+        .replaceAll(
+          RegExp(r'\b(?:ng\s+|sa\s+|nang\s+|at\s+)?\d{1,2}:\d{2}\b'),
           ' ',
         )
         .replaceAll(
           RegExp(
-            r'\b(?:sa\s+)?(lunes|martes|miyerkules|huwebes|biyernes|sabado|'
-            r'linggo)\b',
+            r'\b(?:sa\s+|ngayong\s+|this\s+|next\s+|on\s+)?'
+            r'(lunes|martes|miyerkules|miyerkoles|huwebes|biyernes|sabado|'
+            r'linggo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b',
           ),
           ' ',
         )
-        .replaceAll(RegExp(r'\b(ng|sa)\s+(umaga|tanghali|hapon|gabi)\b'), ' ')
-        .replaceAll(RegExp(r'^\s*(na|to|para|that)\s+'), ' ');
+        .replaceAll(
+          RegExp(
+            r'\b(?:ng|sa|nang)\s+(umaga|tanghali|hapon|gabi|madaling\s+araw)\b',
+          ),
+          ' ',
+        )
+        .replaceAll(RegExp(r'\b(na\s+lang|nalang|pala|muna)\b'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    for (var i = 0; i < 3; i++) {
+      t = t
+          .replaceFirst(
+            RegExp(r'^(?:ng|sa|nang|at|na|to|para|that|po|lang|ay|mali)\b\s*'),
+            '',
+          )
+          .replaceFirst(
+            RegExp(r'\s*\b(?:ng|sa|nang|at|na|to|para|that|po|lang|pala)$'),
+            '',
+          )
+          .trim();
+    }
     t = _tidy(t);
-    return t.isEmpty ? 'Paalala' : t;
+    if (t == 'paalala' || t == 'reminder') return '';
+    return t;
   }
 
   static bool _isGenericMedicine(String? name) =>

@@ -150,5 +150,44 @@ void main() {
       expect(res.dateTime?.isUtc, isFalse);
       expect(res.dateTime, now.add(const Duration(hours: 6)));
     });
+
+    test('allows partial set_reminder with schedule only (missing task)', () {
+      const json = '''
+      {
+        "intent": "set_reminder",
+        "item": null,
+        "datetime": "2026-11-24T09:00:00+08:00",
+        "originalText": "Paalala bukas ng 9 AM"
+      }
+      ''';
+      final res = AiJsonValidator.intent(json, now: now);
+      expect(res.intent, IntentType.setReminder);
+      expect(res.content, isNull);
+      expect(res.item, isNull);
+      expect(res.dateTime, isNotNull);
+    });
+
+    test('allows partial set_reminder with task only (missing schedule)', () {
+      const json = '''
+      {
+        "intent": "set_reminder",
+        "item": "bumili ng gamot",
+        "datetime": null,
+        "originalText": "Tandaan mo bumili ng gamot"
+      }
+      ''';
+      final res = AiJsonValidator.intent(json, now: now);
+      expect(res.intent, IntentType.setReminder);
+      expect(res.content, 'bumili ng gamot');
+      expect(res.dateTime, isNull);
+    });
+
+    test('rejects set_reminder when both item and datetime are missing', () {
+      const json = '{"intent": "set_reminder", "originalText": "paalala"}';
+      expect(
+        () => AiJsonValidator.intent(json, now: now),
+        throwsA(isA<FormatException>()),
+      );
+    });
   });
 }
