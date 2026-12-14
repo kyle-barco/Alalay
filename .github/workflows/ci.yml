@@ -99,3 +99,26 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Build debug APK
         run: flutter build apk --debug
+
+  # Unsigned iOS simulator build: the only automated proof that the iOS
+  # project (ios/) compiles. No secrets; no signing.
+  build-ios:
+    name: build-ios
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: ML Kit OCR model bundle (checksum-pinned)
+        run: bash ios/scripts/fetch_mlkit_bundle.sh
+      - name: Build iOS app for the simulator (unsigned)
+        run: flutter build ios --simulator --debug --no-codesign

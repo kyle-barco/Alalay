@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../models/app_settings.dart';
@@ -37,9 +38,13 @@ abstract class TtsService {
   Future<bool> isFilipinoVoiceAvailable();
 }
 
-/// Uses the phone's own TTS engine (Google Speech Services on most phones).
+/// Uses the phone's own TTS engine (Google Speech Services on most Android
+/// phones, AVSpeechSynthesizer on an iPhone).
 class FlutterTtsService implements TtsService {
-  FlutterTtsService([FlutterTts? tts]) : _injected = tts;
+  FlutterTtsService([FlutterTts? tts, bool? isIOS])
+    : _injected = tts,
+      _isIOS =
+          isIOS ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
 
   /// Language tags tried in order for Filipino.
   static const List<String> filipinoTags = ['fil-PH', 'fil', 'tl-PH'];
@@ -47,6 +52,7 @@ class FlutterTtsService implements TtsService {
   static const String englishFallbackTag = 'en-US';
 
   final FlutterTts? _injected;
+  final bool _isIOS;
   FlutterTts? _tts;
   final StreamController<TtsProgress> _progress =
       StreamController<TtsProgress>.broadcast();
@@ -63,6 +69,7 @@ class FlutterTtsService implements TtsService {
     final tts = existing ?? (_injected ?? FlutterTts());
     _tts = tts;
     await _guard(() async {
+      if (_isIOS) await _setUpIosAudio(tts);
       await tts.awaitSpeakCompletion(true);
       tts.setProgressHandler((text, start, end, word) {
         _progress.add(TtsProgress(text: text, start: start, end: end));
@@ -71,6 +78,25 @@ class FlutterTtsService implements TtsService {
     });
     _ready = true;
     return tts;
+  }
+
+  /// iOS plays speech through an audio session the app must set up: without
+  /// it the Silent switch mutes Lai, and after the microphone was used the
+  /// voice comes out of the earpiece. playAndRecord with defaultToSpeaker is
+  /// the category speech_to_text uses too, so listening and speaking share
+  /// one session; voicePrompt suits short spoken replies.
+  Future<void> _setUpIosAudio(FlutterTts tts) async {
+    await tts.setSharedInstance(true);
+    await tts.setIosAudioCategory(
+      IosTextToSpeechAudioCategory.playAndRecord,
+      const [
+        IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+        IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+        IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+        IosTextToSpeechAudioCategoryOptions.mixWithOthers,
+      ],
+      IosTextToSpeechAudioMode.voicePrompt,
+    );
   }
 
   @override
@@ -136,7 +162,9 @@ class FlutterTtsService implements TtsService {
   }) async {
     try {
       final available = _truthy(await tts.isLanguageAvailable(tag));
-      if (!available || !requireInstalled) return available;
+      // isLanguageInstalled exists only on Android; an available iOS voice
+      // is already on the phone.
+      if (!available || !requireInstalled || _isIOS) return available;
       return _truthy(await tts.isLanguageInstalled(tag));
     } catch (e) {
       return false;

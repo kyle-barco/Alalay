@@ -1,6 +1,6 @@
 # Alalay
 
-A voice-first Android assistant for Filipino senior citizens: it reads printed text aloud
+A voice-first Android and iOS (iPhone, iPad) assistant for Filipino senior citizens: it reads printed text aloud
 (Basahin), remembers what the senior tells it (Usapan), reminds at the right time (Paalala)
 and offers short recall practice (Sanayin). It is a capstone research project.
 
@@ -70,6 +70,38 @@ flutter build apk --release --split-per-abi --dart-define-from-file=secrets.json
 
 A plain `flutter run` without the flag also works, but builds offline only (no Gemini key).
 
+## iPhone and iPad (needs a Mac)
+
+iOS builds need macOS with Xcode 16 or newer and CocoaPods (`sudo gem install cocoapods` or
+`brew install cocoapods`). Minimum iOS is 15.0. Windows can edit `ios/` but cannot build it; CI
+builds it on every PR (`build-ios` job, unsigned simulator build).
+
+One-time setup on the Mac:
+
+1. `flutter pub get`, then `bash ios/scripts/fetch_mlkit_bundle.sh` (ML Kit's OCR model for
+   Basahin; the Xcode build also runs it when the bundle is missing).
+2. `open ios/Runner.xcworkspace`. Under Runner > Signing & Capabilities pick the team (paid Apple
+   Developer Program). The bundle id is `com.alalayai.alalay`. The entitlements file asks for Time
+   Sensitive Notifications (reminders break through Focus) and the increased memory limit
+   (offline model); Xcode adds them to the App ID when signing is automatic.
+3. On the iPhone: Settings > Privacy & Security > Developer Mode on (iOS 16+), then trust the
+   developer under Settings > General > VPN & Device Management after the first install.
+
+```bash
+flutter devices                                             # find the iPhone or a simulator
+flutter run -d <device-id> --dart-define-from-file=secrets.json
+flutter build ios --simulator --debug --no-codesign         # what CI checks
+flutter build ipa --release --dart-define-from-file=secrets.json   # App Store / TestFlight
+```
+
+`flutter build ipa` writes `build/ios/ipa/*.ipa`; upload it with Transporter or Xcode Organizer,
+then submit it in App Store Connect. On iOS:
+
+* Reminders are local notifications. iOS keeps only 64 pending ones, so Paalala schedules the
+  soonest 60 and tops up on every open; there are no custom vibration patterns or alarm channels.
+* Speech uses Apple's recognizer and voice. Whether Filipino is offered depends on the iOS version
+  and region; Setup's voice check reports it like on Android.
+
 ## Architecture (strict MVC)
 
 | Part | Folders | Rule |
@@ -84,10 +116,11 @@ Everything is wired once in `lib/app.dart` (services, then repositories, then co
 ### Database
 
 * `sqflite_sqlcipher`. The key is a random 256-bit key created on first launch and stored in
-  `flutter_secure_storage` (Android Keystore).
+  `flutter_secure_storage` (Android Keystore; iOS Keychain, this device only).
 * The schema version lives in `PRAGMA user_version`. Migrations go in
   `lib/services/database/schema.dart`.
-* Android backup and device transfer are turned off, so the database never leaves the phone.
+* Android backup and device transfer are turned off, and on iOS the database file is excluded
+  from iCloud and computer backups, so the database never leaves the phone.
 * Tests run the same schema on plain in-memory SQLite (`sqflite_common_ffi`).
 
 ## Privacy

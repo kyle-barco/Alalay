@@ -39,6 +39,16 @@ class ReminderEntry {
   final DateTime? answeredAt;
 }
 
+/// One alarm to schedule: a reminder attempt or the lead-time check-in.
+typedef _Alarm = ({
+  int id,
+  int reminderId,
+  DateTime at,
+  ReminderType type,
+  String title,
+  String body,
+});
+
 /// Paalala: keeps every pending reminder scheduled as system alarms, and
 /// runs the alert flow (question, "Oo" / "Hindi pa" / "Mamaya na", PA-01 to
 /// PA-08). The database is the source of truth; alarms are rebuilt from it.
@@ -247,9 +257,9 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
 
     final exact = await _notifications.canScheduleExact();
     _exactDenied = !exact;
-    final wanted = <int>{};
+    final alarms = <_Alarm>[];
     for (final r in await _reminders.listPending()) {
-      wanted.addAll(await _schedule(r, now, exact: exact));
+      alarms.addAll(_alarmsOf(r, now));
     }
     // Schedule a lead-time check-in notification (30 min before usual time)
     // when a recurring pattern has a missing occurrence today.
@@ -268,17 +278,32 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
       final leadTime = usual.subtract(const Duration(minutes: 30));
       if (leadTime.isAfter(now)) {
         final id = 900000 + (p.occurrenceKey.hashCode & 0xFFFF);
-        wanted.add(id);
-        await _notifications.schedule(
+        alarms.add((
           id: id,
           reminderId: id,
           type: p.type,
           at: leadTime,
           title: 'Paalala po',
           body: p.question,
-          exact: exact,
-        );
+        ));
       }
+    }
+    final wanted = <int>{};
+    for (final a in keepSoonest(
+      alarms,
+      _notifications.maxPending,
+      (a) => a.at,
+    )) {
+      wanted.add(a.id);
+      await _notifications.schedule(
+        id: a.id,
+        reminderId: a.reminderId,
+        at: a.at,
+        type: a.type,
+        title: a.title,
+        body: a.body,
+        exact: exact,
+      );
     }
     // Alarms whose reminder was deleted or answered must not fire.
     final stale = (await _notifications.pendingIds()).where(
@@ -335,29 +360,39 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     }
   }
 
-  /// Schedules attempt [Reminder.attempts] to [Reminder.maxRepeats] of [r],
-  /// skipping times already past. Returns the alarm ids it wants.
-  Future<Set<int>> _schedule(
-    Reminder r,
-    DateTime now, {
-    required bool exact,
-  }) async {
-    final ids = <int>{};
+  /// The alarms for attempt [Reminder.attempts] to [Reminder.maxRepeats] of
+  /// [r], skipping times already past.
+  List<_Alarm> _alarmsOf(Reminder r, DateTime now) {
+    final alarms = <_Alarm>[];
     for (var a = r.attempts; a <= Reminder.maxRepeats; a++) {
       final at = r.dueAt.add(Reminder.repeatInterval * (a - r.attempts));
       if (at.isBefore(now)) continue;
-      ids.add(r.alarmId(a));
-      await _notifications.schedule(
+      alarms.add((
         id: r.alarmId(a),
         reminderId: r.id!,
         at: at,
         type: r.type,
         title: ReplyTemplates.alertTitle(r.type),
         body: ReplyTemplates.alertQuestion(r.type, r.title),
-        exact: exact,
-      );
+      ));
     }
-    return ids;
+    return alarms;
+  }
+
+  /// [alarms] unchanged when they fit in [max] (or there is no limit);
+  /// otherwise the [max] soonest. iOS keeps only 64 pending notifications,
+  /// so the furthest alarms wait for a later [sync] (on start, on resume
+  /// and after each answer) instead of being dropped by the system.
+  @visibleForTesting
+  static List<T> keepSoonest<T>(
+    List<T> alarms,
+    int? max,
+    DateTime Function(T alarm) timeOf,
+  ) {
+    if (max == null || alarms.length <= max) return alarms;
+    return ([
+      ...alarms,
+    ]..sort((a, b) => timeOf(a).compareTo(timeOf(b)))).take(max).toList();
   }
 
   // ---- The alert screen ----

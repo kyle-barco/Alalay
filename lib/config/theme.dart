@@ -16,6 +16,10 @@ abstract final class AlalayTheme {
   static const double minButtonHeight = 64;
   static const double gutter = 20;
 
+  /// Widest the app's content gets. On an iPad (or Android tablet) the
+  /// phone layouts sit in a centred column this wide instead of stretching.
+  static const double maxContentWidth = 600;
+
   // Brand sheet colours: only for the logo, launcher icon and splash.
   static const Color brandInk = Color(0xFF111111);
   static const Color brandGold = Color(0xFFF5B300);

@@ -7,13 +7,14 @@ import 'package:local_auth/local_auth.dart';
 
 import '../../utils/logger.dart';
 import '../clock.dart';
+import '../secure_storage.dart';
 
 /// Fingerprint or PIN lock for the Library and Pamilya on shared phones.
 ///
 /// Home, Lai, Features and reminders are never locked, so a forgotten PIN
-/// never blocks a reminder. The PIN lives in the Android Keystore through
-/// flutter_secure_storage (as a salted PBKDF2-HMAC-SHA256 hash), never in
-/// the database.
+/// never blocks a reminder. The PIN lives in the Android Keystore (iOS:
+/// Keychain, this phone only) through flutter_secure_storage (as a salted
+/// PBKDF2-HMAC-SHA256 hash), never in the database.
 ///
 /// Concrete class; tests subclass it.
 class LockService {
@@ -21,7 +22,7 @@ class LockService {
     this._auth,
     FlutterSecureStorage? storage,
     this.clock = const SystemClock(),
-  }) : _storage = storage ?? const FlutterSecureStorage();
+  }) : _storage = storage ?? alalaySecureStorage;
 
   static const String _pinKey = 'alalai_lock_pin_v1';
   static const String _failuresKey = 'alalai_pin_failures_v1';

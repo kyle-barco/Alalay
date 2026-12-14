@@ -69,11 +69,14 @@ dev_dependencies:
     sdk: flutter
 
 # Launcher icon: `dart run flutter_launcher_icons` regenerates the Android
-# mipmaps and the adaptive icon from the official logo. Android only (no ios/).
+# mipmaps, the adaptive icon and the iOS AppIcon set from the official logo.
 # The 16% inset keeps the logo inside the 66dp safe zone of every launcher mask.
+# iOS icons may not be transparent (App Store rule), so the logo sits on black.
 flutter_launcher_icons:
   android: "ic_launcher"
-  ios: false
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#000000"
   image_path: "assets/logo-icon.png"
   min_sdk_android: 29
   adaptive_icon_background: "#000000"

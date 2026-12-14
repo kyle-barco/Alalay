@@ -65,6 +65,37 @@ void main() {
     }
   }
 
+  group('on an iPhone', () {
+    const androidOnly = {
+      AppPermission.exactAlarms,
+      AppPermission.batteryExemption,
+      AppPermission.fullScreenAlerts,
+    };
+
+    test('the permissions step hides Android-only rows', () {
+      permissions.notOnThisPhone.addAll(androidOnly);
+      expect(setup.shownPermissions, [
+        AppPermission.microphone,
+        AppPermission.notifications,
+        AppPermission.camera,
+      ]);
+    });
+
+    test('microphone and notifications are enough to go on', () async {
+      permissions.notOnThisPhone.addAll(androidOnly);
+      await setup.refreshPermissions();
+      expect(setup.requiredPermissionsGranted, isFalse);
+      permissions.states[AppPermission.microphone] = PermissionState.granted;
+      permissions.states[AppPermission.notifications] = PermissionState.granted;
+      await setup.refreshPermissions();
+      expect(setup.requiredPermissionsGranted, isTrue);
+    });
+
+    test('an Android phone still shows every row', () {
+      expect(setup.shownPermissions, SetupController.permissionOrder);
+    });
+  });
+
   test('every step prompt is spoken, captioned and vibrated', () async {
     await setup.start();
     expect(tts.last, ReplyTemplates.setupWelcome);

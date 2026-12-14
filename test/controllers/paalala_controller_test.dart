@@ -175,6 +175,46 @@ void main() {
     });
   });
 
+  group('sync: iOS 64-notification limit', () {
+    test('only the soonest alarms are kept when the platform caps them', () async {
+      final r = await firstMedicine();
+      notifications.maxPending = 10;
+      await c.sync();
+      expect(notifications.pending, hasLength(10));
+      // The first day's alarm and its repeats are among the kept ones.
+      expect(notifications.alarmsOf(r.id!), [
+        DateTime(2026, 11, 23, 11, 0),
+        DateTime(2026, 11, 23, 11, 10),
+        DateTime(2026, 11, 23, 11, 20),
+        DateTime(2026, 11, 23, 11, 30),
+      ]);
+      final kept = notifications.pending.values.map((p) => p.at).toList()
+        ..sort();
+      // Ten soonest of one alarm a day at 11:00 + 3 repeats: days 1-2 in full,
+      // then the first two of day 3.
+      expect(kept.last, DateTime(2026, 11, 25, 11, 10));
+
+      // A second sync keeps the same ten instead of dropping them as stale.
+      await c.sync();
+      expect(notifications.pending, hasLength(10));
+    });
+
+    test('no cap (Android): every alarm of the window is scheduled', () async {
+      await firstMedicine();
+      await c.sync();
+      expect(notifications.pending.length, greaterThan(10));
+    });
+
+    test('keepSoonest keeps input order when everything fits', () {
+      final times = [DateTime(2026, 1, 3), DateTime(2026, 1, 1)];
+      expect(PaalalaController.keepSoonest(times, null, (t) => t), times);
+      expect(PaalalaController.keepSoonest(times, 2, (t) => t), times);
+      expect(PaalalaController.keepSoonest(times, 1, (t) => t), [
+        DateTime(2026, 1, 1),
+      ]);
+    });
+  });
+
   group('reconcile (PA-05)', () {
     test(
       'an unanswered reminder becomes missed with a "none" response',

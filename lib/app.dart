@@ -53,6 +53,7 @@ import 'services/speech_service.dart';
 import 'services/tts_service.dart';
 import 'utils/strings_fil.dart';
 import 'views/widgets/lai_bubble_overlay.dart';
+import 'views/widgets/content_column.dart';
 
 /// Root widget. All wiring happens here, once, in this order:
 /// services -> repositories -> controllers.
@@ -410,8 +411,12 @@ class _AlalayMaterialApp extends StatelessWidget {
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
-        // Lai's floating message and listening card lie over every screen.
-        child: LaiBubbleOverlay(child: child ?? const SizedBox.shrink()),
+        // On an iPad or tablet everything, Lai's layer too, stays in a
+        // phone-wide column.
+        child: ContentColumn(
+          // Lai's floating message and listening card lie over every screen.
+          child: LaiBubbleOverlay(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

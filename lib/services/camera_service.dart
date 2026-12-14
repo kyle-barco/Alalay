@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Size;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart'
     as mlkit;
 import 'package:image_picker/image_picker.dart';
@@ -98,7 +99,10 @@ class CameraService {
       final format = mlkit.InputImageFormatValue.fromRawValue(image.format.raw);
       if (format == null || image.planes.isEmpty) return null;
       final plane = image.planes.first;
-      final brightness = _averageLuma(plane.bytes);
+      final brightness = averageLuma(
+        plane.bytes,
+        bgra: format == mlkit.InputImageFormat.bgra8888,
+      );
       final input = mlkit.InputImage.fromBytes(
         bytes: plane.bytes,
         metadata: mlkit.InputImageMetadata(
@@ -123,16 +127,26 @@ class CameraService {
     }
   }
 
-  /// Average of every 16th luma byte (the Y plane comes first in NV21).
-  static double _averageLuma(List<int> bytes) {
+  /// Average brightness (0-255) of a sample of the frame. Android (NV21):
+  /// every 16th byte of the Y plane, which is luma already. iPhone
+  /// ([bgra], one 4-byte pixel per B,G,R,A): every 4th pixel, weighted as
+  /// luma (0.299 R + 0.587 G + 0.114 B) so a blue-only reading does not
+  /// call a warm, well-lit page dark.
+  @visibleForTesting
+  static double averageLuma(List<int> bytes, {bool bgra = false}) {
     if (bytes.isEmpty) return 0;
-    var sum = 0;
+    var sum = 0.0;
     var count = 0;
     for (var i = 0; i < bytes.length; i += 16) {
-      sum += bytes[i];
+      if (bgra) {
+        if (i + 2 >= bytes.length) break;
+        sum += 0.114 * bytes[i] + 0.587 * bytes[i + 1] + 0.299 * bytes[i + 2];
+      } else {
+        sum += bytes[i];
+      }
       count++;
     }
-    return sum / count;
+    return count == 0 ? 0 : sum / count;
   }
 
   /// Takes a still photo and returns its temporary file path.
