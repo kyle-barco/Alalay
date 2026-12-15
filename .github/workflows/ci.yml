@@ -6,6 +6,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+  # Actions tab > CI > Run workflow: runs every job (build-ios included) on
+  # the chosen branch, e.g. to check the iOS build without opening a PR.
+  workflow_dispatch:
 
 permissions:
   contents: read
