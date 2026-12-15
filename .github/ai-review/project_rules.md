@@ -1,4 +1,4 @@
-Alalay: a voice-first memory-support Android app (Flutter, Dart 3.13, minSdk 30) for Filipino seniors. UI and speech are Filipino; code and comments English. All data is local in an encrypted SQLite DB. No accounts, no server state. Source of truth for these rules: CLAUDE.md.
+Alalay: a voice-first memory-support app for Android (minSdk 30) and iOS 15+ (Flutter, Dart 3.13) for Filipino seniors. UI and speech are Filipino; code and comments English. All data is local in an encrypted SQLite DB. No accounts, no server state. Source of truth for these rules: CLAUDE.md.
 
 ## Layers (MVVM + Repository, Provider only)
 
@@ -22,7 +22,8 @@ Alalay: a voice-first memory-support Android app (Flutter, Dart 3.13, minSdk 30)
 - Home, Lai and reminders must never be behind the PIN/biometric lock; only Library and Pamilya may be locked. Anything that can stop or hide a medication reminder is CRITICAL.
 - Replace the senior's and family names with `[PANGALANn]` tokens (`NameMask`, names-to-mask setting) before any Gemini/AI call. This lives inside `GeminiAiService`: controllers pass raw text and must not mask themselves or call Gemini another way. AI calls are text-only and fall back to offline rules on failure/timeout.
 - Delete captured photos right after OCR, also on failure. Never persist audio.
-- DB key and PIN live only in Android Keystore via `flutter_secure_storage`; never log, print or store them in plaintext. PIN must match `^\d{4}$`.
+- DB key and PIN live only in secure storage via `flutter_secure_storage` (Android Keystore; iOS Keychain through `alalaySecureStorage`, this device only); never log, print or store them in plaintext. PIN must match `^\d{4}$`.
+- iOS keeps at most 64 pending notifications: schedule alarms through `PaalalaController.sync`, which honours `NotificationService.maxPending`.
 - No `CALL_PHONE` permission; `CallService` only opens a `tel:` URI in the dialer.
 - Gemini is called over REST with a developer key from `--dart-define-from-file=secrets.json` (`AppConfig.geminiApiKey`). The key must never be hardcoded, logged, put in a URL or committed (`secrets.json` is gitignored). No Firebase in the project.
 - Adding a DB column requires updating `Schema` and bumping the version with a migration. `SettingsRepository.eraseAllData()` deletes rows in dependency order; no shortcuts.

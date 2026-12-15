@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -24,8 +25,13 @@ abstract class NotificationService {
   Future<void> refreshTimeZone();
 
   /// False when the user revoked exact alarms; alarms then fall back to
-  /// inexact ones (FR-3).
+  /// inexact ones (FR-3). Always true on iOS, which has no such setting.
   Future<bool> canScheduleExact();
+
+  /// The most alarms the platform keeps, or null for no limit. iOS keeps
+  /// only 64 pending notifications and silently drops the rest, so callers
+  /// schedule the soonest ones up to this number.
+  int? get maxPending;
 
   /// Schedules one alarm. The same [id] replaces an earlier alarm, so
   /// scheduling twice is safe. [title] and [body] never contain a dose.
@@ -84,6 +90,27 @@ class FlutterNotificationService implements NotificationService {
   static const String medicineChannelId = 'paalala_medicine_v1';
   static const String appointmentChannelId = 'paalala_appointment_v1';
 
+  /// iOS's limit of 64 pending notifications, minus the two Sanayin
+  /// invitations ([NotificationService.practiceDailyId] and
+  /// [NotificationService.practiceLaterId]) and two to spare.
+  static const int iosMaxPending = 60;
+
+  static bool get _isIOS =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// iOS: shown even while AlalAi is open, with sound, and as time-sensitive
+  /// so a medicine reminder breaks through Focus (needs the Time Sensitive
+  /// Notifications entitlement in ios/Runner/Runner.entitlements). iOS has
+  /// no custom vibration patterns or alarm channels.
+  static const DarwinNotificationDetails _darwinAlarm =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      );
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   final StreamController<int> _taps = StreamController<int>.broadcast();
@@ -103,6 +130,13 @@ class FlutterNotificationService implements NotificationService {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_alalai'),
+        // Setup asks for the notification permission with a spoken reason
+        // (SU-07), so the plugin must not pop the iOS prompt at startup.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (response) {
         final id = _tapOf(response.payload);
@@ -145,10 +179,16 @@ class FlutterNotificationService implements NotificationService {
     }
   }
 
-  // Web never schedules (below), so there is no exact-alarm limit to report.
+  // Web never schedules (below) and iOS has no exact-alarm setting, so
+  // there is no exact-alarm limit to report on either.
   @override
   Future<bool> canScheduleExact() async =>
-      kIsWeb || (await _android?.canScheduleExactNotifications() ?? false);
+      kIsWeb ||
+      _isIOS ||
+      (await _android?.canScheduleExactNotifications() ?? false);
+
+  @override
+  int? get maxPending => _isIOS ? iosMaxPending : null;
 
   @override
   Future<void> schedule({
@@ -179,6 +219,7 @@ class FlutterNotificationService implements NotificationService {
           audioAttributesUsage: AudioAttributesUsage.alarm,
           vibrationPattern: Int64List.fromList(pattern.timings),
         ),
+        iOS: _darwinAlarm,
       ),
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
@@ -209,6 +250,13 @@ class FlutterNotificationService implements NotificationService {
           importance: Importance.max,
           priority: Priority.max,
           vibrationPattern: Int64List.fromList(FeedbackPattern.reply.timings),
+        ),
+        // A practice invitation is not urgent: no Focus breakthrough.
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
         ),
       ),
       androidScheduleMode: exact

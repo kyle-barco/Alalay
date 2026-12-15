@@ -308,4 +308,41 @@ void main() {
       expect(result?.text, 'pangalawa');
     });
   });
+
+  group('iOS recognizer error codes map like the Android ones', () {
+    test('error_retry (heard nothing) is a timeout', () {
+      expect(const SpeechResult(errorCode: 'error_retry').timedOut, isTrue);
+      expect(const SpeechResult(errorCode: 'error_retry').noMatch, isTrue);
+    });
+
+    test('a missing on-device model is an unavailable language', () {
+      expect(
+        const SpeechResult(errorCode: 'error_assets_not_installed')
+            .languageUnavailable,
+        isTrue,
+      );
+    });
+
+    test('a lost link to the recognizer is a network error', () {
+      for (final code in [
+        'error_speech_recognizer_connection_invalidated',
+        'error_speech_recognizer_connection_interrupted',
+      ]) {
+        expect(SpeechResult(errorCode: code).isNetworkError, isTrue);
+      }
+    });
+
+    test('the Android codes still map as before', () {
+      expect(
+        const SpeechResult(errorCode: 'error_speech_timeout').timedOut,
+        isTrue,
+      );
+      expect(
+        const SpeechResult(errorCode: 'error_network').isNetworkError,
+        isTrue,
+      );
+      expect(const SpeechResult(errorCode: 'error_no_match').timedOut, isFalse);
+      expect(const SpeechResult().isNetworkError, isFalse);
+    });
+  });
 }

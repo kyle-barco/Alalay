@@ -373,7 +373,7 @@ class _PermissionsStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<SetupController>();
-    final order = SetupController.permissionOrder;
+    final order = c.shownPermissions;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(

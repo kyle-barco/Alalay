@@ -2,7 +2,7 @@
 
 Alalay is a voice-first memory-support assistant for Filipino seniors. All data is local and encrypted. There are no user accounts and no server-side state.
 
-**Platform**: Android only (minSdk 30). No iOS directory. Web scaffold exists but is not developed.  
+**Platform**: Android (minSdk 30) and iOS 15+ (iPhone and iPad; `ios/`, plan in `PLAN/ios-support/`). iOS builds need a Mac; CI's `build-ios` job builds it unsigned. Web scaffold exists but is not developed.  
 **Language**: UI and TTS in Filipino (Tagalog). Code and comments in English.  
 **SDK constraint**: Dart `^3.13.7`, Flutter 3.x.
 
@@ -198,7 +198,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file. Schema v11 (12 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`, v9 adds `chat_sessions` and `chat_messages.session_id`, v10 adds `chat_messages.notice` and merges Abiso into the Lai chats, v11 adds `chat_sessions.pinned` and `archived`). DB encryption key: 32 random bytes in Android Keystore under `alalay_db_key_v1`.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file (iOS: excluded from backups through the `excludeFromBackup` method in `ios/Runner/AppDelegate.swift`). Schema v11 (12 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`, v9 adds `chat_sessions` and `chat_messages.session_id`, v10 adds `chat_messages.notice` and merges Abiso into the Lai chats, v11 adds `chat_sessions.pinned` and `archived`). DB encryption key: 32 random bytes in Android Keystore (iOS Keychain, this device only) under `alalay_db_key_v1`. Secure storage is always `alalaySecureStorage` (`lib/services/secure_storage.dart`); a fresh install (no DB file) clears what an earlier install left in it.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat; `notice` = 1 for what Lai said on another screen, shown with an Abiso tag; newest 100 per session, doses blanked), `chat_sessions` (Lai history: newest 30 unpinned kept, pinned never pruned; renamed, pinned or archived from the panel's ⋯ menu).
 
@@ -217,8 +217,8 @@ Rules:
 2. **Name masking**: `GeminiAiService` replaces user names with `[PANGALAN]` before any Gemini call and restores them in the answer, and sends nothing when online AI is off. Callers pass raw text; never call Gemini around it.
 3. **Media lifecycle**: Delete captured photos immediately after OCR (even on failure). No audio files are ever persisted.
 4. **Lock scope**: Library and Pamilya tabs may be PIN/biometric-locked. **Home, Lai, and reminders must never be locked** — blocking medication alerts is a safety violation.
-5. **DB key**: Stored in Android Keystore via `flutter_secure_storage`. Never log or expose the key.
-6. **PIN storage**: Under key `alalai_lock_pin_v1` in Keystore. Must match `^\d{4}$`. Never store in plaintext.
+5. **DB key**: Stored in Android Keystore / iOS Keychain via `alalaySecureStorage`. Never log or expose the key.
+6. **PIN storage**: Under key `alalai_lock_pin_v1` in Keystore / Keychain. Must match `^\d{4}$`. Never store in plaintext.
 7. **`CALL_PHONE` permission is not held.** `CallService` opens a `tel:` URI in the dialer only. Never dial programmatically.
 
 ---
@@ -292,7 +292,18 @@ flutter build apk --debug --dart-define-from-file=secrets.json
 
 # Build APK (release)
 flutter build apk --release --dart-define-from-file=secrets.json
+
+# iOS (Mac only; README "iPhone and iPad")
+bash ios/scripts/fetch_mlkit_bundle.sh
+flutter build ios --simulator --debug --no-codesign
+flutter build ipa --release --dart-define-from-file=secrets.json
 ```
+
+### iOS notes
+- Plugins come through Swift Package Manager; `ios/Podfile` only carries the CocoaPods-only ones (`sqflite_sqlcipher`, `flutter_tts`). Keep `platform :ios, '15.0'`.
+- Platform branches live in services only (`PermissionService.appliesHere`, `NotificationService.maxPending`, TTS audio session). Controllers stay platform-free.
+- iOS keeps at most 64 pending notifications: `PaalalaController.sync` schedules the soonest `maxPending`. Never schedule alarms elsewhere.
+- New usage-description keys go in `ios/Runner/Info.plist` in Filipino; permission_handler compiles in only the permissions that have one.
 
 ---
 
@@ -302,7 +313,7 @@ Do not add a dependency for functionality already covered by an installed packag
 
 Before adding any package:
 1. Search `pubspec.yaml` for existing coverage.
-2. Confirm the package supports Android API 29+.
+2. Confirm the package supports Android API 29+ and iOS 15.
 3. Prefer packages already in the project.
 4. Dev only: `flutter_lints`, `sqflite_common_ffi`, integration test runner.
 

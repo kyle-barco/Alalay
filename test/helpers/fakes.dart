@@ -254,6 +254,10 @@ class FakeNotifications implements NotificationService {
   @override
   Future<bool> canScheduleExact() async => exactAllowed;
 
+  /// Null = Android (no limit); a number = iOS's pending-notification cap.
+  @override
+  int? maxPending;
+
   @override
   Future<void> schedule({
     required int id,
@@ -322,6 +326,14 @@ class FakePermissions implements PermissionService {
   final Set<AppPermission> deny = {};
   final List<AppPermission> requested = [];
   int settingsOpened = 0;
+
+  /// Permissions the fake phone does not have (an iPhone: exact alarms,
+  /// battery, full-screen). Empty means an Android phone.
+  final Set<AppPermission> notOnThisPhone = {};
+
+  @override
+  bool appliesHere(AppPermission permission) =>
+      !notOnThisPhone.contains(permission);
 
   @override
   Future<PermissionState> status(AppPermission permission) async =>

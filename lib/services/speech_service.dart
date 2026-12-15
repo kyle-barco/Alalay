@@ -38,7 +38,8 @@ class SpeechResult {
 
   final String text;
 
-  /// Android recognizer error such as `error_no_match`, or null.
+  /// Recognizer error such as `error_no_match`, or null. Android and iOS
+  /// name their errors differently; the getters below accept both.
   final String? errorCode;
 
   /// True when this result came from on-device recognition (either requested
@@ -47,19 +48,25 @@ class SpeechResult {
 
   bool get hasText => text.trim().isNotEmpty;
 
-  /// The offline Filipino language pack is missing (SU-08).
+  /// The offline Filipino language pack is missing (SU-08). iOS:
+  /// `error_assets_not_installed` (its on-device model is not downloaded).
   bool get languageUnavailable =>
       errorCode == 'error_language_unavailable' ||
-      errorCode == 'error_language_not_supported';
+      errorCode == 'error_language_not_supported' ||
+      errorCode == 'error_assets_not_installed';
 
-  /// Online recognition failed due to missing/unreachable network.
+  /// Online recognition failed due to missing/unreachable network. iOS
+  /// reports a lost link to Apple's recognizer as a connection error.
   bool get isNetworkError =>
       errorCode == 'error_network' ||
       errorCode == 'error_network_timeout' ||
-      errorCode == 'error_server';
+      errorCode == 'error_server' ||
+      (errorCode?.startsWith('error_speech_recognizer_connection_') ?? false);
 
-  /// Silence / no speech detected before timeout.
-  bool get timedOut => errorCode == 'error_speech_timeout';
+  /// Silence / no speech detected before timeout. iOS: `error_retry`, sent
+  /// when it heard no speech.
+  bool get timedOut =>
+      errorCode == 'error_speech_timeout' || errorCode == 'error_retry';
 
   /// Recognizer finished without matching intelligible words.
   bool get speechNotUnderstood => errorCode == 'error_no_match';
@@ -92,8 +99,11 @@ abstract class SpeechService {
   Future<bool> hasFilipinoLocale();
 }
 
-/// Uses the Android SpeechRecognizer through speech_to_text, plus the app's
-/// `system` MethodChannel for Android 13+ online/on-device language queries.
+/// Uses the Android SpeechRecognizer (or iOS SFSpeechRecognizer) through
+/// speech_to_text, plus the app's `system` MethodChannel for Android 13+
+/// online/on-device language queries. iOS has no such channel method, so
+/// there [checkFilipinoSupport] reads speech_to_text's `locales()` (iOS's
+/// supported recognition languages).
 class SpeechToTextService implements SpeechService {
   SpeechToTextService([
     SpeechToText? speech,
@@ -367,7 +377,8 @@ class SpeechToTextService implements SpeechService {
     );
     if (_lastWords.trim().isNotEmpty &&
         (error.errorMsg == 'error_no_match' ||
-            error.errorMsg == 'error_speech_timeout')) {
+            error.errorMsg == 'error_speech_timeout' ||
+            error.errorMsg == 'error_retry')) {
       _finish(SpeechResult(text: _lastWords, usedOnDevice: _turnOnDevice));
       return;
     }

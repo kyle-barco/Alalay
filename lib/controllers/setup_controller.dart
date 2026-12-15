@@ -411,10 +411,17 @@ class SetupController extends ChangeNotifier with SpokenReplyMixin {
 
   static bool isRequired(AppPermission p) => requiredPermissions.contains(p);
 
+  /// The rows the permissions step shows: [permissionOrder] without the
+  /// ones this phone does not have (on an iPhone: exact alarms, battery and
+  /// full-screen alerts, which are Android-only).
+  List<AppPermission> get shownPermissions =>
+      permissionOrder.where(_permissions.appliesHere).toList();
+
   bool isGranted(AppPermission p) =>
       _permissionStates[p] == PermissionState.granted;
 
-  bool get requiredPermissionsGranted => requiredPermissions.every(isGranted);
+  bool get requiredPermissionsGranted =>
+      requiredPermissions.where(_permissions.appliesHere).every(isGranted);
 
   /// A tap on a permission row. Rows can be tapped one after another
   /// without waiting: Android shows one permission popup at a time, so the

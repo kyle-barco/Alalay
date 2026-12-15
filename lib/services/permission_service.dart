@@ -18,22 +18,49 @@ abstract class PermissionService {
 
   /// Opens this app's page in the phone's Settings.
   Future<bool> openSettings();
+
+  /// False for a permission this platform does not have (exact alarms,
+  /// battery exemption and full-screen alerts exist only on Android), so
+  /// Setup does not show a row for it.
+  bool appliesHere(AppPermission permission);
 }
 
 /// The real permissions, through permission_handler. Full-screen alerts use
 /// a small platform channel in MainActivity.kt, because Android 14 exposes
 /// that check only through NotificationManager.canUseFullScreenIntent().
 ///
-/// Only Android has these permissions. Anywhere else (the web build in
-/// Chrome, a desktop run) every permission reads as granted, so Setup is
-/// not stuck on requests the platform cannot answer.
+/// Android has all of them. iOS has camera, microphone and notifications;
+/// there the microphone also needs speech recognition, because iOS asks for
+/// both before it turns speech into text. Anywhere else (the web build in
+/// Chrome, a desktop run) and for a permission the platform does not have,
+/// the permission reads as granted, so Setup is not stuck on requests the
+/// platform cannot answer.
 class ConcretePermissionService implements PermissionService {
-  ConcretePermissionService({bool? isAndroid})
+  ConcretePermissionService({bool? isAndroid, bool? isIOS})
     : _isAndroid =
           isAndroid ??
-          (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+          (!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
+      _isIOS =
+          isIOS ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
 
   final bool _isAndroid;
+  final bool _isIOS;
+
+  static const Set<AppPermission> _iosPermissions = {
+    AppPermission.camera,
+    AppPermission.microphone,
+    AppPermission.notifications,
+  };
+
+  /// Only iOS hides rows. The web and desktop dev runs keep every row (each
+  /// reads as granted) so they show the Android Setup screen.
+  @override
+  bool appliesHere(AppPermission permission) =>
+      !_isIOS || _iosPermissions.contains(permission);
+
+  /// Whether to ask the platform at all.
+  bool _asks(AppPermission permission) =>
+      (_isAndroid || _isIOS) && appliesHere(permission);
 
   static const MethodChannel _system = MethodChannel(
     'com.alalayai.alalay/system',
@@ -41,8 +68,14 @@ class ConcretePermissionService implements PermissionService {
 
   @override
   Future<PermissionState> status(AppPermission permission) async {
-    if (!_isAndroid) return PermissionState.granted;
+    if (!_asks(permission)) return PermissionState.granted;
     try {
+      if (_isIOS && permission == AppPermission.microphone) {
+        return _weaker(
+          _map(await Permission.microphone.status),
+          _map(await Permission.speech.status),
+        );
+      }
       if (permission == AppPermission.fullScreenAlerts) {
         final ok = await _system.invokeMethod<bool>('canUseFullScreenIntent');
         return (ok ?? true) ? PermissionState.granted : PermissionState.denied;
@@ -56,8 +89,13 @@ class ConcretePermissionService implements PermissionService {
 
   @override
   Future<PermissionState> request(AppPermission permission) async {
-    if (!_isAndroid) return PermissionState.granted;
+    if (!_asks(permission)) return PermissionState.granted;
     try {
+      if (_isIOS && permission == AppPermission.microphone) {
+        final mic = _map(await Permission.microphone.request());
+        if (mic != PermissionState.granted) return mic;
+        return _weaker(mic, _map(await Permission.speech.request()));
+      }
       if (permission == AppPermission.fullScreenAlerts) {
         if (await status(permission) == PermissionState.granted) {
           return PermissionState.granted;
@@ -74,7 +112,7 @@ class ConcretePermissionService implements PermissionService {
 
   @override
   Future<bool> openSettings() async {
-    if (!_isAndroid) return false;
+    if (!_isAndroid && !_isIOS) return false;
     try {
       return await openAppSettings();
     } catch (_) {
@@ -90,6 +128,10 @@ class ConcretePermissionService implements PermissionService {
     AppPermission.batteryExemption => Permission.ignoreBatteryOptimizations,
     AppPermission.fullScreenAlerts => throw StateError('Uses platform channel'),
   };
+
+  /// The less useful of two states: blocked, then denied, then granted.
+  static PermissionState _weaker(PermissionState a, PermissionState b) =>
+      a.index > b.index ? a : b;
 
   static PermissionState _map(PermissionStatus status) {
     if (status.isGranted || status.isLimited) return PermissionState.granted;
