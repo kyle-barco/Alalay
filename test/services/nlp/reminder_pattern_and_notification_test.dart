@@ -103,7 +103,10 @@ void main() {
           dueAt: DateTime(2026, 12, 9, 15, 0),
         ),
       ];
-      final patterns = detector.detect(history);
+      final patterns = detector.detect(
+        history,
+        now: DateTime(2026, 12, 10, 10, 0),
+      );
       expect(patterns.length, 1);
       expect(patterns.first.occurrences, 3);
       expect(

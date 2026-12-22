@@ -35,10 +35,9 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
     required this.tts,
     required this.feedback,
     this._matcher = const TextMatcher(),
-    PracticeQuestionBuilder builder = const PracticeQuestionBuilder(),
-    ReminderRepository? reminders,
-  }) : _builder = builder,
-       _reminders = reminders {
+    this._builder = const PracticeQuestionBuilder(),
+    this._reminders,
+  }) {
     _settings.addListener(_onSettings);
   }
 

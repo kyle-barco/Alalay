@@ -69,8 +69,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(_brightness(tester), Brightness.light);
 
+    // The theme choices are inside the "Itsura ng App" dropdown.
+    await tester.tap(find.text('Itsura ng App'));
+    await tester.pumpAndSettle();
     final madilim = find.text(StringsFil.themeNames[2]);
-    await tester.scrollUntilVisible(madilim, 200);
     await tester.ensureVisible(madilim);
     await tester.pumpAndSettle();
     await tester.tap(madilim);
