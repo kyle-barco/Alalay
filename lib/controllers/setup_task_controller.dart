@@ -161,11 +161,12 @@ class SetupTaskController extends ChangeNotifier with SpokenReplyMixin {
   }
 
   /// Back without Tapos: nothing is marked done, a pending medicine is
-  /// dropped.
-  void close() {
+  /// dropped. Pass [notify] false from a widget's dispose, where listeners
+  /// must not be rebuilt.
+  void close({bool notify = true}) {
     _active = null;
     _pendingMedicine = null;
-    safeNotify();
+    if (notify) safeNotify();
   }
 
   /// Whether Tapos is allowed now.

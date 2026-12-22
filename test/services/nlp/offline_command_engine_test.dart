@@ -279,6 +279,28 @@ void main() {
   });
 
   group('Confidence guards: negations, questions, ambiguity, non-commands', () {
+    test('"bukas" as tomorrow is a reminder, not a request to open', () {
+      for (final phrase in [
+        'Paalala bukas ng 9 AM',
+        'Paalala bukas',
+        'Bukas ng 9 AM paalala',
+        'Reminder bukas ng umaga',
+      ]) {
+        final m = engine.evaluate(phrase, now: now);
+        expect(m.shouldExecute, isFalse, reason: phrase);
+        expect(m.needsClarification, isFalse, reason: phrase);
+      }
+    });
+
+    test('"Bukas ang ..." heard for "Buksan ang ..." still opens', () {
+      expectIntent('Bukas ang Paalala.', AppCommandIntent.navigatePaalala);
+      expectIntent('Bukas mo ang Paalala.', AppCommandIntent.navigatePaalala);
+      expectIntent(
+        'Tingnan ang mga paalala ko bukas.',
+        AppCommandIntent.navigatePaalala,
+      );
+    });
+
     test('negated instructions never execute', () {
       for (final phrase in [
         'Huwag mong lakihan ang text.',

@@ -78,6 +78,13 @@ abstract final class OfflineCommandDictionary {
     'homepage',
   ];
 
+  /// "bukas" meaning "tomorrow". It is also in [navVerbs] because speech
+  /// recognizers write "Buksan ang ..." as "Bukas ang ...", so it means
+  /// "open" only right before the thing to open.
+  static final RegExp tomorrowPattern = RegExp(
+    r'\bbukas\b(?! (?:po |mo |natin |nga )*(?:ang|yung|si)\b)',
+  );
+
   static const List<String> paalalaTargets = [
     'paalala',
     'reminder',

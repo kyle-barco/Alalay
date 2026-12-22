@@ -110,13 +110,17 @@ class LockSettingsScreen extends StatefulWidget {
 
 class _LockSettingsScreenState extends State<LockSettingsScreen>
     with WidgetsBindingObserver {
-  late final ProfileController _profile = context.read<ProfileController>();
-  late final SetupTaskController _task = context.read<SetupTaskController>();
+  // Read in initState, not lazily: when the page is left while still locked,
+  // the first use would be in dispose, where context can no longer be read.
+  late final ProfileController _profile;
+  late final SetupTaskController _task;
   bool _opened = false;
 
   @override
   void initState() {
     super.initState();
+    _profile = context.read<ProfileController>();
+    _task = context.read<SetupTaskController>();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -139,7 +143,7 @@ class _LockSettingsScreenState extends State<LockSettingsScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (_task.active == SetupTask.phoneLock) _task.close();
+    if (_task.active == SetupTask.phoneLock) _task.close(notify: false);
     _profile.relock(notify: false);
     super.dispose();
   }

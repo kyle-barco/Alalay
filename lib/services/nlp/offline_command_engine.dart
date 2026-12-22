@@ -114,6 +114,19 @@ class OfflineCommandEngine {
       }
     }
 
+    // Resolve "Paalala bukas ng 9 AM" (a reminder for tomorrow) vs "Buksan
+    // ang Paalala": "bukas" as "tomorrow" is not a verb, so without another
+    // navigation verb nothing is being opened.
+    if (OfflineCommandDictionary.tomorrowPattern.hasMatch(rawNorm) &&
+        !_matchesAnyInGroup(rawNorm, [
+          for (final w in contentTokens)
+            if (w != 'bukas') w,
+        ], OfflineCommandDictionary.navVerbs)) {
+      scores.removeWhere(
+        (intent, _) => intent.subject == CommandContextSubject.navigation,
+      );
+    }
+
     // Resolve "balik sa home" vs generic "balik tayo": if a specific
     // navigation target matched alongside navigateBack, prefer the target.
     if (scores.containsKey(AppCommandIntent.navigateBack)) {

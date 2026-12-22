@@ -166,10 +166,10 @@ void main() {
           FixedClock(DateTime(2026, 11, 23, 10)),
         );
         await tester.runAsync(
-          () => medicines.insert(
+          () => medicines.add(
             Medicine(
               name: 'Losartan',
-              times: const [TimeOfDaySpec(8, 0)],
+              times: const [DailyTime(8, 0)],
               startDate: DateTime(2026, 11, 23),
             ),
           ),
@@ -214,7 +214,16 @@ void main() {
 
         await tester.tap(find.text(StringsFil.tabGamot));
         await settle(tester);
-        expect(find.text(StringsFil.listMedicines), findsOneWidget);
+        final heading = find.text(StringsFil.listMedicines);
+        expect(heading, findsOneWidget);
+        // Text this large leaves the empty message below the fold.
+        await tester.scrollUntilVisible(
+          find.text(StringsFil.emptyMedicines),
+          100,
+          scrollable: find
+              .ancestor(of: heading, matching: find.byType(Scrollable))
+              .first,
+        );
         expect(find.text(StringsFil.emptyMedicines), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

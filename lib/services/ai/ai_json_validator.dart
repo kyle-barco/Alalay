@@ -180,9 +180,7 @@ abstract final class AiJsonValidator {
         }
         final title = (item != null && item.isNotEmpty) ? item : null;
         if (parsedDatetime == null && title == null) {
-          throw const FormatException(
-            'set_reminder requires item or datetime',
-          );
+          throw const FormatException('set_reminder requires item or datetime');
         }
         return ParsedIntent(
           intent: IntentType.setReminder,

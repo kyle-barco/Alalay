@@ -1,6 +1,7 @@
 import 'package:alalay/controllers/settings_controller.dart';
 import 'package:alalay/controllers/shell_controller.dart';
 import 'package:alalay/models/app_settings.dart';
+import 'package:alalay/routes/app_routes.dart';
 import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/utils/strings_fil.dart';
 import 'package:alalay/views/screens/profile/profile_screen.dart';
@@ -31,20 +32,25 @@ void main() {
   }
 
   Future<void> tapRow(WidgetTester tester, String title) async {
-    final row = find.descendant(
+    final matches = find.descendant(
       of: find.byType(ProfileScreen),
       matching: find.text(title),
     );
-    await tester.scrollUntilVisible(
-      row,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(ProfileScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final list = find
+        .descendant(
+          of: find.byType(ProfileScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    // Look from the top down; rows below the fold are not built yet.
+    tester.state<ScrollableState>(list).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 20 && matches.evaluate().isEmpty; i++) {
+      await tester.drag(list, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+    // The first match: an open dropdown repeats the title above its controls.
+    final row = matches.first;
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
@@ -59,8 +65,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('each Profile settings row opens its own page with only its '
-      'controls, and system back returns to Profile', (tester) async {
+  testWidgets(
+    'Profile text, voice and theme rows open and close their controls '
+    'in place',
+    (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(setupDone: true),
+      );
+      await openProfile(tester);
+
+      final rows = <String, List<Type>>{
+        StringsFil.settingsText: [TextSizePicker],
+        StringsFil.settingsVoiceName: [VoiceSpeedPicker, VoiceTonePicker],
+        StringsFil.settingsTheme: [ThemePicker],
+      };
+      for (final MapEntry(key: row, value: controls) in rows.entries) {
+        for (final t in controls) {
+          expect(find.byType(t), findsNothing, reason: '$row / $t closed');
+        }
+        await tapRow(tester, row);
+        for (final t in controls) {
+          expect(find.byType(t), findsOneWidget, reason: '$row / $t open');
+        }
+        expect(find.byType(ProfileScreen), findsOneWidget, reason: row);
+        await tapRow(tester, row);
+        for (final t in controls) {
+          expect(
+            find.byType(t),
+            findsNothing,
+            reason: '$row / $t closed again',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets('each settings page shows only its own controls, and system '
+      'back returns to Profile', (tester) async {
     await pumpAlalay(
       tester,
       database: database,
@@ -68,15 +112,40 @@ void main() {
     );
     await openProfile(tester);
 
-    final pages = <String, (Type, List<Type>)>{
-      StringsFil.settingsText: (TextSizeSettingsScreen, [TextSizePicker]),
+    Future<void> route(String name) async {
+      AppRoutes.navigatorKey.currentState!.pushNamed(name);
+      await settle(tester);
+      await tester.pumpAndSettle();
+    }
+
+    // Lock and Terms open from their Profile rows; the other three rows are
+    // dropdowns now, so their pages are opened by route.
+    final pages = <String, (Type, List<Type>, Future<void> Function())>{
+      StringsFil.settingsText: (
+        TextSizeSettingsScreen,
+        [TextSizePicker],
+        () => route(AppRoutes.settingsText),
+      ),
       StringsFil.settingsVoiceName: (
         VoiceSettingsScreen,
         [VoiceSpeedPicker, VoiceTonePicker],
+        () => route(AppRoutes.settingsVoice),
       ),
-      StringsFil.settingsTheme: (ThemeSettingsScreen, [ThemePicker]),
-      StringsFil.settingsLock: (LockSettingsScreen, [PhoneLockTaskBody]),
-      StringsFil.settingsTerms: (PrivacySettingsScreen, [ConsentText]),
+      StringsFil.settingsTheme: (
+        ThemeSettingsScreen,
+        [ThemePicker],
+        () => route(AppRoutes.settingsTheme),
+      ),
+      StringsFil.settingsLock: (
+        LockSettingsScreen,
+        [PhoneLockTaskBody],
+        () => tapRow(tester, StringsFil.settingsLock),
+      ),
+      StringsFil.settingsTerms: (
+        PrivacySettingsScreen,
+        [ConsentText],
+        () => tapRow(tester, StringsFil.settingsTerms),
+      ),
     };
     const allControls = [
       TextSizePicker,
@@ -87,8 +156,9 @@ void main() {
       ConsentText,
     ];
 
-    for (final MapEntry(key: row, value: (page, controls)) in pages.entries) {
-      await tapRow(tester, row);
+    for (final MapEntry(key: row, value: (page, controls, open))
+        in pages.entries) {
+      await open();
       expect(find.byType(page), findsOneWidget, reason: row);
       expect(find.byType(SettingsScreen), findsNothing, reason: row);
       for (final t in allControls) {
@@ -109,54 +179,56 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-  testWidgets('a value changed on its page is saved and shown again on '
-      'reopening; other settings stay as they were', (tester) async {
-    await pumpAlalay(
-      tester,
-      database: database,
-      settings: const AppSettings(setupDone: true),
-    );
-    await openProfile(tester);
-    final settings = tester
-        .element(find.byType(ProfileScreen))
-        .read<SettingsController>();
-    final before = settings.settings;
+  testWidgets(
+    'a value changed in its Profile dropdown is saved and shown again '
+    'on reopening; other settings stay as they were',
+    (tester) async {
+      await pumpAlalay(
+        tester,
+        database: database,
+        settings: const AppSettings(setupDone: true),
+      );
+      await openProfile(tester);
+      final settings = tester
+          .element(find.byType(ProfileScreen))
+          .read<SettingsController>();
+      final before = settings.settings;
 
-    await tapRow(tester, StringsFil.settingsTheme);
-    await tester.tap(find.bySemanticsLabel(StringsFil.themeNames[2]).first);
-    await settle(tester);
-    expect(settings.settings.themeMode, AppThemeMode.values[2]);
-    await systemBack(tester);
+      await tapRow(tester, StringsFil.settingsTheme);
+      await tester.tap(find.bySemanticsLabel(StringsFil.themeNames[2]).first);
+      await settle(tester);
+      expect(settings.settings.themeMode, AppThemeMode.values[2]);
+      await tapRow(tester, StringsFil.settingsTheme);
+      expect(find.byType(ThemePicker), findsNothing);
 
-    await tapRow(tester, StringsFil.settingsText);
-    await tester.tap(
-      find.bySemanticsLabel(StringsFil.textPresetNames[2]).first,
-    );
-    await settle(tester);
-    expect(settings.settings.textSize, AppSettings.textPresets[2]);
-    // The back disc returns to Profile too.
-    await tester.pageBack();
-    await settle(tester);
-    await tester.pumpAndSettle();
+      await tapRow(tester, StringsFil.settingsText);
+      await tester.tap(
+        find.bySemanticsLabel(StringsFil.textPresetNames[2]).first,
+      );
+      await settle(tester);
+      expect(settings.settings.textSize, AppSettings.textPresets[2]);
+      await tapRow(tester, StringsFil.settingsText);
+      expect(find.byType(TextSizePicker), findsNothing);
 
-    // Reopened: the saved choices are selected; voice is untouched.
-    await tapRow(tester, StringsFil.settingsTheme);
-    expect(
-      tester
-          .widget<PillSegments>(
-            find.descendant(
-              of: find.byType(ThemePicker),
-              matching: find.byType(PillSegments),
-            ),
-          )
-          .selected,
-      2,
-    );
-    expect(settings.settings.themeMode, AppThemeMode.values[2]);
-    expect(settings.settings.textSize, AppSettings.textPresets[2]);
-    expect(settings.settings.speechRate, before.speechRate);
-    expect(settings.settings.pitch, before.pitch);
-  });
+      // Reopened: the saved choices are selected; voice is untouched.
+      await tapRow(tester, StringsFil.settingsTheme);
+      expect(
+        tester
+            .widget<PillSegments>(
+              find.descendant(
+                of: find.byType(ThemePicker),
+                matching: find.byType(PillSegments),
+              ),
+            )
+            .selected,
+        2,
+      );
+      expect(settings.settings.themeMode, AppThemeMode.values[2]);
+      expect(settings.settings.textSize, AppSettings.textPresets[2]);
+      expect(settings.settings.speechRate, before.speechRate);
+      expect(settings.settings.pitch, before.pitch);
+    },
+  );
 
   testWidgets('the Lock page asks for the PIN first when a lock is on', (
     tester,

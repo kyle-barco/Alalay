@@ -899,7 +899,7 @@ void main() {
 
   group('missing-info reminder follow-up (typed and voice)', () {
     Future<void> sayByVoice(String utterance) async {
-      speech.next = SpeechResult(text: utterance);
+      speech.queue.add(SpeechResult(text: utterance));
       await c.listen();
     }
 
@@ -1096,22 +1096,28 @@ void main() {
       );
     });
 
-    test('schedule correction during missing-task updates time and re-asks task', () async {
-      await c.send('Paalala bukas ng 9 AM');
-      await c.send('10 AM pala');
-      final expectedTomorrow10Am = DateTime(2026, 11, 24, 10);
-      expect(c.pendingQuestion, isNull);
-      expect(
-        c.messages.last.text,
-        ReplyTemplates.askReminderWhatFor(expectedTomorrow10Am),
-      );
+    test(
+      'schedule correction during missing-task updates time and re-asks task',
+      () async {
+        await c.send('Paalala bukas ng 9 AM');
+        await c.send('10 AM pala');
+        final expectedTomorrow10Am = DateTime(2026, 11, 24, 10);
+        expect(c.pendingQuestion, isNull);
+        expect(
+          c.messages.last.text,
+          ReplyTemplates.askReminderWhatFor(expectedTomorrow10Am),
+        );
 
-      await c.send('Bumili ng gamot');
-      expect(
-        c.pendingQuestion,
-        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow10Am),
-      );
-    });
+        await c.send('Bumili ng gamot');
+        expect(
+          c.pendingQuestion,
+          ReplyTemplates.confirmReminder(
+            'bumili ng gamot',
+            expectedTomorrow10Am,
+          ),
+        );
+      },
+    );
 
     test('cancellation clears pending follow-up without saving', () async {
       await c.send('Paalala bukas ng 9 AM');
@@ -1121,39 +1127,48 @@ void main() {
       expect(await reminders.listPending(), isEmpty);
     });
 
-    test('urgent phrase during follow-up triggers urgent alert instead of saving', () async {
-      await c.send('Paalala bukas ng 9 AM');
-      await c.send('Masakit ang dibdib ko');
-      expect(c.urgent, isTrue);
-      expect(c.pendingQuestion, isNull);
-      expect(await reminders.listPending(), isEmpty);
-    });
+    test(
+      'urgent phrase during follow-up triggers urgent alert instead of saving',
+      () async {
+        await c.send('Paalala bukas ng 9 AM');
+        await c.send('Masakit ang dibdib ko');
+        expect(c.urgent, isTrue);
+        expect(c.pendingQuestion, isNull);
+        expect(await reminders.listPending(), isEmpty);
+      },
+    );
 
-    test('online AI partial set_reminder uses the same follow-up flow', () async {
-      final fakeAi = FakeAiService()
-        ..online = true
-        ..nextIntent = ParsedIntent(
-          intent: IntentType.setReminder,
-          originalText: 'Paalala bukas ng 9 AM',
-          path: IntentPath.ai,
-          dateTime: expectedTomorrow9Am,
+    test(
+      'online AI partial set_reminder uses the same follow-up flow',
+      () async {
+        final fakeAi = FakeAiService()
+          ..online = true
+          ..nextIntent = ParsedIntent(
+            intent: IntentType.setReminder,
+            originalText: 'Paalala bukas ng 9 AM',
+            path: IntentPath.ai,
+            dateTime: expectedTomorrow9Am,
+          );
+        final lai = createLaiWithAi(fakeAi);
+        addTearDown(lai.dispose);
+
+        await lai.send('Paalala bukas ng 9 AM');
+        expect(lai.pendingQuestion, isNull);
+        expect(
+          lai.messages.last.text,
+          ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am),
         );
-      final lai = createLaiWithAi(fakeAi);
-      addTearDown(lai.dispose);
 
-      await lai.send('Paalala bukas ng 9 AM');
-      expect(lai.pendingQuestion, isNull);
-      expect(
-        lai.messages.last.text,
-        ReplyTemplates.askReminderWhatFor(expectedTomorrow9Am),
-      );
-
-      await lai.send('Bumili ng gamot');
-      expect(
-        lai.pendingQuestion,
-        ReplyTemplates.confirmReminder('bumili ng gamot', expectedTomorrow9Am),
-      );
-      expect(await reminders.listPending(), isEmpty);
-    });
+        await lai.send('Bumili ng gamot');
+        expect(
+          lai.pendingQuestion,
+          ReplyTemplates.confirmReminder(
+            'bumili ng gamot',
+            expectedTomorrow9Am,
+          ),
+        );
+        expect(await reminders.listPending(), isEmpty);
+      },
+    );
   });
 }
