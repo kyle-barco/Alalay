@@ -8,7 +8,7 @@
 ## Criteria
 | # | Criterion | How checked | Done |
 |---|---|---|---|
-| AC-1 | `flutter build ios --simulator --debug --no-codesign` succeeds | CI `build-ios` job (Mac) | ☐ (first CI run) |
+| AC-1 | `flutter build ios --simulator --debug --no-codesign` succeeds | CI `build-ios` job (Mac), runs 67 and 68 | ☑ 2026-12-15 |
 | AC-2 | Android still builds and all tests that passed before still pass | `flutter build apk --debug`, `flutter test` | ☑ 2026-12-14 |
 | AC-3 | On an iPhone, Setup shows microphone, notifications and camera only; Susunod unlocks with microphone + notifications | `test/controllers/setup_controller_test.dart` "on an iPhone"; device | ☑ test / ☐ device |
 | AC-4 | iOS microphone = microphone + speech recognition permission | `ConcretePermissionService`; device | ☐ device |

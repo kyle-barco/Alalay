@@ -35,7 +35,7 @@ for iOS sound or Focus breakthrough, and TTS could never find a voice.
 | BA-03 | ML Kit Latin OCR on iOS (resource bundle shipped) | Must |
 | NF-07 | No overflow at 2.2× on iPad widths (centred phone-wide column) | Must |
 | FR-1 | ASSUMPTION: same bundle id as Android, `com.alalayai.alalay`; display name AlalAi | Must |
-| FR-2 | ASSUMPTION: paid Apple Developer Program; Time Sensitive + Increased Memory Limit entitlements | Must |
+| FR-2 | Time Sensitive + Increased Memory Limit entitlements. The ASSUMPTION of a paid Apple Developer Program was wrong (user, 2026-12-22: no membership), so they may be impossible to check on a device | Must |
 
 ## Scope
 **In:** `ios/` project, Info.plist usage strings (Filipino), entitlements, Podfile, ML Kit bundle
