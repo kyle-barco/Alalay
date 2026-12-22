@@ -75,7 +75,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | **Paalala** (reminders) | `paalala` | PA-01–PA-09 | 4 | **Built, check pending** (phases 1–6) | [paalala/](paalala/AI_HANDOFF.md) |
 | Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | **Built, check pending** (phases 1–7) | [sanayin/](sanayin/PRD.md) |
 | Sanayin: scaffolded hints | `sanayin-hints` | SA-06, SA-07 | — | **Built, check pending** | [sanayin-hints/](sanayin-hints/PRD.md) |
-| iOS support (iPhone + iPad) (L) | `ios-support` | NF-12 (extended), SU-07, SU-08, PA-01–PA-03, BA-03, CH-01, NF-07, NF-09 | — | **Built, check pending** (iOS CI build and iPhone check open) | [ios-support/](ios-support/AI_HANDOFF.md) |
+| iOS support (iPhone + iPad) (L) | `ios-support` | NF-12 (extended), SU-07, SU-08, PA-01–PA-03, BA-03, CH-01, NF-07, NF-09 | — | **Built, check pending** (iOS CI build passes; simulator start and iPhone check open) | [ios-support/](ios-support/AI_HANDOFF.md) |
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |
 | Researcher screen | `researcher` | RE-01–RE-03 | 5 | Planned | none |
 | Pamilya (family messaging) | `pamilya` | none | — | Deferred: **open question** | none |

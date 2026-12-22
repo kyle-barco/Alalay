@@ -74,7 +74,9 @@ A plain `flutter run` without the flag also works, but builds offline only (no G
 
 iOS builds need macOS with Xcode 16 or newer and CocoaPods (`sudo gem install cocoapods` or
 `brew install cocoapods`). Minimum iOS is 15.0. Windows can edit `ios/` but cannot build it; CI
-builds it on every PR (`build-ios` job, unsigned simulator build).
+builds it on every PR (`build-ios` job, unsigned simulator build). The `iOS Smoke` workflow also
+starts the app on an iPhone simulator; its `ios-smoke` artifact has a screenshot, the log and the
+simulator app. Those builds have no Gemini key, so Lai uses offline rules.
 
 One-time setup on the Mac:
 

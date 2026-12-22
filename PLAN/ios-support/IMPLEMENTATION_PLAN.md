@@ -32,6 +32,9 @@
 - [x] CLAUDE.md, project_rules.md, README
 
 ## Phase 5: verification on Apple hardware (open)
-- [ ] CI `build-ios` green
+- [x] CI `build-ios` green (2026-12-15, runs 67 and 68)
+- [ ] CI `ios-smoke` green: the app starts on a simulator, `alalay.db` is encrypted, the screenshot shows Setup
+- [ ] CI builds an unsigned release app for a real iPhone
+- [ ] iPhone: is Filipino offered for dictation and for spoken voices? Then the group decides on speech
 - [ ] iPhone run: AC-3, AC-4, AC-6–AC-10, AC-12
 - [ ] After `build-ios` is green, add it to `REQUIRED_CHECKS` in `.github/scripts/ai-review/merge-gate.mjs`

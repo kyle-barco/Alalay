@@ -1,0 +1,65 @@
+name: iOS Smoke
+
+# Starts the app on an iPhone simulator and saves a screenshot. The build-ios
+# job in ci.yml only proves that the app compiles.
+#
+# Never pass secrets.json or any key here: the repository is public, so
+# anyone can download the artifacts and read a key out of the app.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.*'
+      - '.github/workflows/ios-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-smoke-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  ios-smoke:
+    name: ios-smoke
+    if: github.event.pull_request.draft != true
+    # Pinned, so a new default Xcode does not change the result by surprise.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: ML Kit OCR model bundle (checksum-pinned)
+        run: bash ios/scripts/fetch_mlkit_bundle.sh
+      - name: Build for the simulator (signed to run locally)
+        run: flutter build ios --simulator --debug
+      - name: Start it on an iPhone simulator
+        run: bash ios/scripts/simulator_smoke.sh build/ios-smoke
+      - name: Pack the app (for appetize.io or another Mac)
+        if: always()
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          if [ -d "$app" ]; then
+            mkdir -p build/ios-smoke
+            ditto -c -k --keepParent "$app" build/ios-smoke/AlalAi-simulator.zip
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-smoke
+          path: build/ios-smoke
+          retention-days: 14
