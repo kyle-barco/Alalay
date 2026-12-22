@@ -116,8 +116,8 @@ class OfflineIntentParser {
     ).firstMatch(s);
     if (remind != null) {
       final rest = remind.group(1)!;
-      final when = _dates.parseWhen(rest, now: now) ??
-          _dates.parseWhen(s, now: now);
+      final when =
+          _dates.parseWhen(rest, now: now) ?? _dates.parseWhen(s, now: now);
       final title = _reminderTitle(rest);
       return make(
         IntentType.setReminder,

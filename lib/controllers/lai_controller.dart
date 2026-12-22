@@ -123,9 +123,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     r'^(hindi|hindi\s+na|ayoko|ayoko\s+na|no|wag|huwag|wag\s+na|huwag\s+na|'
     r'kanselahin|cancel|never\s*mind)(\s+po)?$',
   );
-  static final RegExp _correctionPrefix = RegExp(
-    r'^(?:mali|hindi|ay)\b',
-  );
+  static final RegExp _correctionPrefix = RegExp(r'^(?:mali|hindi|ay)\b');
 
   late final Future<void> _ready;
   bool _listening = false;
@@ -1056,9 +1054,7 @@ class LaiController extends ChangeNotifier with SpokenReplyMixin {
     // 1. Missing task (schedule already known, or neither yet).
     if (_isMissingReminderTitle(pr.title)) {
       if (hasTask) {
-        final dueAt = hasWhen
-            ? _mergeDateTime(pr.dueAt, when!, now)
-            : pr.dueAt;
+        final dueAt = hasWhen ? _mergeDateTime(pr.dueAt, when!, now) : pr.dueAt;
         _pending = null;
         await _proposeReminder(
           ParsedIntent(
