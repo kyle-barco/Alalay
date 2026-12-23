@@ -1,0 +1,32 @@
+# A Mac to use by hand from Windows: Apple's iOS Simulator in a VNC window.
+# How to use it: README.md, "Test iOS from Windows".
+#
+# Start it yourself in Codemagic with "Enable SSH/VNC access" ticked. It has
+# no triggers, so it never uses free minutes by itself.
+#
+# Never put a key in this file: the repository is public.
+workflows:
+  ios-live:
+    name: iOS live session
+    instance_type: mac_mini_m2
+    max_build_duration: 60 # minutes; a VNC session ends at this limit
+    environment:
+      flutter: 3.47.9 # same as FLUTTER_VERSION in .github/workflows
+      xcode: 26.6 # same as the default on CI's macos-26 machine
+    scripts:
+      - name: Dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: ML Kit OCR model bundle (checksum-pinned)
+        script: bash ios/scripts/fetch_mlkit_bundle.sh
+      # Not --no-codesign: without local signing the app may have no Keychain
+      # access and cannot create its database key.
+      - name: Build for the simulator (signed to run locally)
+        script: flutter build ios --simulator --debug
+      - name: Open the app on an iPhone simulator
+        script: |
+          set -e
+          xcrun simctl boot "iPhone 17 Pro" || true
+          xcrun simctl bootstatus "iPhone 17 Pro"
+          open -a Simulator
+          xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch booted com.alalayai.alalay
