@@ -104,6 +104,39 @@ then submit it in App Store Connect. On iOS:
 * Speech uses Apple's recognizer and voice. Whether Filipino is offered depends on the iOS version
   and region; Setup's voice check reports it like on Android.
 
+### Test iOS from Windows (no Mac)
+
+**Quick look in the browser.** In GitHub, open Actions > `iOS Smoke` > Run workflow and pick your
+branch. Download the `ios-smoke` artifact, unzip it, and upload the `AlalAi-simulator.zip` inside
+to <https://appetize.io/upload>. The free plan gives 30 minutes a month, 3 minutes per session.
+
+**Full session with hot reload.** `codemagic.yaml` builds the app on a Codemagic Mac and opens it
+in the iOS Simulator. A free personal account has 250 minutes a month; one session is 60 at most.
+
+1. Once: install RealVNC Viewer, sign up at <https://codemagic.io> with a personal account, and
+   add this repository by its HTTPS URL.
+2. Start new build > your branch > `iOS live session` > tick **Enable SSH/VNC access**.
+3. While it builds, open "Explore build machine via SSH or VNC/RDP client" and connect VNC Viewer
+   to `<host>:<port>`. Connect at the latest 10 minutes after the build ends.
+4. For hot reload, in the Mac's Terminal:
+
+   ```bash
+   cd ~/clone && export PATH="$HOME/programs/flutter/bin:$PATH"
+   flutter run -d iPhone
+   ```
+
+5. Push a change from Windows, then get it in a second Terminal tab on the Mac and press `r` in
+   the first one:
+
+   ```bash
+   cd ~/clone && git fetch origin <branch> && git reset --hard FETCH_HEAD
+   ```
+
+6. Cancel the build in Codemagic when you are done, so it stops using minutes.
+
+A simulator has no camera, and neither tool lets you test Lai's voice: listening and speaking
+need a real iPhone.
+
 ## Architecture (strict MVC)
 
 | Part | Folders | Rule |

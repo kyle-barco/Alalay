@@ -54,6 +54,8 @@ class DatabaseKeyStore {
   ///   cleared first, as uninstalling does on Android.
   /// - A file but no key (app data partly cleared): the file can never be
   ///   decrypted, so [deleteDatabase] removes it and a new key is made.
+  /// - The key cannot be read right now (Keystore error): throws, and nothing
+  ///   is deleted.
   Future<String> keyFor({
     required bool databaseExists,
     required Future<void> Function() deleteDatabase,
@@ -90,6 +92,7 @@ class AppDatabase {
           onConfigure: Schema.onConfigure,
           onCreate: Schema.onCreate,
           onUpgrade: Schema.onUpgrade,
+          onDowngrade: Schema.onDowngrade,
         ),
       );
       return AppDatabase(db);
@@ -109,6 +112,7 @@ class AppDatabase {
       onConfigure: Schema.onConfigure,
       onCreate: Schema.onCreate,
       onUpgrade: Schema.onUpgrade,
+      onDowngrade: Schema.onDowngrade,
     );
     await _checkEncrypted(db);
     if (_isIOS) await _excludeFromBackup(path);
