@@ -51,6 +51,8 @@ import 'services/permission_service.dart';
 import 'services/privacy/lock_service.dart';
 import 'services/speech_service.dart';
 import 'services/tts_service.dart';
+import 'services/voice/clip_player.dart';
+import 'services/voice/recorded_voice_tts_service.dart';
 import 'utils/strings_fil.dart';
 import 'views/widgets/lai_bubble_overlay.dart';
 import 'views/widgets/status_bar_icons.dart';
@@ -137,7 +139,14 @@ class AlalayApp extends StatelessWidget {
         Provider<OfflineCommandEngine>(
           create: (c) => OfflineCommandEngine(c.read<TextMatcher>()),
         ),
-        Provider<TtsService>(create: (_) => tts ?? FlutterTtsService()),
+        Provider<TtsService>(
+          create: (_) =>
+              tts ??
+              RecordedVoiceTtsService(
+                fallback: FlutterTtsService(),
+                player: JustAudioClipPlayer(),
+              ),
+        ),
         Provider<SpeechService>(create: (_) => speech ?? SpeechToTextService()),
         Provider<FeedbackService>(create: (_) => feedback ?? FeedbackService()),
         Provider<PermissionService>(

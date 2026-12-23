@@ -9,6 +9,7 @@ import 'package:alalay/services/database/app_database.dart';
 import 'package:alalay/services/nlp/synonyms.dart';
 import 'package:alalay/services/nlp/text_matcher.dart';
 import 'package:alalay/services/speech_service.dart';
+import 'package:alalay/utils/reply_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -70,6 +71,12 @@ void main() {
     },
   );
 
+  test('Lai is quiet before the microphone opens', () async {
+    speech.queue.add(const SpeechResult(errorCode: 'not_available'));
+    await controller.startListening();
+    expect(tts.stops, 1);
+  });
+
   test('saveNote stores transcript as a conversation memory', () async {
     speech.queue.add(
       const SpeechResult(text: 'Bukas alas tres ang ating miting.'),
@@ -113,7 +120,8 @@ void main() {
     await controller.startListening();
 
     expect(controller.listening, isFalse);
-    expect(controller.error, isNotNull);
+    expect(controller.error, ReplyTemplates.permissionDenied);
+    expect(tts.last, ReplyTemplates.permissionDenied);
   });
 
   test('languageUnavailable stops listening and sets help message', () async {

@@ -17,14 +17,11 @@ abstract final class ReplyTemplates {
   static const String saved = 'Naitala ko na po.';
   static const String cancelled = 'Sige po, hindi ko itatala.';
   static const String notFound = 'Wala pa po akong naitalang tungkol diyan.';
-  static const String needInternet = 'Kailangan po ng internet para diyan.';
   static const String pakiulit = 'Pakiulit po?';
-  static const String waitAMoment = 'Sandali lang po.';
   static const String deleted = 'Nabura ko na po.';
   static const String undone = 'Sige po, binura ko na ang huling naitala.';
   static const String edited = 'Napalitan ko na po.';
   static const String unchanged = 'Sige po, walang binago.';
-  static const String stopped = 'Sige po, tumigil na ako.';
 
   // ---- Safety ----
   static const String noFamilyPhoneYet =
@@ -77,9 +74,6 @@ abstract final class ReplyTemplates {
       'malinaw sa inyo.';
   static const String listeningSample =
       'Magandang araw po. Ganito po ang boses ko. Malinaw po ba?';
-  static const String setupVoiceCheck =
-      'Susuriin ko po kung may Filipinong boses at pananalita ang telepono. '
-      'Pindutin po ang Subukan at sabihin ang Magandang umaga.';
   static const String speechTestPrompt = 'Sabihin po ngayon: Magandang umaga.';
   static String speechTestHeard(String text) => 'Narinig ko po: $text.';
   static const String speechPackMissing =
@@ -139,7 +133,7 @@ abstract final class ReplyTemplates {
       'Kailangan ko po ito para hindi patayin ng telepono ang mga paalala. '
       'Pindutin po ang Payagan sa susunod na tanong.';
   static const String permissionDenied =
-      'Hindi pa po ito pinayagan. Pindutin po ang Buksan ang Settings at '
+      'Hindi pa po ito pinayagan. Buksan po ang Settings ng telepono at '
       'payagan ang AlalAi.';
   static const String permissionBlocked =
       'Hindi na po lumalabas ang tanong para dito. Bubuksan ko po ang '
@@ -333,13 +327,17 @@ abstract final class ReplyTemplates {
   static const String reminderPast =
       'Lumipas na po ang petsang iyan, kaya hindi ko na ito ipapaalala.';
 
+  /// "Oo, idagdag" on a suggested reminder.
+  static String patternAccepted(String title, DateTime at) =>
+      'Sige po! Naidagdag ko na sa Paalala ang inyong $title '
+      'ngayong ${clockPhrase(at)}.';
+  static const String patternDeclined =
+      'Sige po, hindi ko na po ito idaragdag.';
+
   static const String askReminderWhat = 'Ano po ang gusto ninyong ipaalala?';
 
   static String askReminderWhatFor(DateTime at) =>
       'Ano po ang gusto ninyong ipaalala sa ${dayName(at)}, ${clockPhrase(at)}?';
-
-  static const String askReminderWhen =
-      'Anong petsa at oras po ninyo gustong ma-remind?';
 
   static String askReminderWhenFor(String title) =>
       'Anong petsa at oras po ninyo gustong ipaalala: $title?';

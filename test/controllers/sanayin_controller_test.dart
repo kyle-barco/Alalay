@@ -205,7 +205,9 @@ void main() {
     expect(await practice.allLogs(), isEmpty);
 
     speech.available = false;
+    final stops = tts.stops;
     await c.listen();
+    expect(tts.stops, stops + 1, reason: 'Lai is quiet while listening');
     expect(tts.last, ReplyTemplates.pakiulit);
     expect(c.phase, SanayinPhase.asking);
   });

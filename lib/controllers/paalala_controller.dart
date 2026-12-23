@@ -126,9 +126,8 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
       _activePattern = null;
       await sync();
       await loadList();
-      final time = ReplyTemplates.clockPhrase(dueAt);
       await say(
-        'Sige po! Naidagdag ko na sa Paalala ang inyong ${p.title} ngayong $time.',
+        ReplyTemplates.patternAccepted(p.title, dueAt),
         pattern: FeedbackPattern.success,
       );
     } catch (e, s) {
@@ -145,7 +144,7 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     await _recordHandledPattern(p.occurrenceKey);
     _activePattern = null;
     safeNotify();
-    await say('Sige po, hindi ko na po ito idaragdag.');
+    await say(ReplyTemplates.patternDeclined);
   }
 
   Future<void> _loadHandledPatterns() async {}
@@ -480,6 +479,7 @@ class PaalalaController extends ChangeNotifier with SpokenReplyMixin {
     if (_phase != PaalalaPhase.asking) return;
     _phase = PaalalaPhase.listening;
     safeNotify();
+    await stopSpeaking(); // the microphone must not hear Lai
     final text = await _speech.init()
         ? (await _speech.listenOnce(
             localeId: _settings.settings.language.speechLocale,

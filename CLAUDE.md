@@ -108,8 +108,10 @@ New services must have an abstract class and a concrete implementation:
 abstract class MyService { ... }
 class ConcreteMyService implements MyService { ... }
 ```
-Already split: `Clock`, `NotificationService`, `PermissionService`, `SpeechService`, `TtsService`, `AiService`, `GeminiClient`, `LocalLlmService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
+Already split: `Clock`, `NotificationService`, `PermissionService`, `SpeechService`, `TtsService`, `ClipPlayer`, `AiService`, `GeminiClient`, `LocalLlmService`. Still concrete-only (tests subclass them): `CallService`, `CameraService`, `FeedbackService`, `OcrService`, `LockService`; split them when next touched. Pure-logic classes in `services/nlp/` stay concrete.
 Test fakes extend or implement the service directly — do **not** use `mocktail` for services (see `test/helpers/fakes.dart`).
+
+**Voice**: `TtsService` in the app is `RecordedVoiceTtsService` (`lib/services/voice/`). It plays recordings from `assets/voice/` when `assets/voice/manifest.json` covers the whole sentence, and otherwise uses the phone voice (`FlutterTtsService`). A changed spoken text also needs its line in `PLAN/custom-voice/RECORDING_SCRIPT.md` changed and recorded again; `test/utils/recording_script_test.dart` checks this. Plan: `PLAN/custom-voice/`.
 
 ### Views (`lib/views/`)
 - Read reactive state with `context.watch<T>()` or `context.select<T, R>()`.
@@ -310,7 +312,7 @@ flutter build ipa --release --dart-define-from-file=secrets.json
 
 ## Dependencies
 
-Do not add a dependency for functionality already covered by an installed package or the Dart/Flutter SDK. Current installs cover: encrypted SQLite, Provider, TTS, STT, camera, OCR, local notifications, secure storage, biometrics, permissions, vibration, URL launching, and internationalization. Gemini is called over `dart:io` HTTP (no SDK package).
+Do not add a dependency for functionality already covered by an installed package or the Dart/Flutter SDK. Current installs cover: encrypted SQLite, Provider, TTS, audio playback (`just_audio`), STT, camera, OCR, local notifications, secure storage, biometrics, permissions, vibration, URL launching, and internationalization. Gemini is called over `dart:io` HTTP (no SDK package).
 
 Before adding any package:
 1. Search `pubspec.yaml` for existing coverage.
