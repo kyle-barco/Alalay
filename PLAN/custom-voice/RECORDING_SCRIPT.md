@@ -35,7 +35,7 @@
 
 **Order:** 1 to 6 and 8 first, then 7, then 10. Session 9's consent comes last. Record S1-07, S3-10, S5-02 and S8-06 as a test first, and have two seniors listen before recording everything.
 
-**After recording (someone else can do this):** choose the take, trim to 100 ms at each end, light noise reduction only if hiss is audible, then match loudness to **-18 LUFS, peaks under -2 dB**. Export AAC `.m4a`, mono, 48 kHz, 64 kbps. The project PC already has `ffmpeg`, so one script can do trimming, loudness and export for every file.
+**After recording (someone else can do this):** choose the take, trim to 100 ms at each end, light noise reduction only if hiss is audible, then match loudness to **-18 LUFS, peaks under -2 dB**. Export AAC `.m4a`, mono, 48 kHz, 64 kbps. With `ffmpeg` (not installed on the project PC yet), one script can do trimming, loudness and export for every file.
 
 **Masters:** `voice-masters/<session>/<ID>_take1.wav`, outside the Git repository, in one encrypted drive plus one backup.
 

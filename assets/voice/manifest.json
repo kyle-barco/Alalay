@@ -1,4 +1,10 @@
 {
   "version": 1,
-  "clips": {}
+  "clips": {
+    "listening_sample": {
+      "file": "introduction/listening_sample.m4a",
+      "kind": "whole",
+      "text": "Magandang araw po. Ganito po ang boses ko. Malinaw po ba?"
+    }
+  }
 }
