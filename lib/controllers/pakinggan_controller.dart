@@ -69,8 +69,11 @@ class PakingganController extends ChangeNotifier with SpokenReplyMixin {
 
     final state = await _permissions.request(AppPermission.microphone);
     if (state != PermissionState.granted) {
-      _error = StringsFil.voiceMissingHelp;
-      await say(StringsFil.voiceMissingHelp, pattern: FeedbackPattern.error);
+      _error = ReplyTemplates.permissionDenied;
+      await say(
+        ReplyTemplates.permissionDenied,
+        pattern: FeedbackPattern.error,
+      );
       return;
     }
 

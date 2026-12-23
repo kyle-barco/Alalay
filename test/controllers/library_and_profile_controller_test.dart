@@ -398,8 +398,10 @@ void main() {
       final l = library();
       await l.load();
       speech.queue.add(const SpeechResult(text: ' salamin '));
+      final stops = tts.stops;
       await l.voiceSearch();
       expect(l.query, 'salamin');
+      expect(tts.stops, stops + 1, reason: 'Lai is quiet while listening');
       await l.voiceSearch(); // queue empty: no match
       expect(l.caption, ReplyTemplates.pakiulit);
       expect(l.query, 'salamin', reason: 'a failed search keeps the old one');

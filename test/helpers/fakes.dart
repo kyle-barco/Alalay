@@ -19,6 +19,7 @@ import 'package:alalay/services/permission_service.dart';
 import 'package:alalay/services/privacy/lock_service.dart';
 import 'package:alalay/services/speech_service.dart';
 import 'package:alalay/services/tts_service.dart';
+import 'package:alalay/services/voice/clip_player.dart';
 
 /// Builds a document from lines, top to bottom.
 ScannedDocument docOf(List<String> lines, {DateTime? at}) => ScannedDocument(
@@ -184,6 +185,36 @@ class FakeTts implements TtsService {
 
   @override
   Future<bool> isFilipinoVoiceAvailable() async => filipinoVoice;
+}
+
+/// Records the recordings asked for; set [works] to false for a broken file.
+class FakeClipPlayer implements ClipPlayer {
+  final List<List<String>> played = [];
+  final List<double> speeds = [];
+  final List<double> volumes = [];
+  bool works = true;
+
+  /// When set, [play] waits for it or for [stop]: sound still playing.
+  Completer<bool>? hold;
+
+  @override
+  Future<bool> play(
+    List<String> assets, {
+    required double speed,
+    required double volume,
+  }) async {
+    played.add(assets);
+    speeds.add(speed);
+    volumes.add(volume);
+    return await hold?.future ?? works;
+  }
+
+  @override
+  Future<void> stop() async {
+    final waiting = hold;
+    hold = null;
+    waiting?.complete(true);
+  }
 }
 
 /// Returns queued results for each listen.

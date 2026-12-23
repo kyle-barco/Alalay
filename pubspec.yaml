@@ -52,6 +52,8 @@ dependencies:
   flutter_edge_ai: ^2.8.0
   crypto: ^3.0.8
   flutter_edge_ai_litertlm: ^1.22.1
+  just_audio: 0.10.6
+  audio_session: 0.2.4
 
 dev_dependencies:
   flutter_test:
@@ -99,6 +101,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The recorded voice. Add each clip folder here once it holds files.
+  assets:
+    - assets/voice/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

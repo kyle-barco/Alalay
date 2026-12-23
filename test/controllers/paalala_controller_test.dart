@@ -382,7 +382,9 @@ void main() {
       clock.set(DateTime(2026, 11, 23, 11, 1));
       await c.open(r.id!);
       speech.queue.add(const SpeechResult(text: 'Hindi pa po'));
+      final stops = tts.stops;
       await c.listen();
+      expect(tts.stops, stops + 1, reason: 'Lai is quiet while listening');
       expect(
         (await reminders.responsesFor(r.id!)).single.answer,
         ReminderAnswer.hindiPa,
@@ -511,6 +513,46 @@ void main() {
         ReminderOutcome.missed,
         ReminderOutcome.answered,
       ]);
+    });
+  });
+
+  group('suggested reminder', () {
+    /// Vitamins at 8 in the evening on the last three days, not today.
+    Future<void> suggest() async {
+      final today = clock.now();
+      for (final day in [20, 21, 22]) {
+        clock.set(DateTime(2026, 11, day, 10)); // past reminders are refused
+        await reminders.insert(
+          Reminder(
+            type: ReminderType.medicine,
+            title: 'vitamins',
+            dueAt: DateTime(2026, 11, day, 20),
+          ),
+        );
+      }
+      clock.set(today);
+      await c.sync();
+      expect(c.activePattern?.title, 'vitamins');
+    }
+
+    test('"Oo" adds it for today and says so', () async {
+      await suggest();
+      await c.acceptActivePattern();
+
+      expect(
+        tts.last,
+        'Sige po! Naidagdag ko na sa Paalala ang inyong vitamins '
+        'ngayong 8:00 ng gabi.',
+      );
+      expect(c.activePattern, isNull);
+    });
+
+    test('"Hindi" adds nothing and says so', () async {
+      await suggest();
+      await c.declineActivePattern();
+
+      expect(tts.last, 'Sige po, hindi ko na po ito idaragdag.');
+      expect(c.activePattern, isNull);
     });
   });
 }

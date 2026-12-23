@@ -76,6 +76,7 @@ Status values: **Planned** (no folder yet) · **Draft** (plan written, not appro
 | Sanayin (recall practice) | `sanayin` | SA-01–SA-09 | 4 | **Built, check pending** (phases 1–7) | [sanayin/](sanayin/PRD.md) |
 | Sanayin: scaffolded hints | `sanayin-hints` | SA-06, SA-07 | — | **Built, check pending** | [sanayin-hints/](sanayin-hints/PRD.md) |
 | iOS support (iPhone + iPad) (L) | `ios-support` | NF-12 (extended), SU-07, SU-08, PA-01–PA-03, BA-03, CH-01, NF-07, NF-09 | — | **Built, check pending** (iOS CI build passes; simulator start and iPhone check open) | [ios-support/](ios-support/AI_HANDOFF.md) |
+| Custom human voice (recordings + on-phone voice model) (L) | `custom-voice` | CC-01, CC-02, CC-06, CC-07, SU-03, SU-06, SE-01, PA-02, PA-03, SA-01, NF-01, NF-12 | — | **In Progress** (phase 1 text fixes; waiting for the adviser and the voice consent) | [custom-voice/](custom-voice/PRD.md) |
 | Offline, accessibility, integration | — | CC-07, NF-01–NF-08 | 5 | Planned | none |
 | Researcher screen | `researcher` | RE-01–RE-03 | 5 | Planned | none |
 | Pamilya (family messaging) | `pamilya` | none | — | Deferred: **open question** | none |

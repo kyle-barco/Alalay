@@ -286,6 +286,7 @@ class SanayinController extends ChangeNotifier with SpokenReplyMixin {
     if (_phase != SanayinPhase.asking) return;
     _phase = SanayinPhase.listening;
     safeNotify();
+    await stopSpeaking(); // the microphone must not hear Lai
     final text = await _speech.init()
         ? (await _speech.listenOnce(
             localeId: _settings.settings.language.speechLocale,

@@ -188,6 +188,7 @@ class LibraryController extends ChangeNotifier with SpokenReplyMixin {
         );
         return;
       }
+      await stopSpeaking(); // the microphone must not hear Lai
       final result = await _speech.listenOnce(
         localeId: _settings.settings.language.speechLocale,
       );
