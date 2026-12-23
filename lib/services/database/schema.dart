@@ -174,6 +174,17 @@ abstract final class Schema {
     }
   }
 
+  /// An older app opened a database that a newer app already changed.
+  /// Refuses, and leaves the file as it is: without this, sqflite saves the
+  /// lower version, and the next update runs old migrations again and fails.
+  static Future<void> onDowngrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async => throw StateError(
+    'Database v$oldVersion is newer than this app (v$newVersion).',
+  );
+
   /// The Lai chat. Text has doses blanked out before it is written; no
   /// foreign keys, so erasing memories never breaks the chat.
   static const String _chatMessagesTable =

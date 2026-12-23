@@ -1,6 +1,24 @@
 import 'package:alalay/services/database/app_database.dart';
+import 'package:alalay/services/secure_storage.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// A Keystore that cannot be read right now.
+class _BrokenStorage extends FlutterSecureStorage {
+  const _BrokenStorage();
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw PlatformException(code: 'KeystoreError');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,4 +71,21 @@ void main() {
       expect(await storage.read(key: 'alalay_db_key_v1'), key);
     },
   );
+
+  test('a failed key read keeps the database and the key', () async {
+    FlutterSecureStorage.setMockInitialValues({'alalay_db_key_v1': 'kept-key'});
+    await expectLater(
+      DatabaseKeyStore(const _BrokenStorage())
+          .keyFor(databaseExists: true, deleteDatabase: deleteDatabase),
+      throwsA(isA<PlatformException>()),
+    );
+    expect(deleted, 0);
+    expect(await storage.read(key: 'alalay_db_key_v1'), 'kept-key');
+  });
+
+  test('the plugin never erases the key by itself after an error', () {
+    // Its default (resetOnError: true) deletes the key and answers null, and
+    // keyFor would then delete the whole database.
+    expect(alalaySecureStorage.aOptions.toMap()['resetOnError'], 'false');
+  });
 }
