@@ -198,7 +198,7 @@ Use `AppRoutes.navigatorKey` for notification-tap navigation outside the widget 
 
 ## Database
 
-SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file (iOS: excluded from backups through the `excludeFromBackup` method in `ios/Runner/AppDelegate.swift`). Schema v11 (12 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`, v9 adds `chat_sessions` and `chat_messages.session_id`, v10 adds `chat_messages.notice` and merges Abiso into the Lai chats, v11 adds `chat_sessions.pinned` and `archived`). DB encryption key: 32 random bytes in Android Keystore (iOS Keychain, this device only) under `alalay_db_key_v1`. Secure storage is always `alalaySecureStorage` (`lib/services/secure_storage.dart`); a fresh install (no DB file) clears what an earlier install left in it.
+SQLCipher-encrypted SQLite (`sqflite_sqlcipher`). Single DB file (iOS: excluded from backups through the `excludeFromBackup` method in `ios/Runner/AppDelegate.swift`). Schema v11 (12 tables; v5 adds `settings.senior_name`, v6 adds `settings.theme_mode`, v7 adds `chat_messages`, v8 adds `settings.setup_tasks_done`, v9 adds `chat_sessions` and `chat_messages.session_id`, v10 adds `chat_messages.notice` and merges Abiso into the Lai chats, v11 adds `chat_sessions.pinned` and `archived`). DB encryption key: 32 random bytes in Android Keystore (iOS Keychain, this device only) under `alalay_db_key_v1`. Secure storage is always `alalaySecureStorage` (`lib/services/secure_storage.dart`), with `resetOnError: false`: a failed read must throw, never erase the key, because without its key the database is deleted. A fresh install (no DB file) clears what an earlier install left in it.
 
 Tables: `settings` (singleton), `family_link` (singleton), `memories`, `medicines`, `reminders`, `reminder_responses`, `practice_items`, `practice_logs`, `family_messages`, `ai_interactions`, `chat_messages` (Lai chat; `notice` = 1 for what Lai said on another screen, shown with an Abiso tag; newest 100 per session, doses blanked), `chat_sessions` (Lai history: newest 30 unpinned kept, pinned never pruned; renamed, pinned or archived from the panel's ⋯ menu).
 
@@ -207,6 +207,7 @@ Rules:
 - Always call `model.validate()` before `_db.insert()` or `_db.update()`.
 - Do not add columns without updating `Schema` and incrementing `_version`.
 - Do not add a dose column to any table. Doses are never stored.
+- `Schema.onDowngrade` refuses a database from a newer app. Never remove it, and never "roll back" a phone to an older build: release a higher version instead.
 - `SettingsRepository.eraseAllData()` deletes all rows in dependency order — do not add orphan-safe shortcuts.
 
 ---

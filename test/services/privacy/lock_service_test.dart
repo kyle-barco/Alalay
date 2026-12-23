@@ -1,5 +1,6 @@
 import 'package:alalay/services/clock.dart';
 import 'package:alalay/services/privacy/lock_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +13,33 @@ class _MutableClock implements Clock {
   DateTime now() => _now;
 
   void advance(Duration delta) => _now = _now.add(delta);
+}
+
+/// A Keystore that fails on every read and delete.
+class _BrokenStorage extends FlutterSecureStorage {
+  const _BrokenStorage();
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw PlatformException(code: 'KeystoreError');
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) => throw PlatformException(code: 'KeystoreError');
 }
 
 void main() {
@@ -27,6 +55,12 @@ void main() {
   });
 
   group('LockService PIN', () {
+    test('stays locked, without throwing, when the Keystore fails', () async {
+      final broken = LockService(storage: const _BrokenStorage(), clock: clock);
+      expect(await broken.checkPin('0420'), isFalse);
+      await broken.clearPin();
+    });
+
     test('has no PIN until one is set', () async {
       expect(await lock.hasPin(), isFalse);
       expect(await lock.checkPin('1234'), isFalse);

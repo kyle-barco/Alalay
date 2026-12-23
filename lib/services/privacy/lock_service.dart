@@ -99,7 +99,18 @@ class LockService {
   Future<bool> isLockedOut() async =>
       (await remainingLockout()) > Duration.zero;
 
+  /// False for a wrong PIN, during a cooldown, and when secure storage cannot
+  /// be read: the lock stays closed.
   Future<bool> checkPin(String pin) async {
+    try {
+      return await _checkPin(pin);
+    } catch (e) {
+      AppLogger.warn('PIN check failed (${e.runtimeType})');
+      return false;
+    }
+  }
+
+  Future<bool> _checkPin(String pin) async {
     if (await isLockedOut()) return false;
     final saved = await _storage.read(key: _pinKey);
     if (saved == null) return false;
@@ -118,9 +129,15 @@ class LockService {
     return false;
   }
 
+  /// Never throws: callers turn the lock off in settings too, and a PIN left
+  /// behind is unused until [setPin] replaces it.
   Future<void> clearPin() async {
-    await _storage.delete(key: _pinKey);
-    await _resetFailures();
+    try {
+      await _storage.delete(key: _pinKey);
+      await _resetFailures();
+    } catch (e) {
+      AppLogger.warn('PIN not cleared (${e.runtimeType})');
+    }
   }
 
   Future<void> _resetFailures() async {

@@ -402,6 +402,36 @@ void main() {
       expect(fresh.seniorName, isNull);
     },
   );
+
+  test('an older app refuses a newer database and changes nothing', () async {
+    final path = p.join(dir.path, 'alalay_newer.db');
+    Future<Database> open(int version) => databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: version,
+        onConfigure: Schema.onConfigure,
+        onCreate: Schema.onCreate,
+        onUpgrade: (_, _, _) async {},
+        onDowngrade: Schema.onDowngrade,
+      ),
+    );
+    final newer = await open(Schema.version + 1);
+    await newer.insert(Schema.memories, {
+      'category': 'item_location',
+      'item': 'salamin',
+      'place': 'mesa',
+      'created_at': 1000,
+      'source': 'lai',
+    });
+    await newer.close();
+
+    await expectLater(open(Schema.version), throwsStateError);
+
+    final again = await open(Schema.version + 1);
+    addTearDown(again.close);
+    expect(await again.getVersion(), Schema.version + 1);
+    expect(await again.query(Schema.memories), hasLength(1));
+  });
 }
 
 /// chat_messages as v7 and v8 created it (no session_id).
