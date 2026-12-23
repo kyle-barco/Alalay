@@ -65,8 +65,7 @@ class RecordedVoiceTtsService implements TtsService {
   @override
   Future<void> stop() async {
     _run++;
-    await _player.stop();
-    await _fallback.stop();
+    await Future.wait([_player.stop(), _fallback.stop()]);
   }
 
   /// Word positions come from the phone voice only; recordings have none, and

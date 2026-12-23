@@ -64,7 +64,8 @@ class FilipinoNumberReader {
   }
 
   /// "Lunes, Nobyembre 30, 2026"; the weekday and the year may be missing,
-  /// and the month may be short ("Nob 30").
+  /// and the month may be short ("Nob 30"). "May 2" is a date only when a
+  /// time follows, because "may 2 gamot" means there are two medicines.
   NumberReading? _date(List<String> words, int start) {
     final clips = <String>[];
     var i = start;
@@ -79,6 +80,10 @@ class FilipinoNumberReader {
     );
     final day = int.parse(words[i + 1]);
     if (month < 0 || day < 1 || day > 31) return null;
+    if (words[i] == 'may' &&
+        (i + 2 >= words.length || _time(words, i + 2) == null)) {
+      return null;
+    }
     clips
       ..add('month_${_two(month + 1)}')
       ..add('num_${_two(day)}');

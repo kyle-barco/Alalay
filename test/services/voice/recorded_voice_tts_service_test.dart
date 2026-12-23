@@ -99,6 +99,16 @@ void main() {
     expect(phone.spoken, isEmpty);
   });
 
+  test('stop reaches the phone voice at once', () async {
+    player.hold = Completer();
+    unawaited(voice.speak(_saved));
+    await pumpEventQueue();
+    final stops = phone.stops;
+    final stopping = voice.stop();
+    expect(phone.stops, stops + 1);
+    await stopping;
+  });
+
   test('a new sentence replaces the one being played', () async {
     player.hold = Completer();
     final first = voice.speak(_saved);

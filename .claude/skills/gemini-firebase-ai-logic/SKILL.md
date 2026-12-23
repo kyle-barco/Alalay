@@ -132,7 +132,7 @@ Future<ParsedIntent?> extractIntent(IntentRequest req) async {
   Do not trust a connectivity check, and do not add `connectivity_plus`.
 - Do not retry inside the 8 s budget. NF-02 targets 5 s typical, and the offline fallback is the
   retry.
-- While waiting, the controller says `ReplyTemplates.waitAMoment` and shows a progress cue.
+- While waiting, the controller shows a progress cue.
 - SafetyRules has already run before any of this (see `alalay-safety-and-voice`). The AI is the
   second layer, never the first.
 
@@ -163,6 +163,6 @@ shared one, and record both codes and the `promptVersion` for the thesis.
   past dates for reminders, a medicine name containing a dose, extra fields, non-JSON text,
   markdown-fenced JSON, and a `quotedLine` that is not in the OCR text.
 - Controller tests cover the fallback: the AI returns null, then the offline parser answers,
-  then `ReplyTemplates.needInternet` if no rule matches.
+  then `ReplyTemplates.offlineNeedInternet` if no rule matches.
 - RE-03 (the scripted command test) runs the same pipeline online on the phone and logs path
   (ai or rules), intent, entities and latency. That is the real accuracy measurement.

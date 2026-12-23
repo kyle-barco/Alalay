@@ -79,6 +79,7 @@ class PakingganController extends ChangeNotifier with SpokenReplyMixin {
 
     _listening = true;
     safeNotify();
+    await stopSpeaking(); // the microphone must not hear Lai
 
     while (_listening && !_disposed) {
       final result = await _speech.listenOnce(

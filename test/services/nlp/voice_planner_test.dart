@@ -219,6 +219,17 @@ void main() {
     });
   });
 
+  test('"may" (there is) before a count is not the month of May', () {
+    expect(planner.plan('May 2 gamot'), isNull);
+    expect(planner.plan('May 2'), isNull);
+    expect(planner.plan('Mayo 2'), ['month_05', 'num_02']);
+    expect(planner.plan('May 2, 8:00 AM'), [
+      'month_05',
+      'num_02',
+      'time_08_umaga',
+    ]);
+  });
+
   test('text the recordings cannot say in full is refused', () {
     for (final text in [
       '',

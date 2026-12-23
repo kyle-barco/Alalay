@@ -71,6 +71,12 @@ void main() {
     },
   );
 
+  test('Lai is quiet before the microphone opens', () async {
+    speech.queue.add(const SpeechResult(errorCode: 'not_available'));
+    await controller.startListening();
+    expect(tts.stops, 1);
+  });
+
   test('saveNote stores transcript as a conversation memory', () async {
     speech.queue.add(
       const SpeechResult(text: 'Bukas alas tres ang ating miting.'),

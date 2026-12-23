@@ -46,7 +46,7 @@ Status: ☐ open · ☑ met · 📱 needs phone check · ⏸ deferred
 ## Edge cases
 - [ ] Rapid taps on two speaking buttons: only the last one is heard
 - [ ] A call or alarm mid-sentence: speech stops, the caption stays, "Ulitin" works
-- [ ] Lai, Basahin, Paalala, Sanayin and Library voice search stop speaking before the microphone opens
+- [ ] Lai, Basahin, Paalala, Sanayin, Pakinggan and Library voice search stop speaking before the microphone opens
 - [ ] iPhone with the Silent switch on, and right after listening: heard from the speaker
 - [ ] Bluetooth or headphones connected and removed mid-sentence
 - [ ] App update from a version with the old notification channels: sounds change, alarms already set still ring

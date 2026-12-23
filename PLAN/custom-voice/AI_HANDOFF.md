@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Feature status** | In Progress |
-| **Current phase** | Phase 3, task 3.1 next. Phase 1 tasks 1.3 and 1.4 wait for the adviser |
+| **Current phase** | Phase 3: only task 3.6 is left, and it waits for the adviser, like phase 1 tasks 1.3 and 1.4 |
 | **Last session** | 2026-12-23 |
 
 ## Context
@@ -16,12 +16,12 @@ Replaces the phone's text-to-speech with one consenting team member's voice: rec
 ## Progress
 - **Done:** codebase audit; documents; script of 452 lines (422 played in the app), checked against the source text.
 - **Done (phase 1):** 1.1, 1.2, 1.5, with tests in `paalala_controller_test.dart` ("suggested reminder"), `pakinggan_controller_test.dart` and `reply_templates_test.dart`.
-- **Done (phase 3):** 3.2, with `voice_planner_test.dart`, `filipino_number_reader_test.dart` and `recording_script_test.dart`. Nothing in the app calls it yet.
-- **In progress:** nothing half-done. Changes are not committed.
-- **Remaining:** 0.3, 0.4, 1.3, 1.4, phase 2, the rest of phase 3, phases 4 to 6.
+- **Done (phase 3):** 3.1–3.5, 3.7 and 3.8, with tests in `test/services/voice/`, `test/services/nlp/` and `recording_script_test.dart`. The app uses `RecordedVoiceTtsService`; `manifest.json` is empty, so the phone voice still says everything.
+- **In progress:** nothing half-done.
+- **Remaining:** 0.3, 0.4, 1.3, 1.4, phase 2, 3.6, phases 4 to 6.
 
 ## Next recommended action
-Ask for the adviser's answers (PRD questions 1 and 2) to finish phase 1. Task 3.1 needs PRD question 4 (is the repository public?) and adds `just_audio`, so ask before starting it.
+Ask for the adviser's answers (PRD questions 1 and 2) to finish phase 1 and task 3.6. Then record the four test clips (task 2.1).
 
 ## Decisions
 - 2026-12-23 (user): free text is spoken by his voice model on the phone; the phone voice is only the last resort.
@@ -35,7 +35,7 @@ Ask for the adviser's answers (PRD questions 1 and 2) to finish phase 1. Task 3.
 - 2026-12-23: days, months, hours and numbers are read with a level voice. In every template except `dateOffer` more words follow them, and there another sentence follows.
 
 ## Blockers and open questions
-PRD.md questions 1–4. None of them blocks the recording of sessions 2–8, once the voice consent is signed. S8-54 waits for question 3.
+PRD.md questions 1–3. None of them blocks the recording of sessions 2–8, once the voice consent is signed. S8-54 waits for question 3.
 
 ## Known issues
 - Not verified: whether an iPhone has a Filipino system voice, and `sherpa_onnx` on iOS or on the Galaxy A12.
@@ -45,7 +45,7 @@ PRD.md questions 1–4. None of them blocks the recording of sessions 2–8, onc
 - When `setupListening` changes (task 1.3), remove it from the `waiting` list in that test.
 
 ## Files touched
-`PLAN/custom-voice/*`, `PLAN/README.md` (index row), `lib/utils/reply_templates.dart`, `lib/controllers/{paalala,pakinggan}_controller.dart` and their tests, `test/utils/reply_templates_test.dart`, `lib/services/nlp/{filipino_number_reader,voice_planner}.dart` and their tests, `test/helpers/recording_script.dart`, `test/utils/recording_script_test.dart`.
+`PLAN/custom-voice/*`, `PLAN/README.md` (index row), `lib/utils/reply_templates.dart`, `lib/controllers/{paalala,pakinggan,sanayin,library}_controller.dart` and their tests, `lib/services/voice/*` and tests, `lib/app.dart`, `pubspec.yaml`, `assets/voice/manifest.json`, `test/utils/reply_templates_test.dart`, `lib/services/nlp/{filipino_number_reader,voice_planner}.dart` and their tests, `test/helpers/recording_script.dart`, `test/utils/recording_script_test.dart`.
 
 ## Validation
 ```bash

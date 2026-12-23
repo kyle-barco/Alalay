@@ -26,7 +26,11 @@ abstract class ClipPlayer {
 /// handling resumes in the middle of a sentence after a call, and never
 /// completes when Android refuses the focus.
 class JustAudioClipPlayer implements ClipPlayer {
-  JustAudioClipPlayer();
+  /// Tests pass a fake [audio] and [session].
+  JustAudioClipPlayer([this._injectedAudio, this._injectedSession]);
+
+  final AudioPlayer? _injectedAudio;
+  final AudioSession? _injectedSession;
 
   /// Longer than any recording, even at the slowest speed. Playback that
   /// never reports its end must not leave the app waiting.
@@ -52,7 +56,7 @@ class JustAudioClipPlayer implements ClipPlayer {
   static bool get _isIOS =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-  late final Future<(AudioPlayer, AudioSession)> _ready = _create();
+  Future<(AudioPlayer, AudioSession)>? _ready;
   AudioPlayer? _player;
   AudioSession? _session;
 
@@ -73,12 +77,14 @@ class JustAudioClipPlayer implements ClipPlayer {
     } catch (_) {
       // No cache folder yet.
     }
-    final session = _session = await AudioSession.instance;
+    final session = _session = _injectedSession ?? await AudioSession.instance;
     await session.configure(_sessionConfig);
-    final player = _player = AudioPlayer(
-      handleInterruptions: false,
-      handleAudioSessionActivation: false,
-    );
+    final player = _player =
+        _injectedAudio ??
+        AudioPlayer(
+          handleInterruptions: false,
+          handleAudioSessionActivation: false,
+        );
     player.processingStateStream.listen((state) {
       if (state == ProcessingState.completed) _finish(true);
     });
@@ -106,11 +112,14 @@ class JustAudioClipPlayer implements ClipPlayer {
     required double speed,
     required double volume,
   }) async {
-    await stop();
+    // Registered before the first wait, so a stop or a newer playback that
+    // comes meanwhile always finds this one.
+    final stopped = stop();
     final mine = _current = Completer<bool>();
     _loaded = false;
     try {
-      final (player, session) = await _ready;
+      await stopped;
+      final (player, session) = await (_ready ??= _create());
       // The microphone changes the iOS session, so it is set every time.
       if (_isIOS) await session.configure(_sessionConfig);
       await player.setVolume(volume);
@@ -126,6 +135,8 @@ class JustAudioClipPlayer implements ClipPlayer {
       _loaded = true;
       // Without the focus it plays anyway: a reminder is never silent.
       await session.setActive(true);
+      // Stopped meanwhile: playing now would start the player again.
+      if (mine.isCompleted) return true;
       unawaited(
         player.play().catchError((Object _) {
           _finish(false);
@@ -133,6 +144,7 @@ class JustAudioClipPlayer implements ClipPlayer {
       );
       return await mine.future.timeout(_limit, onTimeout: () => true);
     } catch (e, stack) {
+      if (_player == null) _ready = null; // set up again next time
       if (mine.isCompleted) return true; // stopped while loading
       AppLogger.error('Recording failed to play', e, stack);
       return false;

@@ -45,14 +45,15 @@ Phases 1–4 are a complete release without phases 5–6.
 - [ ] 2.4 Someone else checks every clip against its text; re-record the failures
 
 ## Phase 3: clip playback
-**Files:** `lib/services/voice/{recorded_voice_tts_service,voice_manifest,clip_player}.dart`, `lib/services/nlp/{voice_planner,filipino_number_reader}.dart`, `lib/app.dart`, `lib/controllers/{paalala,sanayin,library}_controller.dart`, `lib/views/screens/{setup/setup_steps,settings/settings_sections,profile/profile_screen}.dart`, `pubspec.yaml`, `test/helpers/fakes.dart`, matching tests.
+**Files:** `lib/services/voice/{recorded_voice_tts_service,voice_manifest,clip_player}.dart`, `lib/services/nlp/{voice_planner,filipino_number_reader}.dart`, `lib/app.dart`, `lib/controllers/{paalala,sanayin,pakinggan,library}_controller.dart`, `lib/views/screens/{setup/setup_steps,settings/settings_sections,profile/profile_screen}.dart`, `pubspec.yaml`, `test/helpers/fakes.dart`, matching tests.
 - [x] 3.1 Clips are stored in the repository (it is private); `just_audio` and `audio_session` added
-- [x] 3.2 `FilipinoNumberReader` and `VoicePlanner`: all 1,440 times and 366 dates. 
+- [x] 3.2 `FilipinoNumberReader` and `VoicePlanner`: all 1,440 times and 366 dates
 - [x] 3.3 `VoiceManifest`, with an empty `manifest.json` until there are recordings. `voice_manifest_test.dart` compares the manifest with the script and the files
 - [x] 3.4 `ClipPlayer` and `RecordedVoiceTtsService`, with fakes: overlap, stop, missing file, slower once
-- [x] 3.5 Paalala, Sanayin and Library stop speech before listening
+- [x] 3.5 Paalala, Sanayin, Pakinggan and Library stop speech before listening
 - [ ] 3.6 Hide Tono in Setup and Settings (after open question 1)
 - [x] 3.7 Wired in `app.dart`; CLAUDE.md updated
+- [x] 3.8 Review fixes: stop and overlap in `ClipPlayer`, "may 2" as a count; `clip_player_test.dart` added
 
 **Outcome:** every fixed sentence is his voice on both platforms; everything else still speaks.
 

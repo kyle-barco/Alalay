@@ -49,11 +49,11 @@ flowchart TD
 ```
 
 ## Rules
-- **One voice at a time.** Every `speak` first stops all three sources. A run number, as in `FlutterTtsService`, makes late callbacks from an old run harmless.
+- **One voice at a time.** Every `speak` first stops all three sources. A run number makes late callbacks from an old run harmless.
 - **`speak` completes** when the sound ends, is stopped, or fails. `SpokenReplyMixin` depends on this.
 - **Matching a whole recording** ignores only extra spaces. A changed word means no match, so an old recording can never say something different from the caption.
 - **Joining pieces** also ignores capital letters and the punctuation between pieces. Every word must be covered, or no recording is used.
-- **Numbers** are read only inside a full time ("8:15 ng umaga", "8:15 AM") or date ("Nobyembre 30", "Nob 30"). A number alone is never read from clips: it may be a count, an amount or a dose.
+- **Numbers** are read only inside a full time ("8:15 ng umaga", "8:15 AM") or date ("Nobyembre 30", "Nob 30"). "May 2" counts as a date only when a time follows, because "may 2 gamot" means there are two medicines. A number alone is never read from clips: it may be a count, an amount or a dose.
 - **Speed** = saved rate ÷ 0.45 (today's normal), kept within 0.6–1.4. "Mas mabagal" multiplies it by the existing `slowerFactor`, once.
 - **Interruptions:** stop and mark the caption finished. Never resume mid-sentence.
 - **Old recordings:** `just_audio` copies each clip to a cache by name and never refreshes it, so the cache is cleared once per app start. Otherwise a re-recorded line would keep its old sound after an update.
