@@ -26,7 +26,7 @@ Phases 1–4 are a complete release without phases 5–6.
 - [x] 0.1 Feature documents and [RECORDING_SCRIPT.md](RECORDING_SCRIPT.md)
 - [x] 0.2 User approves PRD.md and ACCEPTANCE_CRITERIA.md
 - [ ] 0.3 Adviser answers open questions 1 and 2
-- [ ] 0.4 Voice owner signs the consent form
+- [x] 0.4 Voice owner signs the consent form (user confirmed, 2026-12-23)
 
 ## Phase 1: text fixes
 **Files:** `lib/utils/reply_templates.dart`, `lib/utils/strings_fil.dart`, `lib/config/app_config.dart` (consent version), `lib/controllers/{paalala,pakinggan}_controller.dart`, their tests.

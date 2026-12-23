@@ -16,12 +16,12 @@ Replaces the phone's text-to-speech with one consenting team member's voice: rec
 ## Progress
 - **Done:** codebase audit; documents; script of 452 lines (422 played in the app), checked against the source text.
 - **Done (phase 1):** 1.1, 1.2, 1.5, with tests in `paalala_controller_test.dart` ("suggested reminder"), `pakinggan_controller_test.dart` and `reply_templates_test.dart`.
-- **Done (phase 3):** 3.1–3.5, 3.7 and 3.8, with tests in `test/services/voice/`, `test/services/nlp/` and `recording_script_test.dart`. The app uses `RecordedVoiceTtsService`; `manifest.json` is empty, so the phone voice still says everything.
-- **In progress:** nothing half-done.
-- **Remaining:** 0.3, 0.4, 1.3, 1.4, phase 2, 3.6, phases 4 to 6.
+- **Done (phase 3):** 3.1–3.5, 3.7 and 3.8, with tests in `test/services/voice/`, `test/services/nlp/` and `recording_script_test.dart`. The app uses `RecordedVoiceTtsService`; `manifest.json` lists one test clip, `listening_sample` (S1-07); the phone voice still says everything else.
+- **In progress (2.1):** S1-07 is a temporary clip copied unprocessed from a phone M4A (not trimmed, loudness not matched). Replace it from a WAV master. S3-10, S5-02, S8-06 and the listening check with two seniors remain.
+- **Remaining:** 0.3, 1.3, 1.4, phase 2, 3.6, phases 4 to 6.
 
 ## Next recommended action
-Ask for the adviser's answers (PRD questions 1 and 2) to finish phase 1 and task 3.6. Then record the four test clips (task 2.1).
+Ask for the adviser's answers (PRD questions 1 and 2) to finish phase 1 and task 3.6. Then record the other three test clips and a WAV master of S1-07 (task 2.1).
 
 ## Decisions
 - 2026-12-23 (user): free text is spoken by his voice model on the phone; the phone voice is only the last resort.
