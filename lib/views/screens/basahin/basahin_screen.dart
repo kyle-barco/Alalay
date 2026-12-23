@@ -14,6 +14,7 @@ import '../../widgets/confirm_card.dart';
 import '../../widgets/highlighted_text.dart';
 import '../../widgets/list_card.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/status_bar_icons.dart';
 import '../../widgets/urgent_alert_sheet.dart';
 import '../../widgets/alalay_icons.dart';
 
@@ -142,72 +143,74 @@ class _Aiming extends StatelessWidget {
   Widget build(BuildContext context) {
     final camera = c.cameraController;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: context.colors.inkDark,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _DarkTopBar(
-              title: StringsFil.anoIto,
-              trailing: HeaderDisc(
-                icon: c.torchOn ? AlalayGlyph.flash : AlalayGlyph.flash,
-                label:
-                    '${StringsFil.ilaw}: '
-                    '${c.torchOn ? StringsFil.naka : StringsFil.hindiNaka}',
-                onTap: c.cameraReady ? c.toggleTorch : null,
-              ),
-            ),
-            // The shutter stays at the bottom; the preview and caption
-            // scroll above it, so nothing overflows at any text size.
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) => ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AlalayTheme.gutterWide,
-                  ),
-                  children: [
-                    SizedBox(
-                      height: box.maxHeight * 0.65,
-                      child: _Brackets(
-                        child: c.cameraReady && camera != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  AlalayTheme.radiusCard,
-                                ),
-                                child: CameraPreview(camera),
-                              )
-                            : Center(
-                                child: Text(
-                                  c.cameraFailed
-                                      ? StringsFil.noCamera
-                                      : StringsFil.reading,
-                                  textAlign: TextAlign.center,
-                                  style: text.headlineSmall?.copyWith(
-                                    color: AlalayTheme.onPrimary,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: AlalayTheme.space16),
-                    CaptionView(
-                      text: c.caption.isNotEmpty
-                          ? c.caption
-                          : ReplyTemplates.basahinIntro,
-                      speaking: c.isSpeaking,
-                      onRepeat: c.repeatCaption,
-                      onSlower: c.repeatSlower,
-                      onDark: true,
-                      compact: true,
-                    ),
-                    const SizedBox(height: AlalayTheme.space16),
-                  ],
+    return StatusBarIcons.onDark(
+      child: Scaffold(
+        backgroundColor: context.colors.inkDark,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _DarkTopBar(
+                title: StringsFil.anoIto,
+                trailing: HeaderDisc(
+                  icon: c.torchOn ? AlalayGlyph.flash : AlalayGlyph.flash,
+                  label:
+                      '${StringsFil.ilaw}: '
+                      '${c.torchOn ? StringsFil.naka : StringsFil.hindiNaka}',
+                  onTap: c.cameraReady ? c.toggleTorch : null,
                 ),
               ),
-            ),
-            _ShutterBar(c: c),
-          ],
+              // The shutter stays at the bottom; the preview and caption
+              // scroll above it, so nothing overflows at any text size.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AlalayTheme.gutterWide,
+                    ),
+                    children: [
+                      SizedBox(
+                        height: box.maxHeight * 0.65,
+                        child: _Brackets(
+                          child: c.cameraReady && camera != null
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    AlalayTheme.radiusCard,
+                                  ),
+                                  child: CameraPreview(camera),
+                                )
+                              : Center(
+                                  child: Text(
+                                    c.cameraFailed
+                                        ? StringsFil.noCamera
+                                        : StringsFil.reading,
+                                    textAlign: TextAlign.center,
+                                    style: text.headlineSmall?.copyWith(
+                                      color: AlalayTheme.onPrimary,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: AlalayTheme.space16),
+                      CaptionView(
+                        text: c.caption.isNotEmpty
+                            ? c.caption
+                            : ReplyTemplates.basahinIntro,
+                        speaking: c.isSpeaking,
+                        onRepeat: c.repeatCaption,
+                        onSlower: c.repeatSlower,
+                        onDark: true,
+                        compact: true,
+                      ),
+                      const SizedBox(height: AlalayTheme.space16),
+                    ],
+                  ),
+                ),
+              ),
+              _ShutterBar(c: c),
+            ],
+          ),
         ),
       ),
     );
@@ -392,88 +395,90 @@ class _Recognizing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: context.colors.inkDark,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _DarkTopBar(title: StringsFil.binabasa),
-            Expanded(
-              // Centred, and scrolls when large text makes it taller.
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AlalayTheme.gutterWide),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(
-                          width: AlalayTheme.iconDisc,
-                          height: AlalayTheme.iconDisc,
-                          child: CircularProgressIndicator(
-                            strokeWidth: AlalayTheme.borderStrong * 2,
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space24),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            StringsFil.binabasaPo,
-                            style: text.headlineSmall?.copyWith(
-                              color: AlalayTheme.onPrimary,
-                              fontWeight: FontWeight.w400,
+    return StatusBarIcons.onDark(
+      child: Scaffold(
+        backgroundColor: context.colors.inkDark,
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _DarkTopBar(title: StringsFil.binabasa),
+              Expanded(
+                // Centred, and scrolls when large text makes it taller.
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AlalayTheme.gutterWide),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(
+                            width: AlalayTheme.iconDisc,
+                            height: AlalayTheme.iconDisc,
+                            child: CircularProgressIndicator(
+                              strokeWidth: AlalayTheme.borderStrong * 2,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space4),
-                        Text(
-                          StringsFil.sandaliLang,
-                          style: text.bodyMedium?.copyWith(
-                            color: context.colors.onDarkSoft,
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space20),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AlalayTheme.space16,
-                            vertical: AlalayTheme.space12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.colors.cardDark,
-                            borderRadius: BorderRadius.circular(
-                              AlalayTheme.radiusPill,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AlalayIcon(
-                                AlalayGlyph.wifiOff,
-                                size: 18,
-                                color: context.colors.onDarkSoft,
+                          const SizedBox(height: AlalayTheme.space24),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              StringsFil.binabasaPo,
+                              style: text.headlineSmall?.copyWith(
+                                color: AlalayTheme.onPrimary,
+                                fontWeight: FontWeight.w400,
                               ),
-                              const SizedBox(width: AlalayTheme.space8),
-                              Flexible(
-                                child: Text(
-                                  StringsFil.offlinePill,
-                                  style: text.labelSmall?.copyWith(
-                                    color: context.colors.onDarkSoft,
+                            ),
+                          ),
+                          const SizedBox(height: AlalayTheme.space4),
+                          Text(
+                            StringsFil.sandaliLang,
+                            style: text.bodyMedium?.copyWith(
+                              color: context.colors.onDarkSoft,
+                            ),
+                          ),
+                          const SizedBox(height: AlalayTheme.space20),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AlalayTheme.space16,
+                              vertical: AlalayTheme.space12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: context.colors.cardDark,
+                              borderRadius: BorderRadius.circular(
+                                AlalayTheme.radiusPill,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AlalayIcon(
+                                  AlalayGlyph.wifiOff,
+                                  size: 18,
+                                  color: context.colors.onDarkSoft,
+                                ),
+                                const SizedBox(width: AlalayTheme.space8),
+                                Flexible(
+                                  child: Text(
+                                    StringsFil.offlinePill,
+                                    style: text.labelSmall?.copyWith(
+                                      color: context.colors.onDarkSoft,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

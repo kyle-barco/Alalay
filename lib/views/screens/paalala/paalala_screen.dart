@@ -16,6 +16,7 @@ import '../../widgets/pill_segments.dart';
 import '../../widgets/reminder_rows.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/alalay_icons.dart';
+import '../../widgets/status_bar_icons.dart';
 
 /// The reminder alert (PA-02, PA-03, PA-04): the question in large text, a
 /// spoken and captioned copy, a slow flash, and three big answers.
@@ -248,104 +249,106 @@ class _Alert extends StatelessWidget {
     final asking =
         c.phase == PaalalaPhase.asking || c.phase == PaalalaPhase.listening;
     const disc = AlalayTheme.iconDisc * 1.4;
-    return Scaffold(
-      backgroundColor: context.colors.inkDark,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AlalayTheme.space12),
-          child: _Frame(
-            active: asking,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AlalayTheme.space16),
-                    child: Column(
-                      children: [
-                        Text(
-                          PaalalaScreen.alertLabel(reminder.type),
-                          textAlign: TextAlign.center,
-                          style: text.labelSmall?.copyWith(
-                            color: AlalayTheme.accent,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space4),
-                        Text(
-                          StringsFil.clockLabel(reminder.dueAt),
-                          textAlign: TextAlign.center,
-                          style: text.displaySmall?.copyWith(
-                            color: AlalayTheme.onPrimary,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space16),
-                        ExcludeSemantics(
-                          child: Container(
-                            width: disc,
-                            height: disc,
-                            decoration: BoxDecoration(
-                              color: AlalayTheme.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: context.colors.cardDark,
-                                width: AlalayTheme.space8,
-                              ),
-                            ),
-                            child: AlalayIcon(
-                              PaalalaScreen.alertIcon(reminder.type),
-                              size: 44,
-                              color: AlalayTheme.onAccent,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AlalayTheme.space20),
-                        CaptionView(
-                          text: c.caption,
-                          speaking: c.isSpeaking,
-                          onRepeat: c.repeatCaption,
-                          onSlower: c.repeatSlower,
-                          onDark: true,
-                        ),
-                        if (asking) ...[
-                          const SizedBox(height: AlalayTheme.space12),
+    return StatusBarIcons.onDark(
+      child: Scaffold(
+        backgroundColor: context.colors.inkDark,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AlalayTheme.space12),
+            child: _Frame(
+              active: asking,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AlalayTheme.space16),
+                      child: Column(
+                        children: [
                           Text(
-                            reminder.type == ReminderType.homeCheck
-                                ? StringsFil.homeCheckNote(reminder.dueAt)
-                                : StringsFil.alertFootnote(
-                                    Reminder.repeatInterval.inMinutes,
-                                  ),
+                            PaalalaScreen.alertLabel(reminder.type),
                             textAlign: TextAlign.center,
                             style: text.labelSmall?.copyWith(
-                              color: context.colors.onDarkSoft,
+                              color: AlalayTheme.accent,
+                              letterSpacing: 1.2,
                             ),
                           ),
+                          const SizedBox(height: AlalayTheme.space4),
+                          Text(
+                            StringsFil.clockLabel(reminder.dueAt),
+                            textAlign: TextAlign.center,
+                            style: text.displaySmall?.copyWith(
+                              color: AlalayTheme.onPrimary,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(height: AlalayTheme.space16),
+                          ExcludeSemantics(
+                            child: Container(
+                              width: disc,
+                              height: disc,
+                              decoration: BoxDecoration(
+                                color: AlalayTheme.accent,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: context.colors.cardDark,
+                                  width: AlalayTheme.space8,
+                                ),
+                              ),
+                              child: AlalayIcon(
+                                PaalalaScreen.alertIcon(reminder.type),
+                                size: 44,
+                                color: AlalayTheme.onAccent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AlalayTheme.space20),
+                          CaptionView(
+                            text: c.caption,
+                            speaking: c.isSpeaking,
+                            onRepeat: c.repeatCaption,
+                            onSlower: c.repeatSlower,
+                            onDark: true,
+                          ),
+                          if (asking) ...[
+                            const SizedBox(height: AlalayTheme.space12),
+                            Text(
+                              reminder.type == ReminderType.homeCheck
+                                  ? StringsFil.homeCheckNote(reminder.dueAt)
+                                  : StringsFil.alertFootnote(
+                                      Reminder.repeatInterval.inMinutes,
+                                    ),
+                              textAlign: TextAlign.center,
+                              style: text.labelSmall?.copyWith(
+                                color: context.colors.onDarkSoft,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AlalayTheme.space12,
-                    0,
-                    AlalayTheme.space12,
-                    AlalayTheme.space12,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AlalayTheme.space12,
+                      0,
+                      AlalayTheme.space12,
+                      AlalayTheme.space12,
+                    ),
+                    child: asking
+                        ? _Answers(
+                            listening: c.phase == PaalalaPhase.listening,
+                            onAnswer: c.answer,
+                            onListen: c.listen,
+                          )
+                        : _BigButton(
+                            label: StringsFil.isara,
+                            icon: AlalayGlyph.close,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
                   ),
-                  child: asking
-                      ? _Answers(
-                          listening: c.phase == PaalalaPhase.listening,
-                          onAnswer: c.answer,
-                          onListen: c.listen,
-                        )
-                      : _BigButton(
-                          label: StringsFil.isara,
-                          icon: AlalayGlyph.close,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

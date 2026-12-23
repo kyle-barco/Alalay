@@ -8,6 +8,7 @@ import '../../controllers/screen_reader_controller.dart';
 import '../../utils/strings_fil.dart';
 import 'alalay_icons.dart';
 import 'readable_text.dart';
+import 'status_bar_icons.dart';
 
 /// Charcoal header with a curved edge: round back button, small title,
 /// optional large heading and subtitle (PageHeader in the design refs).
@@ -266,7 +267,8 @@ class PageHeader extends StatelessWidget {
 }
 
 /// The dark header fill with the shared bottom wave: a gradient in light,
-/// flat grey with a thin edge line in dark. Respects the status bar.
+/// flat grey with a thin edge line in dark. Respects the status bar and
+/// turns its icons white.
 class HeaderSurface extends StatelessWidget {
   const HeaderSurface({super.key, required this.child, this.minHeight = 0});
 
@@ -276,21 +278,23 @@ class HeaderSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return CustomPaint(
-      foregroundPainter: _WaveEdgePainter(c.headerEdge),
-      child: ClipPath(
-        clipper: const WaveClipper(),
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(minHeight: minHeight),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [c.headerGradientStart, c.headerGradientEnd],
+    return StatusBarIcons.onDark(
+      child: CustomPaint(
+        foregroundPainter: _WaveEdgePainter(c.headerEdge),
+        child: ClipPath(
+          clipper: const WaveClipper(),
+          child: Container(
+            width: double.infinity,
+            constraints: BoxConstraints(minHeight: minHeight),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [c.headerGradientStart, c.headerGradientEnd],
+              ),
             ),
+            child: SafeArea(bottom: false, child: child),
           ),
-          child: SafeArea(bottom: false, child: child),
         ),
       ),
     );
